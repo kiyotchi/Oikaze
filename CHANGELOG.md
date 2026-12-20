@@ -7,14 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0-alpha.2] — 2026-12-20
+## [1.0.0] — 2026-12-20
 
-### Fixed
-- `ApcuCache` が CLI（apc.enable_cli=0）環境で silent 失敗していた問題
-  （コンストラクタが明示エラーを投げ、テストは skip 判定へ）
-- CI の dist archive 検査が zip 実ファイル名を glob で扱えていなかった問題
-
-## [1.0.0-alpha.1] — 2026-12-20
+最初の安定版リリース。
 
 ### Added
 - MVC アーキテクチャ（URL → コントローラ自動推測、View、Layout、Widget）
@@ -40,8 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   「There is no active transaction」となる問題（inTransaction ガード追加）
 - PHP 8.5 非推奨の `DateTimeInterface::RFC7231` 使用（`HttpCache` をリテラル形式へ置換）
 - `oikaze new` 生成ビュー `views/site/index.php` が `?>` 未閉鎖で parse error になる問題
-- `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ）
+- `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
+  alpha.1〜alpha.2 の検証で修正
 
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0-alpha.2...HEAD
-[1.0.0-alpha.2]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0-alpha.2
-[1.0.0-alpha.1]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0-alpha.1
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0
