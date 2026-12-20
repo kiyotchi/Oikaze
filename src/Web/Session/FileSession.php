@@ -17,7 +17,8 @@ final class FileSession implements \SessionHandlerInterface
     public function open(string $path, string $name): bool
     {
         if (!is_dir($this->path)) {
-            @mkdir($this->path, 0777, true);
+            // 監査修正: セッションファイルは他ユーザーから読めない程度に(0777→0700)
+            @mkdir($this->path, 0700, true);
         }
 
         return is_dir($this->path);

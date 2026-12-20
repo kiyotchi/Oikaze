@@ -57,6 +57,15 @@ final class CorsMiddleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        // 監査修正: ['*'] + credentials は「任意 Origin を資格情報付きで反射」に
+        // 化ける(クロスオリジン Cookie 読み取り可)ため、設定ミスとして拒否する
+        if ($this->allowCredentials && in_array('*', $this->allowedOrigins, true)) {
+            throw new \Oikaze\Base\InvalidConfigException(
+                'CorsMiddleware: allowedOrigins ["*"] cannot be combined with allowCredentials — '
+                . 'list explicit origins or disable credentials.',
+            );
+        }
+
         $path = $request->getUri()->getPath();
         foreach ($this->except as $prefix) {
             if (str_starts_with($path, $prefix)) {

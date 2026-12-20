@@ -71,6 +71,14 @@ final class View
         }
 
         $content = (static function (string $___file, array $___params): string {
+            // 監査修正: 予約キー($___file 等)がパラメータで上書きされ include 先を
+            // 差し替えられる経路を塞ぐ
+            unset(
+                $___params['___file'],
+                $___params['___params'],
+                $___params['___content'],
+                $___params['this'],
+            );
             extract($___params, \EXTR_OVERWRITE);
             \ob_start();
             try {

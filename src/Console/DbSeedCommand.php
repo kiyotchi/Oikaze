@@ -47,13 +47,17 @@ final class DbSeedCommand extends Command
             require_once $seedFile;
         }
         $candidates = array_values(array_diff(get_declared_classes(), $before));
+        $seederCandidates = array_values(array_filter(
+            $candidates,
+            static fn (string $candidate): bool => is_subclass_of($candidate, \Oikaze\Db\Seeder::class),
+        ));
+        // 監査修正: --class 指定があればそのクラスを優先(同ディレクトリに複数の
+        // seeder があっても別クラスが走ってしまう事故を防ぐ)
         $class = null;
-        foreach ($candidates as $candidate) {
-            if (is_subclass_of($candidate, \Oikaze\Db\Seeder::class)) {
-                $class = $candidate;
-
-                break;
-            }
+        if (in_array($className, $seederCandidates, true)) {
+            $class = $className;
+        } elseif ($seederCandidates !== []) {
+            $class = $seederCandidates[0];
         }
         if ($class === null) {
             fwrite(\STDERR, \Oikaze\Base\I18N::translate('cli', 'dbSeedClassMissing', ['class' => $className]) . "\n");

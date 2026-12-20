@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Serializer: `?extra-fields=` がモデルの任意メソッド(削除/保存)を GET で呼べる問題を修正。extra fields はモデルの `extraFields()` 宣言 + `getXxx()` ゲッターのみ許可
+- Serializer: `?expand=` が fields ホワイトリストを迂回し任意属性(password_hash 等)を読める問題を修正。populated relation か宣言済み relation getter のみ許可
+- AccessControl: アクション解決を UrlResolver と同一ロジックに統一(REST/モジュール配下の認可迂回を解消)。ルーティング結果を `action` リクエスト属性に明示
+- AccessControl: 空ルールで全許可だったのをフェイルクローズ(全拒否)へ。rule の `actions`/`verbs`/`ips` 等が非配列なら起動時例外
+- AccessControl: IP ルールを IPv4/IPv6 両対応に(inet_pton 比較)、`/0` マスク拒否
+- RBAC: `User::can()/hasRole()` を AuthManager 未設定時にフェイルクローズ(false)へ
+- Storage: `LocalFilesystemAdapter` の全メソッドでパストラバーサル/絶対パス/null バイトを拒否
+- AI: `DbQueryTool` を fail-closed 化(セミコロン/複数文拒否、`INTO OUTFILE`/`RENAME`/`SET` 等のキーワード拒否、引用符・カンマ結合テーブルもホワイトリスト検査、サブクエリ拒否)。接続側で `MYSQL_ATTR_MULTI_STATEMENTS=false`
+- Web: `Html::csrfField()` のトークン二重エスケープ解消。`Html::a()` が `javascript:` 等のスキームを無害化。GridView の CSRF 無し GET 削除リンクを出さない
+- Mail/Notification: アドレス/カスタムヘッダに CRLF 検証、From を Host ヘッダ由来にしない(`OIKAZE_MAIL_FROM`)
+- Log: メッセージの改行を 1 行化(ログ偽造防止)
+- Cache/Queue: `SendNotificationJob` がクラス名をインスタンス化前に検証。FileCache PSR `clear()` は `*.cache` のみ(CLI の全消しは `cache/flush`)
+- Storage: `StorageMiddleware` に nosniff + SVG に sandbox CSP、`UploadedFile::store()` の拡張子を英数に限定、ディレクトリ作成を 0755/0700 化
+- Soyokaze: GeneratorHub の out/namespace/prefix を検証(生成 PHP へのコード注入・パストラバーサル拒否)、view/controller 生成の id検証、UiAccess のブール判定を厳格化
+- Ai: `/ai/chat` 認可なし利用の注意を生成 CLI に警告表示、Soyokaze `--with-two-factor` にミドルウェア配線の注記
+
+### Fixed
+- Db: 2つ以上の BETWEEN 条件でパラメータ名が衝突し結果が静かに壊れる問題(一意パラメータ名)
+- Db: MySQL ネストトランザクション内 DDL で SAVEPOINT エラーが元の例外を置き換える問題+暗黙コミット後のレベル同期
+- Db: 自然キー PK モデルの insert で lastInsertId を無条件適用し PK が 0 化する問題(`isAutoIncrement` ガード、SQLite の rowid 別名検知も修正)
+- Db: `pk` 列が PostgreSQL で文法エラー(SERIAL/BIGSERIAL 分岐)
+- Db: `ActiveQuery::one()/all()` がインスタンスを破壊的に変更する問題(clone)、`exists()` の NULL 先頭行誤判定、クエリキャッシュキーに DSN を含めない混線
+- Db: `ModelSearchFilter` の検索値を LIKE エスケープ(`%` で全表スキャンを引き起こせない)
+- Validators: `targetAttribute` int キーの複合キー誤判定(unique/exist)。配列値の一律 invalid ガード(`email[0]=x` 等の warning→500 防止)。FileValidator の複数ファイル属性対応。ImageValidator はサイズ検証を先に(メモリ DoS 防止)
+- Web: TwoFactorMiddleware が検証ルート自身をリダイレクトし無限ループする問題。ErrorHandler が本番でも 400/422 等で例外メッセージを表示する問題。CORS `['*']`+credentials の組み合わせを例外化。PUT/PATCH/DELETE の urlencoded ボディをパース、不正 JSON は 400。CallbackStream をバイト単位に
+- Auth: 自動ログイン Cookie 不在ユーザーでもログイン検証を常時実行(タイミング差列挙防止)、`password_needs_rehash` 適用、ログアウト時に auth_key 再生成、`getId()` を `getIdentity()` 経由に
+- Auth: EmailVerificationService が再送時に旧トークンを失効+email 一致を検証
+- Soyokaze: `crud --basic` が構文エラーを生成する問題(controller-basic テンプレート使用)、`--with-email-verification` の `\User::class` Fatal、Web UI の actionForm/preview/apply フロー修復+CSRF フィールド付与、生成モデルの列名を var_export 経由に、生成 auth ログインに 2FA リダイレクト+2FA 試行制限
+- Queue: DB ドライバに可視性タイムアウト(ワーカークラッシュ後の再取り込み)、Redis ドライバを rPopLPush 化+`recoverReservations()`)、`failed_at` 記録、Worker の alarm を complete 前に解除
+- Cache: DbCache の並行 INSERT で例外(PSR-6 違反)→ false 返却
+- Console: `db/seed --class` が指定クラスを優先、`.env` 二重引用符エスケープの 1 パス化、Di コンテナの未知クラスに明示例外
+- Inflector: 不規則形辞書(status/statuses、address 等)と(ss 終端の誤単数化防止)
+- Assets: Tailwind ビルドの `-o`/cd を絶対パス化(相対パスでビルド成功が隠蔽される問題)
+
 ## [1.0.0] — 2026-12-20
 
 最初の安定版リリース。

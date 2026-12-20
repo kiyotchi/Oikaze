@@ -14,8 +14,13 @@ use Psr\Http\Message\ServerRequestInterface;
  * Query parameters (comma separated lists):
  *   ?fields=name,email            whitelist output fields
  *   ?exclude=auth_key             remove fields
- *   ?expand=user,comments         expand relations (lazy-loaded when needed)
- *   ?extra-fields=postCount       include getXxx() values
+ *   ?expand=user,comments         expand relations (declared getters / populated
+ *                                 relations only — never arbitrary attributes)
+ *   ?extra-fields=postCount       include getXxx() values, but only for names the
+ *                                 model declares in extraFields()
+ * Security: request-controlled names can never invoke arbitrary model methods
+ * (e.g. ActiveRecord::delete()) nor read attributes outside the resource
+ * whitelist.
  */
 final class Serializer
 {
@@ -88,23 +93,25 @@ final class Serializer
     {
         $data = $this->filter($this->baseToArray($model));
 
-        // expand / extra fields live outside the fields whitelist (like Yii2)
-        foreach ($this->expand as $relation) {
-            if (in_array($relation, $this->excludeFields, true)) {
-                continue;
-            }
-            $data[$relation] = $this->expanded($model, $relation);
-        }
+        // expand / extra fields live outside the fields whitelist (like Yii2),
+        // but never reach arbitrary model methods: extra fields must be declared
+        // by the model's extraFields() and may only resolve via getXxx() getters,
+        // expand may only resolve populated relations or declared relation getters.
+        $declaredExtra = method_exists($model, 'extraFields') ? array_values((array) $model->extraFields()) : [];
         foreach ($this->extraFields as $field) {
-            if (in_array($field, $this->excludeFields, true)) {
+            if (in_array($field, $this->excludeFields, true) || !in_array($field, $declaredExtra, true)) {
                 continue;
             }
             $method = 'get' . ucfirst($field);
             if (method_exists($model, $method)) {
                 $data[$field] = $model->{$method}();
-            } elseif (method_exists($model, $field)) {
-                $data[$field] = $model->{$field}();
             }
+        }
+        foreach ($this->expand as $relation) {
+            if (in_array($relation, $this->excludeFields, true) || !$this->canExpand($model, $relation)) {
+                continue;
+            }
+            $data[$relation] = $this->expanded($model, $relation);
         }
 
         return $data;
@@ -146,13 +153,24 @@ final class Serializer
         return $data;
     }
 
+    /** Whether the model declares this name as an expandable (populated relation or relation getter). */
+    private function canExpand(object $model, string $relation): bool
+    {
+        if (method_exists($model, 'isRelationPopulated')
+            && method_exists($model, 'getRelated')
+            && $model->isRelationPopulated($relation)
+        ) {
+            return true;
+        }
+
+        return method_exists($model, 'get' . ucfirst($relation));
+    }
+
     /**
      * @return mixed relation value serialized (single model, list, or scalar)
      */
     private function expanded(object $model, string $relation): mixed
     {
-        $value = null;
-
         $value = null;
         if (method_exists($model, 'isRelationPopulated')
             && method_exists($model, 'getRelated')
@@ -160,16 +178,14 @@ final class Serializer
         ) {
             $value = $model->getRelated($relation);
         } else {
-            // magic/property access (AR __get lazy-loads and caches relations)
-            $value = \property_exists($model, $relation) || method_exists($model, '__get')
-                ? $model->{$relation}
-                : null;
-            if ($value === null && method_exists($model, 'get' . ucfirst($relation))) {
-                $maybe = $model->{'get' . ucfirst($relation)}();
-                // AR relation getters return an ActiveQuery — that is not the value itself
-                if (!$maybe instanceof \Oikaze\Db\ActiveQuery) {
-                    $value = $maybe;
-                }
+            $getter = 'get' . ucfirst($relation);
+            if (method_exists($model, $getter)) {
+                $maybe = $model->{$getter}();
+                // AR relation getters return an ActiveQuery — the value lives behind
+                // __get's lazy load; plain getters return the value itself
+                $value = $maybe instanceof \Oikaze\Db\ActiveQuery
+                    ? (method_exists($model, '__get') ? $model->{$relation} : null)
+                    : $maybe;
             }
         }
 

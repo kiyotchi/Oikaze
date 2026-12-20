@@ -52,8 +52,14 @@ final class ModelSearchFilter
 
             $isText = str_contains($dbType, 'text');
             if ($isText) {
-                // text columns: LIKE without wildcards wrapping (exact substring)
-                $query->andWhere(['like', $name, '%'.((string) $value).'%']);
+                // text columns: LIKE '%value%' — the user value is LIKE-escaped so a
+                // search of "%" cannot widen the filter into a full-table match
+                // (監査修正: ワイルドカード注入による全表スキャン DoS 助長を防ぐ)
+                $query->andWhere(['like', $name, '%' . str_replace(
+                    ['\\', '%', '_'],
+                    ['\\\\', '\%', '\_'],
+                    (string) $value,
+                ) . '%']);
 
                 continue;
             }

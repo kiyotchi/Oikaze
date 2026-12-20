@@ -27,7 +27,7 @@ final class %CONTROLLER_CLASS%Controller extends Controller
     {
         $items = (self::MODEL)::find()->orderBy([self::PK => 'DESC'])->limit(50)->all();
 
-        return $this->render('index-basic', [
+        return $this->render('index', [
             'items' => $items,
             'route' => self::ROUTE,
             'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
@@ -72,34 +72,6 @@ final class %CONTROLLER_CLASS%Controller extends Controller
         }
 
         return $this->render('create', [
-            'item' => $item,
-            'route' => self::ROUTE,
-            'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
-        ]);
-    }
-
-    public function actionEdit(int $id, ?ServerRequestInterface $request = null): string|\Psr\Http\Message\ResponseInterface
-    {
-        $item = (self::MODEL)::findOne($id) ?? throw new HttpException(404, %NOT_FOUND%);
-        $posted = $request !== null ? (array) ($request->getParsedBody() ?? []) : [];
-        unset($posted['_csrf']);
-
-        if ($request !== null) {
-            $ajaxResponse = $this->validateAjax($request, $item);
-            if ($ajaxResponse !== null) {
-                return $ajaxResponse;
-            }
-        }
-
-        if ($posted !== []) {
-            $item->load($posted);
-
-            if ($item->save()) {
-                return $this->redirect(self::ROUTE);
-            }
-        }
-
-        return $this->render('edit', [
             'item' => $item,
             'route' => self::ROUTE,
             'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),

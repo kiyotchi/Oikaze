@@ -78,7 +78,7 @@ final class GeneratorHub
                 $outDir . '/docs',
                 $controllerNs . '\\api',
                 $prefix,
-                $this->loader,
+                loader: $this->loader,
             ))->generate($this->resolveModel($args)),
             'form' => (new FormGenerator(
                 $this->connection,
@@ -140,7 +140,52 @@ final class GeneratorHub
             throw new \Oikaze\Base\InvalidConfigException("Option \"$key\" must be a string.");
         }
 
-        return (string) $value;
+        $string = (string) $value;
+        // 監査修正: out / namespace / prefix は生成物のパス・PHP ソースに直接
+        // 展開されるため、ここで厳格に検証する(コード注入/パス逸脱の入口を塞ぐ)
+        return match ($key) {
+            'out' => $this->assertOut($string),
+            'namespace', 'model-namespace', 'controller-namespace' => $this->assertNamespace($string, $key),
+            'prefix' => $this->assertPrefix($string),
+            default => $string,
+        };
+    }
+
+    private function assertOut(string $out): string
+    {
+        // '.' と '..' セグメントだけは拒否(相対パス/絶対パスの両方を許容する)
+        if (preg_match('#^([A-Za-z]:)?[A-Za-z0-9_./-]*$#', $out) !== 1
+            || str_contains($out, '..')
+            || str_contains($out, "\0")
+            || $out === ''
+        ) {
+            throw new \Oikaze\Base\InvalidConfigException("Invalid \"out\" directory \"$out\" (a-z0-9_/.- only, no '..').");
+        }
+
+        return $out;
+    }
+
+    private function assertNamespace(string $namespace, string $key): string
+    {
+        $pattern = '/^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/';
+        if (preg_match($pattern, $namespace) !== 1) {
+            throw new \Oikaze\Base\InvalidConfigException(
+                "Invalid \"$key\" namespace \"$namespace\" (must be a plain PHP namespace).",
+            );
+        }
+
+        return $namespace;
+    }
+
+    private function assertPrefix(string $prefix): string
+    {
+        if (preg_match('#^/[A-Za-z0-9_/-]*$#', $prefix) !== 1 || str_contains($prefix, '..')) {
+            throw new \Oikaze\Base\InvalidConfigException(
+                "Invalid API prefix \"$prefix\" (must start with '/', a-z0-9_/- only).",
+            );
+        }
+
+        return $prefix;
     }
 
     /**

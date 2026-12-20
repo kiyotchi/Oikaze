@@ -33,15 +33,48 @@ final class RequestFactory
 
     /**
      * Parsed body: JSON bodies (application/json) are decoded from the
-     * input stream; form bodies fall back to $_POST.
+     * input stream; form bodies fall back to $_POST for POST and are parsed
+     * from php://input for PUT/PATCH/DELETE (PHP only populates $_POST for
+     * application/x-www-form-urlencoded POST requests — 監査修正).
+     *
+     * @throws \Oikaze\Base\HttpException 400 on malformed JSON body (no silent [])
      */
     private static function parsedBody(): mixed
     {
         $contentType = strtolower($_SERVER['CONTENT_TYPE'] ?? '');
-        if (str_contains($contentType, 'application/json')) {
-            $json = json_decode((string) file_get_contents('php://input'), true);
+        $input = (string) file_get_contents('php://input');
 
-            return is_array($json) ? $json : [];
+        if (str_contains($contentType, 'application/json')) {
+            if (trim($input) === '') {
+                return [];
+            }
+            $json = json_decode($input, true);
+            if (!is_array($json)) {
+                throw new \Oikaze\Base\HttpException(400, 'Malformed JSON request body.');
+            }
+
+            return $json;
+        }
+
+        if (str_contains($contentType, 'application/x-www-form-urlencoded')
+            && strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST'
+        ) {
+            $parsed = [];
+            foreach (explode('&', $input) as $pair) {
+                if ($pair === '') {
+                    continue;
+                }
+                [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
+                $key = urldecode($key);
+                $value = urldecode($value);
+                if (str_ends_with($key, '[]')) {
+                    $parsed[substr($key, 0, -2)] = [...(array) ($parsed[substr($key, 0, -2)] ?? []), $value];
+                } else {
+                    $parsed[$key] = $value;
+                }
+            }
+
+            return $parsed;
         }
 
         return $_POST;

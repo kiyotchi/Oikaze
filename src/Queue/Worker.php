@@ -137,6 +137,13 @@ final class Worker
 
             $job->handle($this->container ?? new Container());
 
+            // 監査修正: complete() 中に alarm が発火すると成功処理が失敗扱いに
+            // なって二重実行の窓になるため、handle 完了直後に解除する
+            if ($alarmInstalled) {
+                \pcntl_alarm(0);
+                $alarmInstalled = false;
+            }
+
             $this->driver->complete($id);
 
             $this->logger?->info('job done', ['id' => $id]);

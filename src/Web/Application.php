@@ -253,7 +253,13 @@ final class Application implements RequestHandlerInterface
      */
     public function run(): void
     {
-        $response = $this->handle(RequestFactory::fromGlobals());
+        try {
+            $response = $this->handle(RequestFactory::fromGlobals());
+        } catch (\Throwable $e) {
+            // body 解析などパイプライン前の失敗はここで統一レスポンス化する
+            $bareRequest = new \Nyholm\Psr7\ServerRequest('GET', '/');
+            $response = $this->errorHandler->render($e, $bareRequest);
+        }
         (new ResponseEmitter())->emit($response);
     }
 
@@ -320,6 +326,10 @@ final class Application implements RequestHandlerInterface
 
         $controller = $this->container->create($resolved['class'], ['id' => $resolved['id']]);
         \assert($controller instanceof Controller);
+
+        // Publish the resolved action so pipeline middleware / behaviors that run
+        // after (or inspect) the request see the real action id.
+        $request = $request->withAttribute('action', $resolved['action']);
 
         if ($resolved['module'] !== null) {
             $controller->module = $this->getModule($resolved['module']);

@@ -66,6 +66,22 @@ final class RestSecurityTest extends TestCase
                 return 42;
             }
 
+            /** @return list<string> */
+            public function extraFields(): array
+            {
+                return ['postCount'];
+            }
+
+            public function getPosts(): array
+            {
+                return [new class () {
+                    public function toArray(): array
+                    {
+                        return ['id' => 3, 'title' => 'Post 3'];
+                    }
+                }];
+            }
+
             public function getAuthor(): object
             {
                 return new class () {
@@ -134,7 +150,53 @@ final class RestSecurityTest extends TestCase
 
         $data = Serializer::forRequest($request)->serialize($this->bookModel());
 
-        self::assertSame(['title' => 'Book A', 'author' => ['id' => 7, 'name' => 'Taro'], 'postCount' => 42], $data);
+        self::assertSame(['title' => 'Book A', 'postCount' => 42, 'author' => ['id' => 7, 'name' => 'Taro']], $data);
+    }
+
+    /** 監査修正: extra-fields はモデル宣言(extraFields())に限り、任意メソッド(delete/save)は呼べない */
+    public function testSerializerCannotInvokeArbitraryMethods(): void
+    {
+        $model = new class () {
+            public bool $deleteCalled = false;
+
+            public function toArray(): array
+            {
+                return ['id' => 1];
+            }
+
+            public function delete(): bool
+            {
+                $this->deleteCalled = true;
+
+                return true;
+            }
+        };
+
+        $data = (new Serializer(null, [], [], ['delete', 'toArray']))->serialize($model);
+        self::assertFalse($model->deleteCalled, 'extra-fields must never invoke arbitrary model methods');
+        self::assertSame(['id' => 1], $data);
+    }
+
+    /** 監査修正: expand はマジック属性読み出しを迂回できない(AR __get の属性直読みを塞ぐ) */
+    public function testSerializerExpandCannotReadArbitraryAttributes(): void
+    {
+        $model = new class () {
+            public function toArray(): array
+            {
+                return ['id' => 1]; // the resource whitelist has no secrets
+            }
+
+            // simulates AR magic attribute access (any attribute is reachable)
+            public function __get(string $name): mixed
+            {
+                return $name === 'auth_key' ? 'SECRET' : null;
+            }
+        };
+
+        $data = (new Serializer(null, [], ['auth_key', 'password_hash']))->serialize($model);
+        self::assertArrayNotHasKey('auth_key', $data);
+        self::assertArrayNotHasKey('password_hash', $data);
+        self::assertSame(['id' => 1], $data);
     }
 
     public function testSerializerWithBaseResource(): void
@@ -145,7 +207,6 @@ final class RestSecurityTest extends TestCase
                 return ['id' => 1, 'title' => 'internal only'];
             }
         };
-
         $data = (new Serializer(null, [], baseResource: TestBaseResource::class))->serialize($model);
         self::assertSame(['id' => 1, 'title' => 'internal only (safe)'], $data);
 
@@ -242,8 +303,7 @@ final class RestSecurityTest extends TestCase
             'allowedOrigins' => ['https://spa.example.com'],
             'allowCredentials' => true,
             'maxAge' => 86400,
-        ]);
-        $request = new ServerRequest('OPTIONS', '/api/notes', [
+        ]);        $request = new ServerRequest('OPTIONS', '/api/notes', [
             'Origin' => 'https://spa.example.com',
             'Access-Control-Request-Method' => 'POST',
             'Access-Control-Request-Headers' => 'X-CSRF-Token, Content-Type',
@@ -273,6 +333,20 @@ final class RestSecurityTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('*', $response->getHeaderLine('Access-Control-Allow-Origin'));
+    }
+
+    /** 監査修正: ['*'] + credentials の組み合わせは設定ミスとして例外にする */
+    public function testCorsWildcardWithCredentialsthrows(): void
+    {
+        $this->expectException(\Oikaze\Base\InvalidConfigException::class);
+        $middleware = new CorsMiddleware([
+            'allowedOrigins' => ['*'],
+            'allowCredentials' => true,
+        ]);
+        $middleware->process(
+            new ServerRequest('GET', '/api/notes', ['Origin' => 'https://evil.example.org']),
+            $this->handler(),
+        );
     }
 
     // ---- security headers ---------------------------------------------------------

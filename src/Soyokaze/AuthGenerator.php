@@ -164,10 +164,36 @@ final class AuthController extends Controller
         $body = $request !== null ? (array) ($request->getParsedBody() ?? []) : [];
 
         if ($body !== []) {
-            $identity = User::find()->where(['email' => (string) ($body['email'] ?? '')])->one();
+            $email = (string) ($body['email'] ?? '');
+            $identity = $email !== '' ? User::find()->where(['email' => $email])->one() : null;
 
-            if ($identity !== null && password_verify((string) ($body['password'] ?? ''), (string) $identity->password_hash)) {
+            // 監査修正: 不在ユーザーでもダミー検証を常時実行してタイミング差で
+            // メールアドレスを列挙できないようにする
+            $dummyHash = '$2y$10$OikazeDummyHashooooooooooooooooooooooooooooooooooooooooo.';
+            $password = (string) ($body['password'] ?? '');
+            $hashOk = password_verify($password, $identity !== null
+                ? (string) $identity->password_hash
+                : $dummyHash);
+
+            if ($identity !== null && $hashOk) {
+                // アルゴリズム更新時にハッシュを再計算しておく(監査修正)
+                if (password_needs_rehash((string) $identity->password_hash, \PASSWORD_DEFAULT)) {
+                    $identity->password_hash = password_hash($password, \PASSWORD_DEFAULT);
+                    $identity->save();
+                }
+
                 $user->login($identity, rememberMe: (bool) ($body['rememberMe'] ?? false));
+
+                // 2FA が組まれている場合(ミドルウェア配線の有無に依らず)検証へ
+                $twoFactor = (string) ($identity->getAttributeValue('two_factor_secret') ?? '');
+                $session = $request?->getAttribute('session');
+                if ($twoFactor !== ''
+                    && class_exists(\Oikaze\Web\TwoFactorMiddleware::class)
+                    && $session !== null
+                    && (string) ($session->get(\Oikaze\Web\TwoFactorMiddleware::SESSION_KEY) ?? '') !== (string) $identity->getId()
+                ) {
+                    return $this->redirect('/auth/verify-2fa');
+                }
 
                 return $this->redirect('/');
             }
@@ -316,7 +342,7 @@ ACTION);
         $service = new \Oikaze\Auth\EmailVerificationService(
             $this->app->container->get(\Oikaze\Db\Connection::class),
             $this->app->container->get(\Oikaze\Mail\MailerInterface::class),
-            \User::class,
+            User::class,
         );
         $ok = $token !== '' && $service->confirm($token);
 
@@ -370,13 +396,28 @@ HELPER;
         $error = null;
         $body = $request !== null ? (array) ($request->getParsedBody() ?? []) : [];
         if ($body !== []) {
+            // 監査修正: 総当たりを抑止する(本実装では単純なセッション カウンタ。
+            // 本番構成では RateLimiterMiddleware の併用を推奨)
+            $attemptsKey = '__2fa_attempts';
+            $attempts = (int) ($session !== null ? ($session->get($attemptsKey) ?? 0) : 0);
+            if ($attempts >= 10) {
+                return $this->render('verify-2fa', [
+                    'error' => %T_TWO_FACTOR_INVALID%,
+                    'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
+                ]);
+            }
+
             $code = (string) ($body['code'] ?? '');
             if ((new \Oikaze\Auth\Totp())->verifyIdentity($identity, $code)) {
                 if ($session !== null) {
                     \Oikaze\Web\TwoFactorMiddleware::markVerified($session, $identity->getId());
+                    $session->remove($attemptsKey);
                 }
 
                 return $this->redirect('/');
+            }
+            if ($session !== null) {
+                $session->set($attemptsKey, $attempts + 1);
             }
             $error = %T_TWO_FACTOR_INVALID%;
         }

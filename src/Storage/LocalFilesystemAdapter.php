@@ -23,14 +23,26 @@ final class LocalFilesystemAdapter implements StorageAdapterInterface
 
     private function absolute(string $path): string
     {
-        return rtrim($this->baseDir, '/') . '/' . ltrim($path, '/');
+        if ($path === '' || str_starts_with($path, '/') || str_starts_with($path, '\\')) {
+            throw new \InvalidArgumentException("Invalid storage path \"$path\": empty/absolute paths are not allowed.");
+        }
+        $path = str_replace('\\', '/', $path);
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..' || str_contains($segment, "\0")) {
+                throw new \InvalidArgumentException(
+                    "Invalid storage path \"$path\": \".\" / \"..\" / empty segments are not allowed.",
+                );
+            }
+        }
+
+        return rtrim($this->baseDir, '/') . '/' . $path;
     }
 
     public function put(string $path, string $contents): bool
     {
         $file = $this->absolute($path);
         $dir = dirname($file);
-        if (!is_dir($dir) && !@mkdir($dir, 0777, true) && !is_dir($dir)) {
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
             return false;
         }
 

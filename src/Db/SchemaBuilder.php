@@ -334,9 +334,17 @@ final class SchemaBuilder
         $driver = $this->connection->getDriverName();
         $sql = $this->connection->quoteColumnName($name) . ' ';
         if ($column->type === 'pk' || $column->type === 'pk-big') {
-            return $sql . ($driver === 'mysql'
-                ? ($column->type === 'pk' ? 'INT' : 'BIGINT') . ' NOT NULL AUTO_INCREMENT'
-                : 'INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT');
+            // AUTOINCREMENT is SQLite-only syntax; MySQL and PostgreSQL need
+            // their own auto-increment forms
+            return $sql . match ($driver) {
+                'mysql' => ($column->type === 'pk' ? 'INT' : 'BIGINT') . ' NOT NULL AUTO_INCREMENT',
+                'pgsql' => ($column->type === 'pk' ? 'SERIAL' : 'BIGSERIAL') . ' PRIMARY KEY',
+                default => (
+                    $column->type === 'pk-big'
+                        ? 'BIGINT NOT NULL PRIMARY KEY AUTOINCREMENT'
+                        : 'INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT'
+                ),
+            };
         }
 
         if ($column->type === 'pk-string') {

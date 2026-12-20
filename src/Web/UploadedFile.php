@@ -98,7 +98,7 @@ final class UploadedFile
         $this->assertOk();
         $dir = dirname($path);
         if ($dir !== '' && $dir !== '.' && !is_dir($dir)) {
-            @mkdir($dir, 0777, true);
+            @mkdir($dir, 0755, true);
         }
         $this->file->moveTo($path);
     }
@@ -136,7 +136,9 @@ final class UploadedFile
     public function store(string $directory = '', ?string $disk = null): string
     {
         $this->assertOk();
-        $extension = $this->getExtension() !== '' ? '.' . $this->getExtension() : '';
+        // 監査修正: クライアント由来の拡張子は英数のみに限定(.php 等の保存を防ぐ)
+        $extension = strtolower($this->getExtension());
+        $extension = preg_match('/^[a-z0-9]{1,12}$/', $extension) === 1 ? '.' . $extension : '';
         $filename = uniqid('u', false) . $extension;
 
         return $this->storeAs(rtrim($directory, '/') . '/' . $filename, $disk);

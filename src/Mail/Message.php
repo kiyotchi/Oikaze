@@ -56,15 +56,25 @@ final class Message
     public function from(string ...$addresses): self
     {
         foreach ($addresses as $address) {
+            $this->assertNoCrlf($address, 'from');
             $this->from[] = $address;
         }
 
         return $this;
     }
 
+    /** 監査修正: ユーザー入力のアドレス経路でのヘッダインジェクション(\r\n)を防ぐ */
+    private function assertNoCrlf(string $value, string $field): void
+    {
+        if (strpbrk($value, "\r\n") !== false) {
+            throw new \InvalidArgumentException("Illegal characters in \"$field\" header value.");
+        }
+    }
+
     public function to(string ...$addresses): self
     {
         foreach ($addresses as $address) {
+            $this->assertNoCrlf($address, 'to');
             $this->to[] = $address;
         }
 
@@ -74,6 +84,7 @@ final class Message
     public function cc(string ...$addresses): self
     {
         foreach ($addresses as $address) {
+            $this->assertNoCrlf($address, 'cc');
             $this->cc[] = $address;
         }
 
@@ -83,6 +94,7 @@ final class Message
     public function bcc(string ...$addresses): self
     {
         foreach ($addresses as $address) {
+            $this->assertNoCrlf($address, 'bcc');
             $this->bcc[] = $address;
         }
 
@@ -129,6 +141,8 @@ final class Message
 
     public function header(string $name, string $value): self
     {
+        $this->assertNoCrlf($name, 'header name');
+        $this->assertNoCrlf($value, 'header');
         $this->headers[$name] = $value;
 
         return $this;

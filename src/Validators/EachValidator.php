@@ -15,6 +15,8 @@ use Oikaze\Di\InvalidConfigException;
  */
 final class EachValidator extends Validator
 {
+    protected bool $acceptsArrays = true;
+
     /** @var array<int, mixed>|null Yii2-style sub-rule definition */
     public ?array $rule = null;
 

@@ -56,6 +56,20 @@ final class ImageValidator extends FileValidator
 
     protected function validateFile(mixed $file): ?string
     {
+        // 監査修正: サイズ上限を先に検査。画像判定(getContents())が全内容を
+        // メモリに展開するため、maxSize 指定があれば巨大 POST をメモリに置かない
+        $size = $file instanceof UploadedFile
+            ? ($file->getError() === \UPLOAD_ERR_OK ? $file->getSize() : -1)
+            : (is_string($file) && is_file($file) ? (int) filesize($file) : null);
+        if ($size !== null) {
+            if ($this->maxSize !== null && $size > $this->maxSize) {
+                return $this->tooBig;
+            }
+            if ($this->minSize !== null && $size >= 0 && $size < $this->minSize) {
+                return $this->tooSmall;
+            }
+        }
+
         $info = $this->imageInfo($file);
         if ($info === null) {
             return $this->notImage;

@@ -29,6 +29,8 @@ final class ApiGenerator
         public string $documentDir = 'app/docs',
         public string $controllerNamespace = 'app\\controllers\\api',
         public string $apiPrefix = '/api/v1',
+        /** expose security-sensitive columns in the generated FIELDS whitelist */
+        public bool $allFields = false,
         ?TemplateLoader $loader = null,
     ) {
         $this->loader = $loader ?? TemplateLoader::default();
@@ -60,6 +62,13 @@ final class ApiGenerator
         $pk = (string) ($schema->primaryKey[0] ?? 'id');
         $resourceClass = self::resourceClassName($modelClass);
         $visible = array_keys($schema->columns);
+        // never ship password hashes / token secrets unless explicitly requested
+        if (!$this->allFields) {
+            $visible = array_values(array_filter(
+                $visible,
+                static fn (string $name): bool => !in_array(strtolower($name), ModelGenerator::SENSITIVE_COLUMNS, true),
+            ));
+        }
         $docDir = rtrim($this->documentDir, '/');
 
         $controller = $this->loader->render('api', 'controller', [

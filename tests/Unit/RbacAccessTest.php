@@ -18,6 +18,7 @@ use Oikaze\Events\EventDispatcher;
 use Oikaze\Soyokaze\UiAccess;
 use Oikaze\Support\Env;
 use Oikaze\Web\AccessControl;
+use Oikaze\Web\UrlResolver;
 use Oikaze\Web\Application;
 use Oikaze\Web\RequestFactory;
 use Oikaze\Web\Session\ArraySession;
@@ -317,12 +318,14 @@ final class RbacAccessTest extends TestCase
 
     // ---- User::can() --------------------------------------------------------
 
-    public function testUserCanWithoutAuthManagerIsBackwardCompatible(): void
+    public function testUserCanWithoutAuthManagerFailsClosed(): void
     {
+        // RBAC 未設定時はフェイルクローズ(監査修正): can/hasRole が全許可に
+        // なって「AuthManager 登録忘れ = 無防護」を防ぐため false を返す
         $user = new User(new ArraySession());
-        self::assertTrue($user->can('anything'));
-        self::assertTrue($user->can('soyokaze'));
-        self::assertTrue($user->hasRole('admin'));
+        self::assertFalse($user->can('anything'));
+        self::assertFalse($user->can('soyokaze'));
+        self::assertFalse($user->hasRole('admin'));
         self::assertSame([], $user->getRoles());
     }
 
@@ -380,6 +383,53 @@ final class RbacAccessTest extends TestCase
         $request ??= RequestFactory::create($method, $path);
 
         return $middleware->process($request, $this->terminal());
+    }
+
+    /** 監査修正: REST コントローラの動詞解決と AccessControl のアクション判定が一致すること */
+    public function testAccessControlResolvesRestActionViaUrlResolver(): void
+    {
+        $resolver = new UrlResolver(controllerNamespace: 'Oikaze\\Tests\\Support\\Controllers\\api');
+        $normal = $this->userWithId($this->rbacFixture(), 2); // admin ではない認証済みユーザー
+
+        $rules = [
+            ['allow' => true, 'actions' => ['index', 'view'], 'roles' => ['@']],
+            ['allow' => true, 'actions' => ['delete'], 'roles' => ['admin']],
+        ];
+        $middleware = new AccessControl(rules: $rules, user: $normal, urlResolver: $resolver);
+
+        // DELETE /items/5 は action=delete。旧実装は URL から index と解決し
+        // rule1(@)に一致させて無認可削除を通していた(監査 High)
+        try {
+            $this->runAccess(
+                $middleware,
+                'DELETE',
+                '/items/5',
+                RequestFactory::create('DELETE', '/items/5'),
+            );
+            self::fail('Expected 403: a non-admin must not pass the delete rule');
+        } catch (\Oikaze\Base\HttpException $e) {
+            self::assertSame(403, $e->statusCode);
+        }
+
+        // GET /items (action=index) は rule1 で認可 → 200
+        $ok = $this->runAccess($middleware, 'GET', '/items');
+        self::assertSame(200, $ok->getStatusCode());
+    }
+
+    /** 監査修正: 空ルールはフェイルクローズ(全拒否) */
+    public function testAccessControlEmptyRulesDenyAll(): void
+    {
+        $admin = $this->userWithId($this->rbacFixture(), 1);
+        $middleware = new AccessControl(rules: [], user: $admin);
+        $this->expectException(\Oikaze\Base\HttpException::class);
+        $this->runAccess($middleware, 'GET', '/post/edit');
+    }
+
+    /** 監査修正: actions 等の文字列指定は設定ミスとして例外にする(全アクション許可を防ぐ) */
+    public function testAccessControlRejectsScalarRuleKeys(): void
+    {
+        $this->expectException(\Oikaze\Base\InvalidConfigException::class);
+        new AccessControl(rules: [['allow' => true, 'actions' => 'admin', 'roles' => ['?']]]);
     }
 
     public function testAccessControlRolesAndDenyBehaviour(): void
@@ -623,13 +673,17 @@ final class RbacAccessTest extends TestCase
             self::assertSame(403, $e->statusCode);
         }
 
-        // RBAC not configured: legacy env+debug behaviour (allowed)
+        // RBAC not configured: can() fails closed now (no silent pass-through)
         $legacyUser = $this->userWithId(null, 99);
-        $legacy = $middleware->process(
-            RequestFactory::create('GET', '/soyokaze')->withAttribute('user', $legacyUser),
-            $this->terminal(),
-        );
-        self::assertSame(200, $legacy->getStatusCode());
+        try {
+            $middleware->process(
+                RequestFactory::create('GET', '/soyokaze')->withAttribute('user', $legacyUser),
+                $this->terminal(),
+            );
+            self::fail('Expected 403 when RBAC is not configured');
+        } catch (HttpException $e) {
+            self::assertSame(403, $e->statusCode);
+        }
     }
 
     public function testRbacInitCommandCreatesTables(): void

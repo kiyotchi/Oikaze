@@ -199,8 +199,21 @@ VIEW, [
         ]);
 
         if (!$this->withGrid) {
+            // basic controllers use the dedicated controller-basic template — the
+            // grid template's search/sort placeholders are not substituted here
+            [$basicSortable, $columnsBlock, $basicSort, $basicEager] = $this->gridMetadata($schema, $pk, $modelClass);
+            $basicController = $this->loader->render('crud', 'controller-basic', [
+                '%CONTROLLER_NS%' => $this->controllerNamespace,
+                '%CONTROLLER_CLASS%' => $controllerClass,
+                '%MODEL%' => $modelFq,
+                '%PK%' => $pk,
+                '%ROUTE%' => $routeConst,
+                '%NOT_FOUND%' => $this->labelExpr('crud.notFound', $singular . ' not found.'),
+                '%COLUMNS%' => $columnsBlock,
+            ]);
+
             return [
-                new GeneratedFile($this->controllersDir . '/' . $controllerClass . 'Controller.php', $controller),
+                new GeneratedFile($this->controllersDir . '/' . $controllerClass . 'Controller.php', $basicController),
                 new GeneratedFile($this->viewsDir . '/' . $routeBase . '/index.php', $index),
                 new GeneratedFile($this->viewsDir . '/' . $routeBase . '/view.php', $view),
                 new GeneratedFile($this->viewsDir . '/' . $routeBase . '/create.php', $create),

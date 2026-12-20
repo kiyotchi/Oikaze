@@ -86,6 +86,9 @@ final class StreamTarget implements TargetInterface
     /** @param array<string, mixed> $context */
     private function line(string $level, string $category, string $message, array $context): string
     {
+        // 監査修正: メッセージ内の改行はログ偽造に使えるため 1 行化する
+        $message = str_replace(["\r\n", "\r", "\n"], ' ', $message);
+
         return \sprintf(
             "[%s] [%s] %s %s\n",
             date('Y-m-d H:i:s'),

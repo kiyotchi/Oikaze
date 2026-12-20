@@ -74,6 +74,7 @@ final class SoyokazeCommand extends Command
                 'prefix' => $prefix,
                 'namespace' => $appNamespace . '\\controllers\\api',
             ]) . "\n";
+            echo "\n" . \Oikaze\Base\I18N::translate('cli', 'soyokazeApiSecurity') . "\n";
         }
 
         if ($generator === 'module') {
@@ -268,6 +269,7 @@ final class SoyokazeCommand extends Command
                 $out . '/docs',
                 $appNamespace . '\\controllers\\api',
                 $prefix,
+                allFields: $this->hasFlag($args, '--all-fields'),
             );
 
             return $generatorApi->generate($model);
@@ -293,7 +295,7 @@ final class SoyokazeCommand extends Command
         }
 
         // 'auth'
-        return (new \Oikaze\Soyokaze\AuthGenerator(
+        $authFiles = (new \Oikaze\Soyokaze\AuthGenerator(
             $out,
             $appNamespace . '\\models',
             withPasswordReset: $this->flagOption($args, 'with-password-reset'),
@@ -301,6 +303,14 @@ final class SoyokazeCommand extends Command
             withTwoFactor: $this->flagOption($args, 'with-two-factor'),
             i18n: $this->flagOption($args, 'i18n'),
         ))->generate();
+
+        // 監査修正: 2FA は生成物+ミドルウェア配線が揃って初めて有効になるため
+        // 配線漏れ(黙示的無効化)を CLI で明示する
+        if ($this->flagOption($args, 'with-two-factor')) {
+            echo "\n" . \Oikaze\Base\I18N::translate('cli', 'soyokazeTwoFactorNote') . "\n";
+        }
+
+        return $authFiles;
     }
 
     /**

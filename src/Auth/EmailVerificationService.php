@@ -65,6 +65,14 @@ final class EmailVerificationService
 
         $this->ensureTable();
 
+        // 監査修正: 再送時に旧トークンを失効させる(docblock とコードの不整合解消、
+        // 有効期間中の複数トークン残留を防ぐ)
+        $this->db->createCommand()
+            ->setSql('UPDATE ' . $this->db->quoteTableName(self::TABLE)
+                . ' SET used_at = :now WHERE user_id = :user AND used_at IS NULL')
+            ->bindValues(['now' => time(), 'user' => $user->getPrimaryKey()])
+            ->execute();
+
         $token = PasswordResetService::randomToken();
         $this->db->createCommand()
             ->setSql('INSERT INTO ' . $this->db->quoteTableName(self::TABLE)
@@ -118,6 +126,12 @@ final class EmailVerificationService
         $identityClass = $this->identityClass;
         $user = $identityClass::findIdentity((string) $row['user_id']);
         if (!($user instanceof ActiveRecord)) {
+            return false;
+        }
+
+        // 監査修正: トークンを発行した email とユーザーの現在 email が一致する
+        // ときのみ verified とする(発行後にメール変更された旧トークンを防ぐ)
+        if ((string) ($user->getAttributeValue('email') ?? '') !== (string) $row['email']) {
             return false;
         }
 

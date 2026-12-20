@@ -53,6 +53,14 @@ final class ControllerGenerator
         if ($actions === []) {
             $actions = ['index'];
         }
+        // 監査修正: action id はビューパスに連結されるため kebab-case に限定
+        foreach ($actions as $actionId) {
+            if (!is_string($actionId) || preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/', $actionId) !== 1) {
+                throw new \Oikaze\Base\InvalidConfigException(
+                    "Invalid action id \"$actionId\" (letters, digits and hyphens only).",
+                );
+            }
+        }
 
         $methods = [];
         $files = [];

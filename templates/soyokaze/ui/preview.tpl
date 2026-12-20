@@ -5,6 +5,7 @@
  * @var string $generator
  * @var list<array{path: string, status: string, diff: array{addedCount: int, changed: list<array{line: int, old: string, new: string}>}, hunks: string}}> $entries
  * @var array<string, mixed> $args
+ * @var string $csrf
  */
 ?>
 <div class="max-w-4xl mx-auto py-12">
@@ -12,6 +13,7 @@
     <p class="text-slate-500 mb-6">生成先に基づくプレビュー。チェックしたファイルのみ適用されます。</p>
 
     <form method="post" action="/soyokaze/apply/<?= Html::encode($generator) ?>">
+        <?= \Oikaze\Web\Html::csrfField($csrf) ?>
 
         <?php foreach ($args as $key => $value): ?>
             <?php if (is_scalar($value)): ?>

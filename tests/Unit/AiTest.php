@@ -93,9 +93,37 @@ final class AiTest extends TestCase
 
         $allowed = $tool->query('SELECT id FROM messages LIMIT 1', ['messages', 'users']);
         self::assertIsArray($allowed);
+        self::assertIsArray($tool->query('SELECT m.id FROM `messages` m JOIN users u ON u.id = m.author LIMIT 1', ['messages', 'users']));
 
         $this->expectException(\InvalidArgumentException::class);
         $tool->query('SELECT * FROM sqlite_master', ['messages']);
+    }
+
+    /** 監査修正: 複数文(;)は一律拒否(MULTI_STATEMENTS=false と合わせた二重防御) */
+    public function testDbQueryToolRejectsMultiStatements(): void
+    {
+        $tool = new DbQueryTool($this->db);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $tool->query('SELECT 1; RENAME TABLE messages TO m2');
+    }
+
+    /** 監査修正: SELECT … INTO OUTFILE/DUMPFILE を拒否 */
+    public function testDbQueryToolRejectsIntoOutfile(): void
+    {
+        $tool = new DbQueryTool($this->db);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $tool->query('SELECT body FROM messages INTO OUTFILE "/tmp/oikaze-x"', ['messages']);
+    }
+
+    /** 監査修正: 引用符付きテーブル名もホワイトリスト検査の対象にする */
+    public function testDbQueryToolRejectsQuotedNonWhitelistedTable(): void
+    {
+        $tool = new DbQueryTool($this->db);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $tool->query('SELECT * FROM `users`', ['messages']);
     }
 
     public function testDbQueryToolContextIsJson(): void

@@ -110,6 +110,10 @@ final class Captcha
             return true;
         }
 
+        // 監査修正: 失敗時にコードを消費する(同一コードへの無制限再試行を防ぐ)。
+        // 次の再試行には新しいコードが必要になる
+        self::store($key, '');
+
         return false;
     }
 

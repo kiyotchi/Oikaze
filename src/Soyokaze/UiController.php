@@ -39,10 +39,41 @@ final class UiController extends Controller
         return $this->asText($html, 'text/html; charset=UTF-8');
     }
 
-    /** GET /soyokaze/form/{generator} — オプション入力フォーム */
-    public function actionForm(string $generator): ResponseInterface
+    /** GET /soyokaze/form/{generator} — オプション入力フォーム(監査修正: 404 になっていた) */
+    public function actionForm(string $generator, ?ServerRequestInterface $request = null): ResponseInterface
     {
-        throw new HttpException(404, "Generator " . $generator . " not found.");
+        if (!in_array($generator, self::GENERATORS, true)) {
+            throw new HttpException(404, "Generator \"$generator\" not found.");
+        }
+
+        $fields = match ($generator) {
+            'view' => [
+                ['name' => 'controller', 'label' => 'Controller id (kebab-case)', 'value' => '', 'type' => 'text'],
+                ['name' => 'action', 'label' => 'Action id (kebab-case)', 'value' => '', 'type' => 'text'],
+                ['name' => 'out', 'label' => 'out directory', 'value' => 'app', 'type' => 'text'],
+            ],
+            'controller' => [
+                ['name' => 'name', 'label' => 'Controller name (kebab-case)', 'value' => '', 'type' => 'text'],
+                ['name' => 'actions', 'label' => 'Actions (comma separated kebab-case)', 'value' => 'index, view', 'type' => 'textarea'],
+                ['name' => 'out', 'label' => 'out directory', 'value' => 'app', 'type' => 'text'],
+            ],
+            default => [
+                ['name' => 'table', 'label' => 'Table name', 'value' => '', 'type' => 'text'],
+                ['name' => 'out', 'label' => 'out directory', 'value' => 'app', 'type' => 'text'],
+                ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox'],
+            ],
+        };
+
+        $html = $this->app->view->renderFile(
+            $this->tpl('form'),
+            [
+                'generator' => $generator,
+                'fields' => $fields,
+                'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
+            ],
+        );
+
+        return $this->asText($html, 'text/html; charset=UTF-8');
     }
 
     private function tpl(string $name, string $generator = ''): string
@@ -56,7 +87,13 @@ final class UiController extends Controller
     public function actionPreview(string $generator, ?ServerRequestInterface $request = null): ResponseInterface
     {
         $hub = $this->hub();
-        $args = (array) ($request?->getParsedBody() ?? []);
+        $body = (array) ($request?->getParsedBody() ?? []);
+        // both form styles are accepted: the UI form posts `args[key]` entries,
+        // the JSON API posts a flat args map — merge top-level keys as fallback
+        $args = array_merge(
+            array_diff_key($body, ['args' => null, 'selected' => null, '_csrf' => null]),
+            (array) ($body['args'] ?? []),
+        );
 
         $files = $hub->dryRun($generator, $args);
 
@@ -87,7 +124,12 @@ final class UiController extends Controller
         if (str_contains($accept, 'text/html')) {
             $html = $this->app->view->renderFile(
                 TemplateLoader::default()->path('ui', 'preview'),
-                ['generator' => $generator, 'entries' => $entries, 'args' => $args],
+                [
+                    'generator' => $generator,
+                    'entries' => $entries,
+                    'args' => $args,
+                    'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
+                ],
             );
 
             return $this->asText($html, 'text/html; charset=UTF-8');

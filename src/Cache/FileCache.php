@@ -89,7 +89,20 @@ final class FileCache implements \Psr\Cache\CacheItemPoolInterface
 
     public function clear(): bool
     {
-        $this->flush();
+        // 監査修正: PSR-6 の clear() はこのプールが管理する *.cache エントリだけ
+        // を消す(ディレクトリ配下の非キャッシュファイルを巻き込まない)。
+        // 全消しの CLI は flush() を使う
+        if (is_dir($this->path)) {
+            foreach (new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($this->path, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST,
+            ) as $item) {
+                /** @var \SplFileInfo $item */
+                if (!$item->isDir() && $item->getExtension() === 'cache') {
+                    @unlink((string) $item->getPathname());
+                }
+            }
+        }
         $this->deferred = [];
 
         return true;
@@ -97,7 +110,8 @@ final class FileCache implements \Psr\Cache\CacheItemPoolInterface
 
     /**
      * Removes every file (and empty subdirectory) under the cache directory and
-     * returns the number of files removed. Used by `cache/flush`.
+     * returns the number of files removed. Used by the explicit `cache/flush`
+     * CLI command (operator-invoked, intentionally wipe-everything).
      */
     public function flush(): int
     {

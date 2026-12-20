@@ -72,7 +72,32 @@ final class Html
      */
     public static function a(string $text, string $url, array $attributes = []): string
     {
-        return self::tag('a', $text, ['href' => $url] + $attributes);
+        return self::tag('a', $text, ['href' => self::safeUrl($url)] + $attributes);
+    }
+
+    /**
+     * Neutralises links whose scheme can execute script. Dev-authored constants
+     * are unaffected; URLs sourced from user content (menus etc.) can no longer
+     * carry javascript:/vbscript:/data: payloads (監査修正).
+     */
+    public static function safeUrl(string $url): string
+    {
+        $scheme = '';
+
+        // "javascript:alert(1)" has no valid parse_url host — check the prefix first
+        foreach (['javascript', 'vbscript', 'data'] as $dangerous) {
+            if (preg_match('/^\s*' . $dangerous . '\s*:/i', $url) === 1) {
+                return '#';
+            }
+        }
+        if (preg_match('/^\s*([a-zA-Z][a-zA-Z0-9+.-]*):/', $url, $match) === 1) {
+            $scheme = strtolower($match[1]);
+        }
+        if (!in_array($scheme, ['', 'http', 'https', 'mailto', 'tel', 'ftp', '#'], true)) {
+            return '#';
+        }
+
+        return $url;
     }
 
     /**
@@ -135,7 +160,9 @@ final class Html
      */
     public static function csrfField(string $token): string
     {
-        return self::input('hidden', '_csrf', self::encode($token));
+        // input() encodes attributes — do not double-encode the token here
+        // (監査修正: 二重エスケープでカスタムトークンが全フォーム 403 化していた)
+        return self::input('hidden', '_csrf', $token);
     }
 
     /**
