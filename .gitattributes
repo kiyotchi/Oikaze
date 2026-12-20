@@ -19,9 +19,7 @@
 /router.php          export-ignore
 /SECURITY.md         export-ignore
 /UPGRADING.md        export-ignore
+/tools               export-ignore
 *.png                -text
 *.svg                -text
 *.woff2              binary
-
-# Composer binary must keep its exec bit in dist archives
-/bin/oikaze          eol=lf

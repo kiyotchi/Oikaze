@@ -82,6 +82,21 @@ jobs:
       - name: node --test
         run: node --test tests/js/*.test.mjs
 
+  audit:
+    name: composer audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Audit dependencies
+        run: composer audit
+
   archive-check:
     name: dist archive + fresh install
     runs-on: ubuntu-latest
@@ -121,7 +136,7 @@ jobs:
           composer config repositories.oikaze path ../repo/oikaze/oikaze
           composer require oikaze/oikaze:@dev --no-interaction --no-progress
           test -f vendor/bin/oikaze
-          vendor/bin/oikaze new FreshApp --namespace=Acme\\FreshApp --no-interaction
+          vendor/bin/oikaze new FreshApp --no-interaction
           composer dump-autoload
           test -f FreshApp/index.php
           echo "fresh install OK"

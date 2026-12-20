@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- (次回リリース対象はここに追加する)
+
+## [1.0.0-alpha.1] — 2026-12-20
+
 ### Added
 - MVC アーキテクチャ（URL → コントローラ自動推測、View、Layout、Widget）
 - PSR 準拠基盤（PSR-7/11/14/15 等、Nyholm PSR-7）
@@ -23,5 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Maintenance mode、FileStorage、Swagger UI 標準出荷、route/list、migrate:fresh、db/seed
 - i18n（Formatter、複数形、locale 対応生成器出力）
 - 開発環境（`Oikaze-docker/`: PHP 8.5 + Apache + MariaDB + Mailpit 一式）
+- Composer 開発環境整備（bin proxy、`$GITIGNORE`、CI: PHP 8.2–8.5 matrix / prefer-lowest /
+  archive・fresh install 検証、Dependabot、`composer audit` 常設）
 
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/0.0.0...HEAD
+### Fixed
+- `Connection::transaction()` が MySQL/MariaDB の DDL 暗黙コミットで
+  「There is no active transaction」となる問題（inTransaction ガード追加）
+- PHP 8.5 非推奨の `DateTimeInterface::RFC7231` 使用（`HttpCache` をリテラル形式へ置換）
+- `oikaze new` 生成ビュー `views/site/index.php` が `?>` 未閉鎖で parse error になる問題
+- `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ）
+
+[1.0.0-alpha.1]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0-alpha.1
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0-alpha.1...HEAD

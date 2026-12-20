@@ -35,6 +35,34 @@ $app->run();
 - **[guide/index.html](guide/index.html)** — ガイド入り口(スタートアップガイド・利用ガイド)
 - 再ビルド: `bin/oikaze doc/build-guide`
 
+## インストール
+
+```bash
+composer create-project oikaze/oikaze myapp
+cd myapp
+php -S localhost:8080 router.php
+```
+
+パッケージとして導入する場合:
+
+```bash
+composer require oikaze/oikaze:^1.0
+vendor/bin/oikaze new myapp        # アプリスケルトン生成 + composer.json へ PSR-4 登録
+```
+
+要件: **PHP 8.2+**（推奨 8.5）、ext-pdo。`suggest` は intl / apcu / pcntl+sockets。
+
+## サポートポリシー
+
+| バージョン | バグ修正 | セキュリティ修正 |
+|---|---|---|
+| 最新 MINOR (1.x) | ✅ | ✅ |
+| 直前 MINOR | ✅ | ✅ |
+| 旧 MAJOR (0.x) | ❌ | ❌ |
+
+- セキュリティ報告: [SECURITY.md](SECURITY.md)（GitHub Security Advisories・非公開報告）
+- 開発依存・Actions の更新は Dependabot で weekly 提案、CI で `composer audit` を常設
+
 ## 開発者向けドキュメント
 
 - [document/16-getting-started.md](document/16-getting-started.md) — 開発者手引き Yii2 対応表付き
@@ -51,7 +79,7 @@ $PHP /opt/homebrew/bin/composer analyse  # phpstan (level 8)
 $PHP /opt/homebrew/bin/composer ci       # both
 ```
 
-- テスト: 509 tests / 2701 assertions ＋ Node --test 16 件(全緑・Redis 1 件環境未導入 skip)
+- テスト: 521 tests / 2763 assertions ＋ Node --test 16 件(全緑・Redis 1 件環境未導入 skip)
 - 静的解析: **PHPStan level 8 エラーゼロ**
 - CI: `.github/workflows/ci.yml`（PHP 8.2〜8.5 matrix）
 
