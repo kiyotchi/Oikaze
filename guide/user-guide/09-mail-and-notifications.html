@@ -22,6 +22,17 @@ $mailer-&gt;send((new Oikaze\Mail\Message(&#039;to@example.com&#039;))
     -&gt;from(&#039;no-reply@example.com&#039;)-&gt;subject(&#039;Hello&#039;)-&gt;text(&#039;body&#039;));
 $mailer = new \Oikaze\Mail\PhpMailer();   // mail() 実送信</code></pre>
 <p>テストは <code>FakeMailer</code>(<code>Testing\TestCase::fakeMail()</code> → <code>assertSentTo/...</code>)。</p>
+<h3>SymfonyMailer — 本番用の送信(M54)</h3>
+<p><code>symfony/mailer</code> はコアの <code>require</code> 依存。DSN を 1 つ設定するだけで既定の LogMailer から差し替わる:</p>
+<pre><code>// config.php の components
+&#039;mailer&#039; =&gt; [
+    &#039;class&#039; =&gt; \Oikaze\Mail\SymfonyMailer::class,
+    &#039;dsn&#039; =&gt; &#039;smtp://localhost:1025&#039;,                 // Mailpit(ローカル開発)
+    // &#039;dsn&#039; =&gt; &#039;sendmail://default&#039;,                  // sendmail
+    // &#039;dsn&#039; =&gt; &#039;failover(smtp://mx1.example.com smtp://mx2.example.com)&#039;,
+    &#039;logger&#039; =&gt; [&#039;class&#039; =&gt; \Oikaze\Log\Logger::class],
+],</code></pre>
+<ul><li><code>MailerInterface</code> 契約は不変: <code>Message</code> をそのまま渡せば既存(Auth/Notification/Soyokaze 生成)コードは無変更で動く</li><li>Transport は初回 send 時に lazy 構築。配信失敗(不正 DSN・到達不能サーバ等)は例外ではなく <code>false</code> + error ログ</li><li>From が空の <code>Message</code> は <code>false</code>(Envelope 送信者が必要)</li><li>変換対応: text+html → multipart/alternative・<code>attachments</code> → DataPart・<code>headers</code> → <code>addHeader</code>(Reply-To など Mailbox ヘッダも可)</li><li>SMTP / Sendmail / null は同梱のみで動作。SES / Postmark / Mailgun 等の HTTP API トランスポートは <code>composer require symfony/http-client</code> が別途必要</li><li>テストは従来どおり <code>FakeMailer</code> を(<code>MailerInterface</code> を差し替えるだけ)</li></ul>
 <h3>Notifier(M45)</h3>
 <pre><code>$notifier = new Oikaze\Notification\Notifier($conn, $mailer, $queue);
 $notifier-&gt;send($user, $notification);            // via() に応じて mail/database

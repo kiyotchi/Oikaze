@@ -20,7 +20,7 @@ $app->run();
 | Web | PSR-7/17 ルーティング(自動推測・UrlRule・モジュール)・PSR-15 middleware(CSRF/CORS/RateLimit/セキュリティヘッダ/メンテナンス/2FA) |
 | View | PHP テンプレート+layout・Widget(GridView/ListView/ActiveForm/DetailView…)・Tailwind v4・Pjax・フラグメントキャッシュ・Blade(オプション: illuminate/view) |
 | DB | PDO・QueryBuilder・ActiveRecord(+SoftDeletes/楽観ロック/Eager Loading)・MySQL/SQLite/PostgreSQL Schema・Migration |
-| 認証 | DB/file セッション・User・RBAC・TOTP 2FA・Mailer/Notifier |
+| 認証 | DB/file セッション・User・RBAC・TOTP 2FA・Mailer/Notifier(Symfony Mailer 同梱: DSN 設定で SMTP/SES 他) |
 | REST | Serializer・ApiVersion・RateLimiter・ETag・OpenAPI 3.1(`Accept: text/html` で Swagger UI) |
 | Storage | `Storage` 抽象化(local)+`storage/public` 公開ミドルウェア |
 | CLI | `bin/oikaze`(serve/migrate/queue/scheduler/soyokaze/rbac/schedule/doc…) |
@@ -45,7 +45,7 @@ cd myapp
 php -S localhost:8080 router.php
 ```
 
-要件: **PHP 8.2+**（推奨 8.5）、ext-pdo。`suggest` は intl / apcu / pcntl+sockets / illuminate/view(Blade テンプレート利用時)。
+要件: **PHP 8.2+**（推奨 8.5）、ext-pdo。`suggest` は intl / apcu / pcntl+sockets / illuminate/view(Blade テンプレート利用時)。Symfony Mailer(`symfony/mailer`)はコア依存として同梱(DSN 設定で SMTP/Sendmail/SES 等へ切替、既定は LogMailer)。
 
 ## サポートポリシー
 

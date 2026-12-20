@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Mail: Symfony Mailer をコア依存に含め、`Oikaze\Mail\SymfonyMailer`(M54)を追加。config の `components['mailer']` に `class` + `dsn`(例: `smtp://localhost:1025`、`sendmail://default`、`failover(smtp://mx1 smtp://mx2)`) を書けば既定の LogMailer から差し替わる。`MailerInterface`/`Message` 契約は不変(Auth/Notification は無変更)。Transport は lazy 構築、配信失敗(不正 DSN・到達不能等)は例外でなく `false` + error ログ、From 空は `false`。SMTP/Sendmail/null は同梱のみで動作(SES/Postmark 等は symfony/http-client が別途必要)
 - View: Blade テンプレートエンジンをオプションとして選択可能(illuminate/view を `composer require` した場合のみ)。選択の単位は メソッド(`render($view, $params, 'blade')` / `renderBlade()`) > コントローラー(`Controller::$viewEngine`) > アプリ(`viewEngine` 設定) > 既定(php)。blade エンジン時は `.blade.php` をビュー/レイアウト共に先に探索(無ければ従来の `.php`)。生 PHP テンプレートとの混在を許容し、Soyokaze 生成ビューは常に PHP のまま。コンパイル済みテンプレートは `runtime/cache/blade/` に 0755 で配置
 
 ### Security
