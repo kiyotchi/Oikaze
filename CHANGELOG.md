@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- View: Blade テンプレートエンジンをオプションとして選択可能(illuminate/view を `composer require` した場合のみ)。選択の単位は メソッド(`render($view, $params, 'blade')` / `renderBlade()`) > コントローラー(`Controller::$viewEngine`) > アプリ(`viewEngine` 設定) > 既定(php)。blade エンジン時は `.blade.php` をビュー/レイアウト共に先に探索(無ければ従来の `.php`)。生 PHP テンプレートとの混在を許容し、Soyokaze 生成ビューは常に PHP のまま。コンパイル済みテンプレートは `runtime/cache/blade/` に 0755 で配置
+
 ### Security
 - Session/DB session: 同一セッション ID の並行リクエストをロックで直列化(FileSession は read→write/close の排他ロック、DbSession は MySQL GET_LOCK)。セッション Cookie と identity Cookie は HTTPS リクエストで secure を自動付与(`cookieSecure` / `cookieParams` で明示上書き可)
 - Captcha: 回答を SVG `<text>` に平文埋め込みしない(ベクターグリフパス描画。DOM パースで解けない)

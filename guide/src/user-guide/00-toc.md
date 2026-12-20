@@ -7,7 +7,7 @@
 |---|---|
 | [インストールと設定](01-install-and-config.md) | .env / Application config |
 | [ルーティングとコントローラ](02-routing-and-controllers.md) | 推測・pathPrefixes・UrlRule・REST |
-| [ビューと Tailwind](03-views-and-tailwind.md) | render / layout / Widget / Tailwind ビルド |
+| [ビューと Tailwind](03-views-and-tailwind.md) | render / layout / Widget / Tailwind ビルド / Blade(オプション) |
 | [DB と ActiveRecord](04-database-and-active-record.md) | QueryBuilder・AR・SoftDeletes・Migration |
 | [バリデーションとフォーム](05-validation-and-forms.md) | rules・FormModel・Ajax 検証 |
 | [認証とセキュリティ](06-auth-and-security.md) | Session・User・RBAC・CSRF・2FA・メンテナンス |

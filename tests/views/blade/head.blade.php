@@ -1,0 +1,1 @@
+<head>{!! $view->head() !!}</head>
