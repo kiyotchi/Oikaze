@@ -38,16 +38,11 @@ $app->run();
 ## インストール
 
 ```bash
-composer create-project oikaze/oikaze myapp
-cd myapp
-php -S localhost:8080 router.php
-```
-
-パッケージとして導入する場合:
-
-```bash
 composer require oikaze/oikaze:^1.0
 vendor/bin/oikaze new myapp        # アプリスケルトン生成 + composer.json へ PSR-4 登録
+composer dump-autoload
+cd myapp
+php -S localhost:8080 router.php
 ```
 
 要件: **PHP 8.2+**（推奨 8.5）、ext-pdo。`suggest` は intl / apcu / pcntl+sockets。
