@@ -34,6 +34,12 @@ final class User
 
     public ?\Closure $clearCookie = null;
 
+    /**
+     * identity Cookie の secure フラグを強制指定する(null = リクエストが
+     * HTTPS なら自動付与)。監査修正: 注入経路の Cookie に secure が付かなかった
+     */
+    public ?bool $cookieSecure = null;
+
     private ?SessionStoreInterface $store = null;
 
     private ?IdentityInterface $identity = null;
@@ -195,6 +201,15 @@ final class User
 
     // ---- auto-login cookie ------------------------------------------------------
 
+    /** HTTPS で受信したリクエストか(Sesssion と同じ規約)。 */
+    private static function isHttpsRequest(): bool
+    {
+        $https = $_SERVER['HTTPS'] ?? $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
+        $lower = strtolower((string) $https);
+
+        return $lower === 'on' || $lower === 'https';
+    }
+
     private function sendIdentityCookie(IdentityInterface $identity, int $duration): void
     {
         $payload = $identity->getId() . '|' . $identity->getAuthKey();
@@ -207,6 +222,8 @@ final class User
                 'path' => '/',
                 'httponly' => true,
                 'samesite' => 'Lax',
+                // 監査修正: HTTPS のときは secure を自動付与(明示指定があれば優先)
+                'secure' => $this->cookieSecure ?? self::isHttpsRequest(),
             ]);
 
             return;
@@ -218,7 +235,7 @@ final class User
                 'path' => '/',
                 'httponly' => true,
                 'samesite' => 'Lax',
-                'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '',
+                'secure' => $this->cookieSecure ?? self::isHttpsRequest(),
             ]);
         }
     }

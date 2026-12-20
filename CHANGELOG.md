@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- Session/DB session: 同一セッション ID の並行リクエストをロックで直列化(FileSession は read→write/close の排他ロック、DbSession は MySQL GET_LOCK)。セッション Cookie と identity Cookie は HTTPS リクエストで secure を自動付与(`cookieSecure` / `cookieParams` で明示上書き可)
+- Captcha: 回答を SVG `<text>` に平文埋め込みしない(ベクターグリフパス描画。DOM パースで解けない)
+- Log: 機密値の redaction 機能(password/token/secret/authorization 等、ネスト・プレースホルダ込み、`Logger::$redactKeys` で調整)
+- Queue: ペイロードの HMAC 署名(`PayloadSigner`、`signingKey` 設定時は fail-closed。鍵未設定は従来挙動)
+- Soyokaze: 生成 REST API に fail-closed 認証ガードを既定で出力(未認証は 401)。`--no-auth` で解除
+- CsrfMiddleware: `/api/`・`/ai/` 免除の前提と緩和策をドキュメント化
 - Serializer: `?extra-fields=` がモデルの任意メソッド(削除/保存)を GET で呼べる問題を修正。extra fields はモデルの `extraFields()` 宣言 + `getXxx()` ゲッターのみ許可
 - Serializer: `?expand=` が fields ホワイトリストを迂回し任意属性(password_hash 等)を読める問題を修正。populated relation か宣言済み relation getter のみ許可
 - AccessControl: アクション解決を UrlResolver と同一ロジックに統一(REST/モジュール配下の認可迂回を解消)。ルーティング結果を `action` リクエスト属性に明示

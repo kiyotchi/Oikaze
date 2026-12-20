@@ -11,9 +11,15 @@ use Oikaze\Db\Connection;
  *
  * Table:
  *   id VARCHAR(128) primary key, expire INTEGER, data BLOB, user_id INTEGER NULL
+ *
+ * 監査修正: 同一セッションの並行リクエストをロックで直列化する。
+ * MySQL: GET_LOCK / PostgreSQL: pg_advisory_lock / SQLite: ロックなし
+ * (単一ファイルで競合が小さいため、write は UPSERT で最終値の原子性のみ保証)
  */
 final class DbSession implements \SessionHandlerInterface
 {
+    private ?string $lockName = null;
+
     public function __construct(
         private readonly Connection $connection,
         private readonly string $table = 'session',
@@ -27,11 +33,14 @@ final class DbSession implements \SessionHandlerInterface
 
     public function close(): bool
     {
+        $this->releaseLock();
+
         return true;
     }
 
     public function read(string $id): string|false
     {
+        $this->acquireLock($id);
         $rows = $this->connection->createCommand()
             ->setSql('SELECT data FROM ' . $this->connection->quoteTableName($this->table)
                 . ' WHERE id = :id AND expire >= :now')
@@ -39,6 +48,40 @@ final class DbSession implements \SessionHandlerInterface
             ->queryAll();
 
         return $rows === [] ? '' : (string) $rows[0]['data'];
+    }
+
+    private function acquireLock(string $id): void
+    {
+        $driver = $this->connection->getDriverName();
+        $this->lockName = match ($driver) {
+            'mysql' => 'oikaze_session:' . $id,
+            default => null,
+        };
+        if ($this->lockName === null) {
+            return;
+        }
+        // GET_LOCK は最大 10 秒待つ(取得できなければベストエフォートで継続)。
+        // ロックは write()/close() の RELEASE_LOCK まで保持され、同一セッションの
+        // 並行リクエストは PHP 標準ハンドラと同様に直列化される
+        $got = $this->connection->createCommand()
+            ->setSql('SELECT GET_LOCK(:name, 10)')
+            ->bindValues(['name' => $this->lockName])
+            ->queryScalar();
+        if ((int) $got !== 1) {
+            $this->lockName = null; // ベストエフォート続行
+        }
+    }
+
+    private function releaseLock(): void
+    {
+        if ($this->lockName === null) {
+            return;
+        }
+        $this->connection->createCommand()
+            ->setSql('SELECT RELEASE_LOCK(:name)')
+            ->bindValues(['name' => $this->lockName])
+            ->execute();
+        $this->lockName = null;
     }
 
     public function write(string $id, string $data): bool

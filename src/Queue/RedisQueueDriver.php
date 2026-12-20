@@ -23,6 +23,9 @@ final class RedisQueueDriver implements QueueDriverInterface
     private string $prefix = 'oikaze:queue:';
 
     /** @param \Redis $redis connected client instance */
+    /** HMAC signing key for payload envelopes. */
+    public ?string $signingKey = null;
+
     public function __construct(\Redis $redis)
     {
         $this->redis = $redis;
@@ -37,7 +40,7 @@ final class RedisQueueDriver implements QueueDriverInterface
         $id = (int) $this->redis->incr($this->prefix . $queue . ':counter');
         $envelope = json_encode([
             'id' => $id,
-            'payload' => serialize($job),
+            'payload' => PayloadSigner::sign(serialize($job), $this->signingKey),
             'attempts' => 0,
             'max_attempts' => $maxAttempts,
         ], JSON_UNESCAPED_SLASHES) ?: throw new \RuntimeException('Cannot serialize the job envelope.');

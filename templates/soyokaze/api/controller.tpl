@@ -14,6 +14,14 @@ final class %CONTROLLER_CLASS%Controller extends Controller implements RestContr
 {
     private const MODEL = '%MODEL%';
 
+    /**
+     * 生成 REST API は既定で認証を要求する(fail-closed)。
+     * 保護済みのミドルウェア構成なら `--no-auth` で生成し直すか、この定数を
+     * false にすることで解除します。認証は `user` リクエスト属性
+     * (SessionMiddleware / BearerTokenMiddleware が設定)を確認します。
+     */
+    public const AUTH_REQUIRED = %AUTH_REQUIRED%;
+
     public function __construct(string $id, Application $app)
     {
         parent::__construct($id, $app);
@@ -50,8 +58,9 @@ final class %CONTROLLER_CLASS%Controller extends Controller implements RestContr
     }
 
     /** GET %PREFIX%/%PLURAL%/{id} */
-    public function actionView(int $id): \Psr\Http\Message\ResponseInterface
+    public function actionView(int $id, ?ServerRequestInterface $request = null): \Psr\Http\Message\ResponseInterface
     {
+        $this->requireApiAuth($request);
         $item = (self::MODEL)::findOne($id) ?? throw new HttpException(404, '%SINGULAR% not found.');
 
         return $this->asJson((\Oikaze\Web\Serializer::forRequest($request ?? \Oikaze\Web\Request::current()->psr(), %RES%::class))->serialize($item));
@@ -60,6 +69,7 @@ final class %CONTROLLER_CLASS%Controller extends Controller implements RestContr
     /** POST %PREFIX%/%PLURAL% */
     public function actionCreate(?ServerRequestInterface $request = null): \Psr\Http\Message\ResponseInterface
     {
+        $this->requireApiAuth($request);
         $item = new (self::MODEL)();
         $item->load((array) ($request?->getParsedBody() ?? []));
 
@@ -79,6 +89,7 @@ final class %CONTROLLER_CLASS%Controller extends Controller implements RestContr
     /** PUT/PATCH %PREFIX%/%PLURAL%/{id} */
     public function actionUpdate(int $id, ?ServerRequestInterface $request = null): \Psr\Http\Message\ResponseInterface
     {
+        $this->requireApiAuth($request);
         $item = (self::MODEL)::findOne($id) ?? throw new HttpException(404, '%SINGULAR% not found.');
 
         $item->load((array) ($request?->getParsedBody() ?? []));
@@ -97,11 +108,30 @@ final class %CONTROLLER_CLASS%Controller extends Controller implements RestContr
     }
 
     /** DELETE %PREFIX%/%PLURAL%/{id} */
-    public function actionDelete(int $id): \Psr\Http\Message\ResponseInterface
+    public function actionDelete(int $id, ?ServerRequestInterface $request = null): \Psr\Http\Message\ResponseInterface
     {
+        $this->requireApiAuth($request);
         $item = (self::MODEL)::findOne($id) ?? throw new HttpException(404, '%SINGULAR% not found.');
         $item->delete();
 
         return $this->asJson(['deleted' => true, 'id' => $id]);
+    }
+
+    /**
+     * fail-closed 認証(生成 API 既定): `user` 属性の認証済みユーザーのみ通す。
+     * SessionMiddleware / BearerTokenMiddleware が未配線なら全リクエスト 401 に
+     * なります(--no-auth で生成した場合のみ解除)。
+     *
+     * @throws HttpException 401 未認証
+     */
+    private function requireApiAuth(?ServerRequestInterface $request): void
+    {
+        if (self::AUTH_REQUIRED !== true) {
+            return;
+        }
+        $user = $request?->getAttribute('user');
+        if (!$user instanceof \Oikaze\Auth\User || $user->isGuest()) {
+            throw new HttpException(401, 'API authentication required.');
+        }
     }
 }

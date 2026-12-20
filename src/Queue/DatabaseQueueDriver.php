@@ -18,6 +18,9 @@ final class DatabaseQueueDriver implements QueueDriverInterface
      */
     public int $visibilityTimeout = 300;
 
+    /** HMAC signing key for payload envelopes (set from app secret in production). */
+    public ?string $signingKey = null;
+
     public function __construct(
         private readonly Connection $connection,
         public readonly string $table = 'queue_job',
@@ -36,7 +39,7 @@ final class DatabaseQueueDriver implements QueueDriverInterface
                 . ' VALUES (:queue, :payload, :status, 0, :maxAttempts, :availableAt, :createdAt)')
             ->bindValues([
                 'queue' => $queue,
-                'payload' => serialize($job),
+                'payload' => PayloadSigner::sign(serialize($job), $this->signingKey),
                 'status' => 'pending',
                 'maxAttempts' => $maxAttempts,
                 'availableAt' => $availableAt !== null ? $availableAt->getTimestamp() : time(),

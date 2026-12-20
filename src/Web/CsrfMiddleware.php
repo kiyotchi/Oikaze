@@ -15,6 +15,12 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Double-submit CSRF protection backed by the session.
  * GET requests receive the token via the `csrf_token` request attribute;
  * unsafe methods must present it (body field or header) or get 403.
+ *
+ * 注意(`/api/`・`/ai/` 既定免除): この免除は「トークン認証(Bearer 等)が前提」
+ * という意図です。免除パスでも SessionMiddleware がセッションを復元するため、
+ * セッション認証の書き込み系エンドポイントを配置する場合は SameSite=Lax への
+ * 依存が残ります。その場合は `$except` から当該プレフィックスを外すか、
+ * 書き込み系ルートを別プレフィックスに分離してください(監査指摘の緩和)。
  */
 final class CsrfMiddleware implements MiddlewareInterface
 {

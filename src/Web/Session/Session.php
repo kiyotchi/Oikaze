@@ -39,11 +39,15 @@ final class Session implements SessionStoreInterface
         \session_name($this->name);
 
         if (\PHP_SAPI !== 'cli') {
+            // 監査修正: secure フラグは HTTPS リクエストなら自動付与(明示指定があれば
+            // 優先)。HTTP と HTTPS 混在運用でセッション ID が平文に流れるのを防ぐ
+            $secure = $this->cookieParams['secure'] ?? self::isHttpsRequest();
             \session_set_cookie_params(array_merge([
                 'lifetime' => $this->lifetime,
                 'path' => '/',
                 'httponly' => true,
                 'samesite' => 'Lax',
+                'secure' => $secure,
             ], $this->cookieParams));
         }
 
@@ -59,6 +63,14 @@ final class Session implements SessionStoreInterface
     public function isStarted(): bool
     {
         return $this->started || (bool) \session_id();
+    }
+
+    /** HTTPS で受信したリクエストか($_SERVER から推定)。 */
+    private static function isHttpsRequest(): bool
+    {
+        $https = $_SERVER['HTTPS'] ?? $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
+
+        return strtolower((string) $https) === 'on' || strtolower((string) $https) === 'https';
     }
 
     public function id(): string

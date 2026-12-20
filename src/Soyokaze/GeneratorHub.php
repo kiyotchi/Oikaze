@@ -78,6 +78,7 @@ final class GeneratorHub
                 $outDir . '/docs',
                 $controllerNs . '\\api',
                 $prefix,
+                noAuth: $this->boolConf($args, 'no-auth', false),
                 loader: $this->loader,
             ))->generate($this->resolveModel($args)),
             'form' => (new FormGenerator(

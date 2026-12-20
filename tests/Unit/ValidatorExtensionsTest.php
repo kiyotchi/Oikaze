@@ -496,6 +496,11 @@ final class ValidatorExtensionsTest extends TestCase
         self::assertIsString($code);
         self::assertSame(5, strlen($code));
 
+        // 監査修正: 回答が DOM のテキストノード(`<text>…</text>`)に出ない
+        foreach (str_split($code) as $char) {
+            self::assertStringNotContainsString('>' . $char . '<', $svg, 'the captcha answer must not be readable from the DOM');
+        }
+
         $model = new class () extends FormModel {
             public string $captcha = '';
 

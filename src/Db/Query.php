@@ -402,6 +402,16 @@ class Query
 
     public function count(): int
     {
+        // 監査修正: having / union /groupBy を含むクエリでは WHERE 転写だと総数が
+        // 誤るため、元クエリを丸ごとサブクエリ化して COUNT する
+        if ($this->having !== null || $this->union !== [] || $this->groupBy !== []) {
+            \assert($this->db !== null);
+            [$sql, $params] = (new QueryBuilder($this->db))->build($this);
+            $wrapped = 'SELECT COUNT(*) FROM (' . rtrim($sql, ';') . ') AS __count';
+
+            return (int) ($this->db->createCommand()->setSql($wrapped)->bindValues($params)->queryScalar() ?? 0);
+        }
+
         $countQuery = new self($this->db);
         $countQuery->select = ['cnt' => 'COUNT(*)'];
         $countQuery->from = $this->from;

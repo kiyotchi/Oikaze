@@ -270,6 +270,7 @@ final class SoyokazeCommand extends Command
                 $appNamespace . '\\controllers\\api',
                 $prefix,
                 allFields: $this->hasFlag($args, '--all-fields'),
+                noAuth: $this->hasFlag($args, '--no-auth'),
             );
 
             return $generatorApi->generate($model);

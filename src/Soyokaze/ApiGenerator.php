@@ -31,6 +31,8 @@ final class ApiGenerator
         public string $apiPrefix = '/api/v1',
         /** expose security-sensitive columns in the generated FIELDS whitelist */
         public bool $allFields = false,
+        /** emit the generated API WITHOUT the fail-closed auth guard (--no-auth) */
+        public bool $noAuth = false,
         ?TemplateLoader $loader = null,
     ) {
         $this->loader = $loader ?? TemplateLoader::default();
@@ -80,6 +82,7 @@ final class ApiGenerator
             '%MODEL%' => $modelClass,
             '%RES%' => $resourceClass,
             '%PK%' => $pk,
+            '%AUTH_REQUIRED%' => $this->noAuth ? 'false' : 'true',
         ]);
 
         $docsController = $this->loader->render('api', 'docs', [

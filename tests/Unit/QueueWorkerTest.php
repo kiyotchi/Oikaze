@@ -137,6 +137,41 @@ final class QueueWorkerTest extends TestCase
         self::assertSame(0, (int) $this->db->createQuery()->select(['cnt' => 'COUNT(*)'])->from('queue_job')->scalar());
     }
 
+    /** 監査修正: HMAC 署名付きペイロード。鍵設定時は無署名・改竄を拒否する */
+    public function testSignedPayloadVerifiedAndTamperedRejected(): void
+    {
+        $pusher = new Pusher($this->db);
+        $pusher->push(new FlakyJob('signed'));
+        $row = $this->db->createQuery()->select(['id', 'payload'])->from('queue_job')->one();
+        self::assertIsArray($row);
+        $payload = (string) $row['payload'];
+
+        // 鍵が一致すれば実行される
+        $worker = $this->worker();
+        $worker->signingKey = 'test-secret';
+        $worker->container = new \Oikaze\Di\Container([
+            Connection::class => $this->db,
+        ]);
+        $bare = \Oikaze\Queue\PayloadSigner::sign($payload, 'test-secret');
+        $this->db->createCommand()->setSql('UPDATE queue_job SET payload = :p WHERE id = :id')
+            ->bindValues(['p' => $bare, 'id' => (int) $row['id']])->execute();
+        $worker->runOne();
+        self::assertSame(1, $this->logCount('signed', 'done'));
+
+        // 改竄(鍵なしで再サイン不可)→ 拒否され失敗扱い
+        $pusher->push(new FlakyJob('tampered'));
+        $row2 = $this->db->createQuery()
+            ->select(['id', 'payload'])
+            ->from('queue_job')
+            ->where(['like', 'payload', '%tampered%'])
+            ->one();
+        self::assertIsArray($row2);
+        $this->db->createCommand()->setSql('UPDATE queue_job SET payload = :p WHERE id = :id')
+            ->bindValues(['p' => 'h1|deadbeef|corrupt', 'id' => (int) $row2['id']])->execute();
+        self::assertTrue($worker->runOne()); // rejected counts as a processed row
+        self::assertSame(0, $this->logCount('tampered', 'done'));
+    }
+
     public function testListeningDrainsQueueAndStops(): void
     {
         $pusher = new Pusher($this->db);

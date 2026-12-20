@@ -441,7 +441,7 @@ final class RestSecurityTest extends TestCase
         require $tmpDir . '/models/Message.php';
         $modelClass = $namespace . '\models\Message';
 
-        foreach ((new \Oikaze\Soyokaze\ApiGenerator($db, $tmpDir . '/controllers/api', $tmpDir . '/docs', $namespace . '\controllers\api', '/api/v1'))
+        foreach ((new \Oikaze\Soyokaze\ApiGenerator($db, $tmpDir . '/controllers/api', $tmpDir . '/docs', $namespace . '\controllers\api', '/api/v1', noAuth: true))
             ->generate($modelClass) as $file) {
             self::assertTrue($file->write());
         }
