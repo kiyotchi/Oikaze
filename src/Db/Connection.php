@@ -67,6 +67,11 @@ final class Connection extends Component
                 \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
                 \PDO::ATTR_EMULATE_PREPARES => $this->getDriverName() === 'mysql',
             ];
+            if ($this->getDriverName() === 'mysql') {
+                // one statement per query() call — stacked-injection hardening for
+                // every query path, not only the AI/agent tools
+                $options[\PDO::MYSQL_ATTR_MULTI_STATEMENTS] = false;
+            }
             foreach ($this->pdoAttributes as $attribute => $value) {
                 $options[$attribute] = $value;
             }
@@ -193,8 +198,7 @@ final class Connection extends Component
                     $this->getPdo()->commit();
                 }
             } else {
-                $savepoint = $this->quoteSavepoint($outer);
-                $this->createCommand()->setSql("RELEASE SAVEPOINT $savepoint")->execute();
+                $this->releaseSavepoint($outer);
             }
 
             return $result;
@@ -208,14 +212,50 @@ final class Connection extends Component
                 } catch (\PDOException) {
                 }
             } else {
-                $savepoint = $this->quoteSavepoint($outer);
-                $this->createCommand()->setSql("ROLLBACK TO SAVEPOINT $savepoint")->execute();
+                // a nested DDL on MySQL/MariaDB implicitly committed and dropped
+                // the savepoint — ROLLBACK TO it would throw and replace the
+                // original exception; degrade to a level sync instead
+                try {
+                    $savepoint = $this->quoteSavepoint($outer);
+                    $this->createCommand()->setSql("ROLLBACK TO SAVEPOINT $savepoint")->execute();
+                } catch (\PDOException $rollbackError) {
+                    if (!$this->savepointVanished($rollbackError)) {
+                        throw $rollbackError;
+                    }
+                    // implicit commit already materialized any DDL — levels below
+                    // will collapse through their own finally blocks
+                }
             }
 
             throw $e;
         } finally {
             $this->transactionLevel = $outer;
         }
+    }
+
+    private function releaseSavepoint(int $outer): void
+    {
+        $savepoint = $this->quoteSavepoint($outer);
+        try {
+            $this->createCommand()->setSql("RELEASE SAVEPOINT $savepoint")->execute();
+        } catch (\PDOException $e) {
+            if ($this->savepointVanished($e)) {
+                // nested DDL implicitly committed: treat the savepoint layer as
+                // committed too instead of failing a successful callback
+                return;
+            }
+
+            throw $e;
+        }
+    }
+
+    private function savepointVanished(\PDOException $e): bool
+    {
+        $driverCode = is_array($e->errorInfo) && isset($e->errorInfo[1]) ? (int) $e->errorInfo[1] : 0;
+
+        return $this->getDriverName() === 'mysql'
+            && $driverCode === 1305
+            && str_contains(strtolower($e->getMessage()), 'savepoint');
     }
 
     private function quoteSavepoint(int $level): string

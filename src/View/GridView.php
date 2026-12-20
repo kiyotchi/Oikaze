@@ -272,10 +272,9 @@ final class GridView
                 . '<input type="hidden" name="id" value="' . $id . '">'
                 . '<button type="submit" class="text-red-500 hover:text-red-700 text-xs">削除</button>'
                 . '</form>';
-        } else {
-            $cell .= ' <a href="' . Html::encode($baseUrl . '/delete?id=' . $id)
-                . '" class="text-red-500 hover:text-red-700 text-xs ml-1.5" data-confirm="削除しますか？">削除</a>';
         }
+        // CSRF トークンが無い構成では削除操作を出さない(監査修正: CSRF 無し
+        // GET 削除リンクは破壊的操作を CSRF 免除で置いてしまっていた)
 
         return $cell . "</td>\n";
     }

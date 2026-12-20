@@ -58,6 +58,13 @@ final class TwoFactorMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
+        // the verify route itself must never redirect to itself — that would trap
+        // every enrolled user in an infinite redirect loop
+        $path = '/' . trim($request->getUri()->getPath(), '/');
+        if ($path === '/' . trim($this->verifyRoute, '/')) {
+            return $handler->handle($request);
+        }
+
         return (new Response(302))->withHeader('Location', $this->verifyRoute);
     }
 

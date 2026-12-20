@@ -519,7 +519,12 @@ final class CacheTest extends TestCase
 
             return;
         }
-        $this->assertPsr6Contract(new \Oikaze\Cache\ApcuCache('oikaze.test.' . bin2hex(random_bytes(4)) . '.'));
+        try {
+            $this->assertPsr6Contract(new \Oikaze\Cache\ApcuCache('oikaze.test.' . bin2hex(random_bytes(4)) . '.'));
+        } catch (\RuntimeException $e) {
+            // インストール済みでも CLI から使えない環境（apc.enable_cli=0）は skip
+            $this->markTestSkipped('APCu installed but not usable on CLI: ' . $e->getMessage());
+        }
     }
 
     public function testApplicationRegistersCacheAndAttachesToConnection(): void

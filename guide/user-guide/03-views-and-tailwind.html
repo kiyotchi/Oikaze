@@ -22,12 +22,49 @@
 <p><code>assets/AppAsset.php</code>(<code>tailwindEntry = 'css/app.css'</code>)を宣言し:</p>
 <pre><code>bin/oikaze asset/build --bundle=App\\assets\\AppAsset</code></pre>
 <p>ビルド済み CSS は <code>runtime/assets/</code> にハッシュ付きで配信(<code>AssetsMiddleware</code>)。</p>
+<h3>Blade テンプレートエンジン(オプション)</h3>
+<p><code>illuminate/view</code> を入れると Blade 記法(<code>.blade.php</code>)を選択できる。既定(未導入)は生 PHP テンプレートで、挙動は一切変わらない。</p>
+<pre><code>composer require illuminate/view</code></pre>
+<p><strong>選択の単位と優先順位</strong> — メソッド &gt; コントローラー &gt; アプリ設定 &gt; 既定(php)。手書きビューだけ段階的に Blade 化でき、Soyokaze が生成するビューは常に PHP(<code>.php</code> との共存はそのまま)。</p>
+<pre><code>// アプリ既定
+new Application(&#039;app\\controllers&#039;, config: [&#039;viewEngine&#039; =&gt; &#039;blade&#039;]);
+
+// コントローラー既定
+final class BlogController extends Controller
+{
+    public ?string $viewEngine = &#039;blade&#039;;   // null = アプリに従う
+}
+
+// メソッド単位
+return $this-&gt;render(&#039;search&#039;, [&#039;q&#039; =&gt; $q], &#039;blade&#039;);   // == renderBlade(&#039;search&#039;, [...])
+return $this-&gt;render(&#039;index&#039;, [&#039;n&#039; =&gt; $n]);             // 生 PHP のまま(同一コントローラーで混在可)</code></pre>
+<p><strong>解決規則</strong> — Blade エンジンの render は <code>views/{controllerId}/{view}.blade.php</code> を先に探し、無ければ <code>.php</code>。明示拡張子(<code>render('index.php')</code>)はそのまま生 PHP として描画。PHP エンジンでは常に <code>.php</code> のみ。</p>
+<p><strong>レイアウト</strong> — blade エンジン時は <code>views/layouts/{name}.blade.php</code> を先に探す。テンプレートとの値の受け渡しは <code>@section</code>/<code>@yield</code>・<code>@push</code>/<code>@stack</code> を使う:</p>
+<pre><code>{{-- views/layouts/main.blade.php --}}
+&lt;!doctype html&gt;
+&lt;head&gt;{!! $view-&gt;head() !!}&lt;/head&gt;
+&lt;body&gt;
+@yield(&#039;title&#039;)
+@stack(&#039;scripts&#039;)
+{!! $content !!}
+&lt;/body&gt;</code></pre>
+<pre><code>{{-- views/blog/index.blade.php --}}
+@section(&#039;title&#039;)
+ブログ
+@endsection
+@push(&#039;scripts&#039;)
+&lt;script src=&quot;/x.js&quot;&gt;&lt;/script&gt;
+@endpush
+BLOG:{{ $n }}</code></pre>
+<p><strong>注意点</strong></p>
+<ul><li><code>{{ $var }}</code> は自動 <code>e()</code> エスケープ(htmlspecialchars ENT_QUOTES)。<code>{!! !!}</code> は生出力で開発者責任</li><li><code>@endsection</code> など終端ディレクティブの直前が単語文字だと認識されない — 必ず改行で離す</li><li>コントローラーの render/renderAjax 呼び出しごとに <code>@section</code>/<code>@push</code> state は初期化される。常駐ワーカーで Blade を描画する場合は描画の合間に <code>View::flushBladeState()</code></li><li>コンパイル済みテンプレートは <code>runtime/cache/blade/</code>(非公開・0755)に置かれる</li><li><code>illuminate/view</code> 未導入で Blade を選ぶと、その render で「composer require illuminate/view」を促す例外</li></ul>
 <h3>ウィジェット(M24)</h3>
 <pre><code>&lt;?= \Oikaze\View\ActiveForm::begin(&#039;/messages/create&#039;, [&#039;csrf&#039; =&gt; $csrf]) ?&gt;
 &lt;?= $form-&gt;field($item, &#039;title&#039;)-&gt;textInput() ?&gt;
 &lt;?= \Oikaze\View\ActiveForm::end() ?&gt;
 
 \Oikaze\View\GridView / ListView / DetailView / Breadcrumbs / LinkPager / Pjax</code></pre>
+<p>Widget は(Blade 導入時も)生 PHP テンプレートのまま。</p>
 <h3>HTML ヘルパ</h3>
 <p><code>Html::input()/label()/tag()/csrfField()/firstError()</code> — エスケープは自動、属性は <code>['required' =&gt; true]</code> 形式。</p>
 <h3>関連</h3>

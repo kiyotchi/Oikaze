@@ -54,15 +54,10 @@ final class UiAccess implements MiddlewareInterface
         return $handler->handle($request);
     }
 
-    /** 両条件（env + debug）がそろう場合のみ true。 */
+    /** 両条件（env + debug）が「本当に true」の場合のみ有効（監査修正: 部分一致廃止）。 */
     public static function enabled(): bool
     {
-        return str_contains(
-            strtolower((string) \Oikaze\Support\Env::get('OIKAZE_ENABLE_UI', '')),
-            'true',
-        ) === true && str_contains(
-            strtolower((string) \Oikaze\Support\Env::get('OIKAZE_DEBUG', '')),
-            'true',
-        ) === true;
+        return \Oikaze\Support\Env::boolean('OIKAZE_ENABLE_UI', false)
+            && \Oikaze\Support\Env::boolean('OIKAZE_DEBUG', false);
     }
 }

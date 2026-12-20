@@ -36,7 +36,8 @@ final class ExistValidator extends Validator
 
         $conditions = [];
         foreach ($mapping as $modelAttribute => $dbColumn) {
-            $sourceAttribute = is_int($modelAttribute) ? $attribute : (string) $modelAttribute;
+            // int key = same attribute/column name on both sides (unique と同じセマンティクス)
+            $sourceAttribute = is_int($modelAttribute) ? (string) $dbColumn : (string) $modelAttribute;
             $conditions[(string) $dbColumn] = $model->getAttributeValue($sourceAttribute);
         }
 

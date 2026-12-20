@@ -31,6 +31,12 @@ bin/oikaze serve</code></pre>
 <h3>非同期処理+通知</h3>
 <pre><code>$notifier-&gt;sendQueued($user, new WeeklyDigestNotification);   // キュー投入</code></pre>
 <p><code>bin/oikaze queue/listen</code>(または scheduler)でワーカーが処理。</p>
+<h3>手書きビューだけ Blade 化する</h3>
+<p>既存 CRUD(Soyokaze 生成・生 PHP)はそのままに、新規の手書きビューだけ Blade にする:</p>
+<pre><code>composer require illuminate/view</code></pre>
+<pre><code>// コントローラー: blade にするメソッドだけ renderBlade()、CRUD は既存 render() のまま
+return $this-&gt;renderBlade(&#039;landing&#039;, [&#039;posts&#039; =&gt; $posts]);</code></pre>
+<p><code>views/{controllerId}/landing.blade.php</code> と <code>views/layouts/main.blade.php</code>(blade)を置けば、 CRUD 由来の生 PHP ビュー+PHP レイアウトと共存できる(layout はエンジンごとに探索)。 詳しくは <a href="03-views-and-tailwind.html">ビューと Tailwind</a> の Blade セクション。</p>
 <h3>よく使うデバッグ</h3>
 <ul><li>Debug Toolbar: <code>OIKAZE_DEBUG=true</code> なら自動(M42)。HTML はフッター、JSON は X-Debug-* ヘッダ。</li><li><code>bin/oikaze route/list --json</code> — 実際に解決されるルート一覧</li><li>ログ: <code>Log</code>(M28 マルチターゲット)に <code>category</code> キーでフィルタ(sql など)+ターゲット別 levels/except。</li></ul>
         </article>

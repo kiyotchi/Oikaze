@@ -48,7 +48,9 @@ abstract class AssetBundle {
 ## レイアウト・命名規約
 - `views/layouts/main.php`, `@app/views/...` パスエイリアス（ Yii2 同等の `@app`, `@webroot`, `@runtime`）。
 - テンプレート内は生 PHP + `use` でヘルパー。
-- 将来的な追加: 独自のコンパイル済み言語（Blade風）は **しない** と明記（ Yii2 同様 生テンプレート統一）。
+- テンプレートエンジン: 既定は生 PHP 統一（ Yii2 同様）。**Blade のみオプション**（2026-12-21 更新、`document/25-blade-plan.md` M51〜M53 完了）:
+  `illuminate/view` を導入した場合のみ、メソッド/コントローラー/アプリ単位で `.blade.php` を選択できる。
+  Soyokaze 生成ビューは常に PHP。
 
 ## 実装タスク
 - [ ] View（render/blocks/widgets/caching、PSR-7 レスポンス化はアクション側）

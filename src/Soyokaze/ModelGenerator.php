@@ -70,6 +70,12 @@ final class ModelGenerator
         return Inflector::modelClass($table);
     }
 
+    /** Columns generated code must never expose as safe/visible output. */
+    public const SENSITIVE_COLUMNS = [
+        'password_hash', 'password', 'auth_key', 'remember_token',
+        'two_factor_secret', 'token_hash', 'api_key', 'secret',
+    ];
+
     private function rulesCode(TableSchema $schema): string
     {
         $required = [];
@@ -79,38 +85,49 @@ final class ModelGenerator
             if ($column->isPrimaryKey() || $column->isAutoIncrement) {
                 continue;
             }
+            // security-sensitive columns stay out of validation rules entirely:
+            // anything in rules() becomes safeAttributes() = mass-assignable,
+            // which would let a client POST a password_hash they chose
+            if (in_array(strtolower($column->name), self::SENSITIVE_COLUMNS, true)) {
+                continue;
+            }
 
             $name = $column->name;
             $lower = strtolower($name);
             $type = $column->phpType;
+            // 監査修正: 列名は var_export 済みの文字列リテラルとして補間する
+            // (単一引用符を含む列名で生成 PHP が壊れる/注入できるのを防ぐ)
+            $col = var_export($name, true);
+            $requiredName = var_export($name, true);
 
             if (str_contains($lower, 'email')) {
-                $rules[] = "[ '{$name}', 'email' ],";
+                $rules[] = "[ {$col}, 'email' ],";
             } elseif ($type === 'boolean') {
-                $rules[] = "[ '{$name}', 'boolean' ],";
+                $rules[] = "[ {$col}, 'boolean' ],";
             } elseif ($type === 'integer') {
-                $rules[] = "[ '{$name}', 'integer' ],";
+                $rules[] = "[ {$col}, 'integer' ],";
             } elseif ($type === 'float') {
-                $rules[] = "[ '{$name}', 'number' ],";
+                $rules[] = "[ {$col}, 'number' ],";
             } elseif (in_array($lower, ['created_at', 'updated_at', 'deleted_at'], true)) {
-                $rules[] = "[ '{$name}', 'safe' ],";
+                $rules[] = "[ {$col}, 'safe' ],";
             } else {
                 $length = preg_match('/(\d+)/', $column->dbType, $matches) === 1
                     ? (int) $matches[1]
                     : null;
                 $rules[] = $length !== null
-                    ? "[ '{$name}', 'string', 'max' => {$length} ],"
-                    : "[ '{$name}', 'string' ],";
+                    ? "[ {$col}, 'string', 'max' => {$length} ],"
+                    : "[ {$col}, 'string' ],";
             }
 
             if (!$column->isNullable && ($column->defaultValue === null || $column->defaultValue === '')) {
-                $required[] = $name;
+                $required[] = $requiredName;
             }
         }
 
         $lines = [];
         if ($required !== []) {
-            $lines[] = "        [[" . implode(', ', array_map(static fn (string $a): string => "'{$a}'", $required)) . "], 'required'],";
+            // $required 各要素は var_export 済みリテラル(監査修正)
+            $lines[] = '        [[' . implode(', ', $required) . "], 'required'],";
         }
         foreach ($rules as $rule) {
             $lines[] = '        ' . $rule;
@@ -138,7 +155,7 @@ final class ModelGenerator
             } else {
                 $value = var_export($label, true);
             }
-            $lines[] = "            '{$name}' => {$value},";
+            $lines[] = '            ' . var_export($name, true) . " => {$value},";
         }
 
         return "    public function attributeLabels(): array\n    {\n        return [\n"

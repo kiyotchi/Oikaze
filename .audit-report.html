@@ -1,0 +1,393 @@
+<title>Oikaze 監査レポート</title>
+<meta name="claude:search" content="Oikaze PHPフレームワーク全体のセキュリティ+バグ監査レポート(2026-12-20)。6分野(Web/Db/Auth/View/生成器/AI+CLI)を監査した重大度高・中・低の指摘一覧と修正方針。フィルタで重要度・領域別に閲覧できる。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{
+  --bg:#f6f7f8; --fg:#1d2530; --muted:#5c6b7c; --line:#dfe4ea; --card:#ffffff;
+  --accent:#0f766e; --accent-soft:#e4f2f0;
+  --crit:#b91c1c; --crit-bg:#fdeaea; --high:#c2410c; --high-bg:#fdeee2;
+  --mid:#a16207; --mid-bg:#faf3df; --low:#54657a; --low-bg:#e9edf1;
+  --good:#15803d; --good-bg:#e8f4ec;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#141a21; --fg:#e3e8ee; --muted:#93a1b1; --line:#2b3642; --card:#1c242e; --accent:#4fc3b5; --accent-soft:#1d3a37; --crit:#f08585; --crit-bg:#3a1f1f; --high:#f0a173; --high-bg:#3a271b; --mid:#dfb95e; --mid-bg:#393017; --low:#a7b4c2; --low-bg:#28313c; --good:#6fca8f; --good-bg:#1d3528; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#141a21; --fg:#e3e8ee; --muted:#93a1b1; --line:#2b3642; --card:#1c242e; --accent:#4fc3b5; --accent-soft:#1d3a37; --crit:#f08585; --crit-bg:#3a1f1f; --high:#f0a173; --high-bg:#3a271b; --mid:#dfb95e; --mid-bg:#393017; --low:#a7b4c2; --low-bg:#28313c; --good:#6fca8f; --good-bg:#1d3528; color-scheme:dark }
+/* Layout: single-column audit document, sticky count header, accordion findings */
+body{ background:var(--bg); color:var(--fg); margin:0; font:15px/1.65 Inter,'Hiragino Sans','Noto Sans JP',sans-serif;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); }
+main{ max-width:920px; margin:0 auto; padding-block:24px 64px }
+h1,h2,h3{ font-family:'Space Grotesk','Hiragino Sans',sans-serif; text-wrap:balance; line-height:1.3 }
+h1{ font-size:1.6rem; margin:.2em 0 .3em }
+h2{ font-size:1.15rem; margin:2.2em 0 .6em; padding-bottom:.3em; border-bottom:1px solid var(--line) }
+h3{ font-size:1.02rem; margin:0 }
+.lede{ color:var(--muted); max-width:52em; margin:0 0 1.2em }
+.code{ font-family:'JetBrains Mono',ui-monospace,monospace; font-size:.82em }
+.chips{ display:flex; flex-wrap:wrap; gap:8px; margin:1em 0 1.4em; padding:0; list-style:none }
+.chip{ font-size:.8rem; font-weight:600; padding:.32em .8em; border-radius:99px; font-variant-numeric:tabular-nums }
+.bar{ position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); padding-block:.6em; margin-block:0 -1px }
+.filters{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+.filters button{ font:600 .8rem/1 Inter,sans-serif; padding:.5em .9em; border-radius:99px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer }
+.filters button[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff }
+.filters select{ font:600 .8rem/1 Inter,sans-serif; padding:.5em .7em; border-radius:99px; border:1px solid var(--line); background:var(--card); color:var(--fg) }
+.count{ color:var(--muted); font-size:.8rem; margin-left:auto; font-variant-numeric:tabular-nums }
+.card{ background:var(--card); border:1px solid var(--line); border-radius:10px; margin:.6em 0; overflow:hidden }
+.card summary{ list-style:none; display:flex; flex-wrap:wrap; gap:.6em .8em; align-items:baseline; padding:.85em 1em; cursor:pointer }
+.card summary::-webkit-details-marker{ display:none }
+.badge{ font-size:.68rem; font-weight:700; letter-spacing:.04em; padding:.25em .6em; border-radius:4px; text-transform:uppercase; flex:none }
+.p-crit{ background:var(--crit); color:#fff } .p-high{ background:var(--high); color:#fff }
+.p-mid{ background:var(--mid); color:#fff } .p-low{ background:var(--low); color:#fff } .p-good{ background:var(--good); color:#fff }
+.area{ font-size:.72rem; font-weight:600; color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:.15em .5em; flex:none }
+.f-title{ font-weight:700; flex:1; min-width:12ch }
+.f-loc{ font-size:.75rem; color:var(--muted) }
+.card>div{ padding:0 1em 1em .5em }
+.card>div p{ margin:.4em 0 }
+.fix{ color:var(--muted); font-size:.9rem }
+.fix b{ color:var(--fg) }
+.good-box{ background:var(--good-bg); border:1px solid var(--line); border-radius:10px; padding:1em 1.2em; margin:.8em 0 }
+.good-box ul{ margin:.4em 0; padding-left:1.2em }
+table.tbl{ width:100%; border-collapse:collapse; font-size:.86rem }
+.tbl th,.tbl td{ text-align:left; border-bottom:1px solid var(--line); padding:.45em .6em; vertical-align:top }
+.tbl th{ white-space:nowrap; color:var(--muted); font-weight:600 }
+.wrap{ overflow-x:auto }
+.note{ background:var(--accent-soft); border-radius:10px; padding:1em 1.2em; margin-top:1.5em }
+details[open] summary{ border-bottom:1px dashed var(--line) }
+</style>
+<main>
+<h1>Oikaze 監査レポート</h1>
+<p class="lede">2026-12-20、フレームワーク全体(src/ 252ファイル・約3.3万行)を6分野に分けてセキュリティ+バグ監査。Db・Soyokaze・View 系は MariaDB/PHP 8.3〜8.5 での動的検証、最重大指摘は実コードで裏付けを取っています。テストは521件全パス、PHPStan エラー0、<span class="code">strict_types</span> は252/252。</p>
+
+<ul class="chips">
+<li class="chip p-high">重大(High) 17件</li>
+<li class="chip p-mid">中(Medium) 34件</li>
+<li class="chip p-low">低(Low) 26件</li>
+<li class="chip p-good">確認済み健全</li>
+</ul>
+
+<div class="bar"><div class="filters" id="filters">
+<button data-sev="all" aria-pressed="true">すべて</button>
+<button data-sev="p-high" aria-pressed="false">重要 High</button>
+<button data-sev="p-mid" aria-pressed="false">中</button>
+<button data-sev="p-low" aria-pressed="false">低</button>
+<button data-sev="p-good" aria-pressed="false">健全</button>
+<select id="area"><option value="all">全領域</option><option>Web</option><option>Db</option><option>Auth</option><option>View/Validator</option><option>Soyokaze</option><option>CLI/Cache/Queue/AI</option></select>
+<span class="count" id="count"></span>
+</div></div>
+
+<h2>重大(High) — セキュリティ</h2>
+
+<details class="card" data-sev="p-high" data-area="Web"><summary><span class="badge p-high">High</span><span class="area">Web</span><span class="f-title">Serializer が <code class="code">?extra-fields=</code> で任意の引数なし公開メソッドを呼び出せる(モデル破壊)</span><span class="f-loc code">Web/Serializer.php:62-110</span></summary>
+<div><p><code class="code">forRequest()</code> がクエリパラメータ <code class="code">extra-fields</code> をそのまま受け、<code class="code">serialize()</code> 内では一致するメソッド名を引数なしで実行する。Db\ActiveRecord は public <code class="code">save()/update()/delete()</code> を持つため、Serializer を使う任意のエンドポイントで <code class="code">GET /posts/5?extra-fields=delete</code> がレコード削除を成立させる(GET・CSRF 無しでも)。実コードで裏付け済み。</p>
+<p class="fix"><b>修正:</b> extra-fields はモデル側宣言(extraFields() 的ホワイトリスト)との交差のみ許可し、<code class="code">$model->{$field}()</code> 直呼び出し(特に後段の <code class="code">method_exists($model, $field)</code> 分岐)を削除。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Web"><summary><span class="badge p-high">High</span><span class="area">Web</span><span class="f-title">Serializer が <code class="code">?expand=</code> で fields ホワイトリストを迂回し機密属性を漏えい</span><span class="f-loc code">Web/Serializer.php:92-189</span></summary>
+<div><p><code class="code">expand</code> は <code class="code">filtered()</code> の外側に置かれ、<code class="code">expanded()</code> 内で <code class="code">property_exists || __get</code> により任意の属性・リレーションをマジックプロパティから直接読む。baseResource の <code class="code">toArray()</code> ホワイトリストはこの経路を通らない。<code class="code">GET /users/1?expand=password_hash</code> でハッシュが JSON に流出。宣言済みリレーションで N+1 DoS 加重にも使える。</p>
+<p class="fix"><b>修正:</b> expand はリソース側で明示宣言(デフォルト空)とし、expand 値にもホワイトリスト変換を適用。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Auth"><summary><span class="badge p-high">High</span><span class="area">Auth/Web</span><span class="f-title">AccessControl のアクション解決が実アクションと乖離 → アクション単位 ACL 迂回(2分野で同指摘)</span><span class="f-loc code">Web/AccessControl.php:69-98 / Web/UrlResolver.php:432-466</span></summary>
+<div><p><code class="code">action</code> リクエスト属性は設定されておらず、AccessControl は常にURL第2セグメントをアクションと勘定する。REST コントローラの <code class="code">DELETE /post/5</code>(実アクション=delete)は <code class="code">index</code> と解決され、<code class="code">actions=['delete']</code> の管理用ルールが一切評価されない。<code class="code">only</code> 指定保護は <code class="code">appliesTo()</code> でチェック自体がスキップ。モジュール/パスプレフィックス配下(<code class="code">/admin/users/delete</code>)も同様に全チェックが外れる。document/07 掲載の設定そのままで成立。</p>
+<p class="fix"><b>修正:</b> ルーティング結果を先に計算して <code class="code">withAttribute('action', …)</code> を確定してから AccessControl を走らせる(REST 動詞解決・モジュール解決と同一ロジック)。または AccessControl をコントローラ behavior として動かす。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-high">High</span><span class="area">Storage</span><span class="f-title">Storage ファイル API がパストラバーサル完全無防備(書き込み→コード実行・<code class="code">.env</code> 読み取り)</span><span class="f-loc code">Storage/LocalFilesystemAdapter.php:24-27 / Web/UploadedFile.php:117-133</span></summary>
+<div><p><code class="code">absolute()</code> は <code class="code">..</code> も絶対パスも検証せず baseDir に連結するだけ。put/get/delete/copy/move/writeFrom 全メソッド無防備。<code class="code">UploadedFile::storeAs($path)</code> は検証なしで Storage に渡すため、パスにユーザー入力が混ざる実務上頻出の箇所で <code class="code">Storage::put('../../../../public/x.php', $code)</code> や <code class="code">Storage::get('../../.env')</code> が成立する。防護は読み取り側 StorageMiddleware にだけ存在し一貫しない。</p>
+<p class="fix"><b>修正:</b> <code class="code">absolute()</code> 内で正規化 + <code class="code">..</code>/絶対パス リジェクト(ミドルウェアと同一ガード)をファサード側単一関数に集約。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-high">High</span><span class="area">AI</span><span class="f-title">DbQueryTool: ブラックリスト迂回+複数文実行 = SQL インジェクション(AI 生成 SQL が任意操作可能)</span><span class="f-loc code">Ai/DbQueryTool.php:35-58 / Db/Connection.php:68</span></summary>
+<div><p>禁止キーワードのブラックリストに <code class="code">INTO OUTFILE/DUMPFILE</code>、<code class="code">CALL</code>、<code class="code">SET</code>、<code class="code">RENAME</code>、<code class="code">LOAD DATA</code> 等が抜けていて、<code class="code">PDO::MYSQL_ATTR_MULTI_STATEMENTS</code> が PDO 既定 true なので複数文が実行される。<code class="code">SELECT 1; RENAME TABLE users TO stolen</code> や <code class="code">SELECT … INTO OUTFILE '/var/www/html/sh.php'</code>(FILE 権限ありなら webroot 書き込み=RCE)が通る。</p>
+<p class="fix"><b>修正:</b> Connection 側で <code class="code">MULTI_STATEMENTS => false</code> 明示。DbQueryTool は単一トップレベル SELECT 以外一律拒否(セミコロン検出で fail-closed)。読み取り専用 DB ユーザー必須をドキュメント化。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-high">High</span><span class="area">AI</span><span class="f-title">DbQueryTool: バッククオート付きテーブル名でホワイトリストをバイパス</span><span class="f-loc code">Ai/DbQueryTool.php:77-93</span></summary>
+<div><p>テーブル抽出 regex がバッククオート/ダブルクオート括りにマッチしないため <code class="code">SELECT * FROM \ secret_users \`</code> が検査を素通して実行される。<code class="code">FROM a, b</code> のカンマ結合の b も取りこぼす。プロンプト注入と組み合わせ許可外テーブル(users 等)が流出する。</p>
+<p class="fix"><b>修正:</b> ステートメント単位のトークナイズ検査に置換し、パース失敗時は fail-closed。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Soyokaze"><summary><span class="badge p-high">High</span><span class="area">Soyokaze</span><span class="f-title">生成 REST API が無認証・無保護で全 CRUD 公開+CSRF 免除で実証済み</span><span class="f-loc code">Soyokaze/ApiGenerator.php:104-109 / templates/soyokaze/api/controller.tpl / Web/CsrfMiddleware.php:26</span></summary>
+<div><p>生成 API コントローラに認可/認証チェックは 0 行で、ミドルウェア推奨表示もなし。標準 CSRF 免除パス <code class="code">/api/</code> がジェネレータ既定 prefix <code class="code">/api/v1</code> と一致するため、CLI の案内に従ってルートを貼った瞬間から未認証第三者が <code class="code">POST/PUT/DELETE /api/v1/users</code> でレコード作成・改ざん・削除可能(動的検証済み)。</p>
+<p class="fix"><b>修正:</b> 生成コントローラ既定に auth ミドルウェア(<code class="code">--no-auth</code> で外す)。CLI 最終案内に「無認証で出ます」を明記。PUT/DELETE は既定コメントアウト。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Soyokaze"><summary><span class="badge p-high">High</span><span class="area">Soyokaze</span><span class="f-title">生成 API の出力ホワイトリストに password_hash・auth_key を実証込み</span><span class="f-loc code">Soyokaze/ApiGenerator.php:62</span></summary>
+<div><p><code class="code">visible = array_keys($schema->columns)</code> で全カラムが Resource::FIELDS に入る。動的検証で <code class="code">MemberResource::FIELDS</code> に <code class="code">password_hash</code>,<code class="code">auth_key</code> が含まれ、<code class="code">GET /api/v1/members</code> がハッシュをそのまま返す。</p>
+<p class="fix"><b>修正:</b> センシティブカラム(password_hash/auth_key/remember_token/two_factor_secret/token_hash 等)の既定除外+<code class="code">--all-fields</code> で明示オプトイン。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Soyokaze"><summary><span class="badge p-high">High</span><span class="area">Soyokaze</span><span class="f-title">生成モデルで password_hash がマス代入可能(攻撃者が任意ハッシュを書ける)</span><span class="f-loc code">Soyokaze/ModelGenerator.php:73-123 / templates/soyokaze/api/controller.tpl etc.</span></summary>
+<div><p>rulesCode が PK 外の全カラムにルールを付け、全カラムが safe になる。生成 API は <code class="code">$item->load(POST body)</code> で安全に渡すため、<code class="code">POST /api/v1/users</code> の body に <code class="code">"password_hash": "…"</code> を入れて正規パスワード不要のログイン値を書ける(実証済み)。CRUD 画面は formInputs で外してあるが API/HTTP 経由では通る。</p>
+<p class="fix"><b>修正:</b> rulesCode にセンシティブカラム除外(password_hash は unsafe/ルール外、hasher 経由のみ設定可)。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Web"><summary><span class="badge p-high">High</span><span class="area">Web</span><span class="f-title">TwoFactorMiddleware が検証ルート自身もリダイレクト → 2FA ユーザー全員が無限リダイレクトで締め出し</span><span class="f-loc code">Web/TwoFactorMiddleware.php:34-62</span></summary>
+<div><p>実コードで裏付け済み。検証条件(unverified+secret 所有)のとき無条件に <code class="code">Location: verifyRoute</code> を返し、除外経路(<code class="code">except</code> 等)は存在しない。パイプライン全体に登録(ドキュメント/生成コードの前提)すると検証ページ自身がリダイレクトされ soyokaze 生成 <code class="code">actionVerifyTwoFactor</code> に到達不能。</p>
+<p class="fix"><b>修正:</b> <code class="code">$request->getUri()->getPath() === $this->verifyRoute</code> をパススルーする(<code class="code">except</code> プロパティ追加でも可)。</p></div></details>
+
+<h2>重大(High) — データ整合性・機能破損</h2>
+
+<details class="card" data-sev="p-high" data-area="Db"><summary><span class="badge p-high">High</span><span class="area">Db</span><span class="f-title">BETWEEN を2つ以上使うとパラメータ名衝突で検索結果が静かに壊れる</span><span class="f-loc code">Db/QueryBuilder.php:342-356</span></summary>
+<div><p><code class="code">buildBetween</code> が固定 <code class="code">:from/:to</code> を生成し、後方の値で前方が上書きされる。<code class="code">where(['and', ['between','a',1,2], ['between','b',10,20]])</code> を MariaDB 実機で検証し、正解1件が0件になる(条件を満たすはずのデータが出ない/出す)サイレントな論理破壊。<code class="code">andWhere/orWhere</code> 経由でも再現。</p>
+<p class="fix"><b>修正:</b> buildBetween も他の条件ビルダ同様 <code class="code">$this->paramCounter</code> で一意名を生成。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Db"><summary><span class="badge p-high">High</span><span class="area">Db</span><span class="f-title">MySQL/MariaDB ネスト(セーブポイント)トランザクション内 DDL が必ず壊れる</span><span class="f-loc code">Db/Connection.php:173-219</span></summary>
+<div><p>既存の DDL 修正(192 行の inTransaction ガード)は最上位レベルのみを守り、ネスト内では DDL 暗黙コミットでセーブポイントが消滅し <code class="code">SAVEPOINT LEVEL1 does not exist</code> が本来の例外を置換・マスクする(RELEASE 失敗が catch 内で未処理)。検証では DML→DDL→例外で挿入が残存(暗黙コミット漏れ)も再現。フレームワークは静かに通す。</p>
+<p class="fix"><b>修正:</b> RELEASE SAVEPOINT 失敗時は元の例外を保持して再送出し transactionLevel を同期。ネスト内 DDL は警告/例外。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Db"><summary><span class="badge p-high">High</span><span class="area">Db</span><span class="f-title">自然キー(非オートインクリメント)PK モデルで insert 後に PK が 0 に化け delete/update が誤動作</span><span class="f-loc code">Db/ActiveRecord.php:616-620</span></summary>
+<div><p><code class="code">lastInsertId()</code> を無条件適用し VARCHAR 主キー <code class="code">'JP'</code> で検証: モデルの <code class="code">getPrimaryKey()</code> が 0 になり、<code class="code">delete()</code>/<code class="code">update()</code>/<code class="code">refresh()</code> が <code class="code">WHERE code = 0</code> を発行。MySQL の緩い文字列-数値比較(<code class="code">'JP' = 0</code> が真)で数字で始まらない全文字列キー行を削除・更新できる。</p>
+<p class="fix"><b>修正:</b> PK 列の isAutoIncrement を確認してから適用+<code class="code">'0'</code> ガード。※前提として SqliteSchema の isAutoIncrement 常に false も直す。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Db"><summary><span class="badge p-high">High</span><span class="area">Db</span><span class="f-title"><code class="code">pk</code> 列が PostgreSQL で必ず文法エラー(AUTOINCREMENT は SQLite 専用構文)</span><span class="f-loc code">Db/SchemaBuilder.php:336-340</span></summary>
+<div><p><code class="code">'INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT'</code> が mysql 以外(SQLite と PostgreSQL)の共通 else 節にあり、Migrator の createTable で pk 列を作ると PG では必ず失敗する。</p>
+<p class="fix"><b>修正:</b> pgsql は <code class="code">BIGSERIAL</code>/<code class="code">GENERATED ALWAYS AS IDENTITY</code>、SQLite は現行にドライバ分岐。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Db"><summary><span class="badge p-high">High</span><span class="area">Db</span><span class="f-title">MySQL で migration 内 DDL により history 未記録の部分適用が残る</span><span class="f-loc code">Db/Migrator.php:41-85</span></summary>
+<div><p>up()/down() と history INSERT を同一トランザクションで包むが、MySQL では DDL 到達点で暗黙コミットし、以後の文がコミット済みになり、その後の例外でも history が消えない(検証済み)。Connection の outer ガードのせいで例外は出ず問題が隠蔽される。</p>
+<p class="fix"><b>修正:</b> mysql ドライバでは DDL を含む migration をトランザクション外に、history は別トランザクションに。「MySQL では migration は原子的でない」を明記。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Soyokaze"><summary><span class="badge p-high">High</span><span class="area">Soyokaze</span><span class="f-title"><code class="code">soyokaze crud --basic</code> が構文エラーのコントローラを生成(機能破損)</span><span class="f-loc code">Soyokaze/CrudGenerator.php:82-91 / templates/soyokaze/crud/controller-basic.tpl</span></summary>
+<div><p>withGrid=false でも grid 用テンプレート <code class="code">crud/controller</code> をレンダーし、検索/ソート用プレースホルダ(%SEARCH_CLASS_FULL% 等)の置換は gridParts() を通らないため実行されない。<code class="code">php -l</code> で parse error を実証済み。孤児テンプレート controller-basic.tpl はどこからも参照されず、tests に基本生成のテストなし。</p>
+<p class="fix"><b>修正:</b> 基本ブランチで controller-basic テンプレート使用。生成物 <code class="code">php -l</code>+未置換 %TOKEN% の回帰テスト追加。</p></div></details>
+
+<details class="card" data-sev="p-high" data-area="Auth"><summary><span class="badge p-high">High</span><span class="area">Auth</span><span class="f-title">RBAC 未設定時のフェイルオープン: can()/hasRole() が常に true</span><span class="f-loc code">Auth/User.php:139-189</span></summary>
+<div><p><code class="code">authManager === null</code> なら true を返す(「後方互換」という doc はあるが)。AuthManager 登録を忘れただけで、rule の <code class="code">permissions</code>/<code class="code">roles</code> でガードした全ルールがゲスト含め全員に通る(AccessControl は <code class="code">can()/hasRole()</code> をそのまま信頼)。Soyokaze Web UI の UiAccess も RBAC 未設定で未ログイン者に開いてしまう面がある。</p>
+<p class="fix"><b>修正:</b> フェイルクローズに変更、または rules に permissions/roles 検出時に authManager null なら起動時例外。</p></div></details>
+
+<h2>中(Medium)</h2>
+
+<details class="card" data-sev="p-mid" data-area="Web"><summary><span class="badge p-mid">中</span><span class="area">Web</span><span class="f-title">CorsMiddleware: ['*'] + allowCredentials=true が任意 Origin 反射に静かに化ける</span><span class="f-loc code">Web/CorsMiddleware.php:99-110</span></summary>
+<div><p>doc は「['*'] は資格情報併用不可」と主張するが実装はその組み合わせで来た Origin をそのまま反映し Allow-Credentials: true を付ける。任意の悪意あるサイトが被害者 Cookie 付きで読み取り可能。</p>
+<p class="fix"><b>修正:</b> 組み合わせは InvalidConfigException、または明示パターンマッチに限定。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Web"><summary><span class="badge p-mid">中</span><span class="area">Web</span><span class="f-title">CSRF の /api/・/ai/ 全面免除とセッション復元の併存</span><span class="f-loc code">Web/CsrfMiddleware.php:25-44 / SessionMiddleware.php:37-44</span></summary>
+<div><p>免除パスでも SessionMiddleware はセッションを開始し user を復元する。/api/ 配下にセッション認証の書き込み系エンドポイントを置くと CSRF 未保護(SameSite=Lax は緩和するが None 運用や CORS 設定と重なると脆弱化)。</p>
+<p class="fix"><b>修正:</b> 免除パスでセッション起動しないオプション+ドキュメント警告。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Web"><summary><span class="badge p-mid">中</span><span class="area">Web</span><span class="f-title">FileSession/DbSession にロックなし → 並行リクエストで後書き勝ち、認証状態や CSRF が消失</span><span class="f-loc code">Web/Session/FileSession.php:31-41 / Session/DbSession.php:33-64</span></summary>
+<div><p>セッション生存期間中の排他ロックをエミュレートしていない。同一セッション ID 並行リクエスト(アップロード中の遷移等)で login フラグ・CSRF・flash・autoLogin が消失し得る。</p>
+<p class="fix"><b>修正:</b> flock によるロック、または SELECT … FOR UPDATE + UPSERT。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Web"><summary><span class="badge p-mid">中</span><span class="area">Web</span><span class="f-title">captcha が SVG の &lt;text&gt; に平文で答えを埋め込む+未消費のため無制限再試行</span><span class="f-loc code">Web/Captcha.php:59-114</span></summary>
+<div><p>各文字が <code class="code">&lt;text&gt;{$code[$i]}&lt;/text&gt;</code> で DOM に存在するためボットは画像認識不要。verify 失敗時もコード未消費のため同一コードへの無制限再試行可能。</p>
+<p class="fix"><b>修正:</b> 視覚化に限定するマスキング/画像生成へ。失敗回数制限を実装。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Web"><summary><span class="badge p-mid">中</span><span class="area">Web</span><span class="f-title">RequestFactory: PUT/PATCH/DELETE の form ボディをパースせず、JSON 不正は黙って空配列</span><span class="f-loc code">Web/RequestFactory.php:38-48</span></summary>
+<div><p>content-type JSON のときのみ php://input を読み、それ以外は $_POST(POST 専用)。PUT/PATCH の x-www-form-urlencoded が空になり body 連鎖や CSP ボディトークンも無効化。json_decode 失敗も [] に落ちて原因不明の 422/403。</p>
+<p class="fix"><b>修正:</b> 全メソッドで form 系パース、JSON 失敗は 400。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Web"><summary><span class="badge p-mid">中</span><span class="area">Web</span><span class="f-title">RateLimiter のカウンタ更新が非原子 → 並行リクエストで超過可能</span><span class="f-loc code">Web/RateLimiterMiddleware.php:77-145</span></summary>
+<div><p>get→+1→set の競合で FPM 複数ワーカー下では制限が甘めに働く(ログイン総当たり緩和)。<code class="code">$except</code> の doc も実装(免除)と逆。</p>
+<p class="fix"><b>修正:</b> 原子的 increment の追加。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Web"><summary><span class="badge p-mid">中</span><span class="area">Web</span><span class="f-title">ErrorHandler が本番でも 401/403/404/500 以外で例外メッセージを生表示</span><span class="f-loc code">Web/ErrorHandler.php:106-119</span></summary>
+<div><p>開発者が投げた 400/405/409/422/429 では <code class="code">htmlspecialchars($e->getMessage())</code> が本番画面に載る(内部パス・SQL 片が混入し得る)。</p>
+<p class="fix"><b>修正:</b> 非 debug 時は常にステータス由来の固定文言。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Auth"><summary><span class="badge p-mid">中</span><span class="area">Auth</span><span class="f-title">AccessControl: 空ルール配列は全許可(Yii2 と逆)+ actions の文字列指定が全アクションにマッチ</span><span class="f-loc code">Web/AccessControl.php:100-128</span></summary>
+<div><p>Yii2 は空 rules で全拒否・非配列指定は例外、本実装は空 rules で全許可・`is_array` チェックで文字列をスキップしてそのルールが全アクションにマッチ。ルール削除/書き忘れと type ぐすぐりの両方が素通しになる。</p>
+<p class="fix"><b>修正:</b> 空ルールは拒否、非配列は例外に。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Auth"><summary><span class="badge p-mid">中</span><span class="area">Auth</span><span class="f-title">自動ログイン Cookie: HMAC 鍵がハードコード・サーバ側有効期限なし・失効不可</span><span class="f-loc code">Auth/User.php:22-35, 181-252</span></summary>
+<div><p>デフォルト <code class="code">oikaze-app-secret-change-me</code> はソース内に上書き箇所なし、ペイロードに発行時刻なしで14日間はクライアント側期限のみに依存(盗まれた Cookie はリプレイ可能、失効は auth_key 再生時のみ)。注入経路の Cookie に secure フラグなし。</p>
+<p class="fix"><b>修正:</b> issuedAt を署名内で検証、Cookie へ auth_key 同梱やめ/暗号化、鍵未変更時の警告、secure 明示オプション。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Auth"><summary><span class="badge p-mid">中</span><span class="area">Auth</span><span class="f-title">生成ログイン/2FA に総当たり耐性が紐づかない(レート無し・ユーザー列挙・rehash 無し・TOTP リプレイ)</span><span class="f-loc code">Soyokaze/AuthGenerator.php:161-390 / Auth/Totp.php:58-75</span></summary>
+<div><p>1. password_verify がユーザー存在時のみでタイミング差列挙可、2. password_needs_rehash 未実施、3. ログイン/2FA 確認にレート制限なし(2FA は有効コード窓3桁分)、4. TOTP 同一コード窓内リプレイ許容。RateLimiter は存在するがスカフォールド未接続。</p>
+<p class="fix"><b>修正:</b> ダミーハッシュ常時 verify+rehash+保存、生成アクションに RateLimiter、TOTP は直近検証済みカウンタ記録。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Auth"><summary><span class="badge p-mid">中</span><span class="area">Auth</span><span class="f-title">--with-two-factor スカフォールドが TwoFactorMiddleware を自動適用しない</span><span class="f-loc code">Soyokaze/AuthGenerator.php</span></summary>
+<div><p>生成物は actions+views のみで、配線漏れがあると two_factor_secret 所有者はパスワードだけでログイン完結する(2FA が通知なく無効)。</p>
+<p class="fix"><b>修正:</b> ログインアクション直後に SESSION_KEY 未マークなら verify へ飛ばす共通ヘルパを生成。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Auth"><summary><span class="badge p-mid">中</span><span class="area">Auth</span><span class="f-title">ログアウト後も盗まれた自動ログイン Cookie が有効+セッション destroy なし</span><span class="f-loc code">Auth/User.php:85-93</span></summary>
+<div><p>logout() は auth_key を再生成しないため、盗まれていた autoLogin Cookie はログアウト後も有効。session destroy もせず flashes/CSRF が残留。</p>
+<p class="fix"><b>修正:</b> logout で auth_key 再生成+セッション destroy(Yii2 流)。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Auth"><summary><span class="badge p-mid">中</span><span class="area">Auth</span><span class="f-title">EmailVerification: 旧トークン無効化されない+email 変更後も旧トークンで verified 付与</span><span class="f-loc code">Auth/EmailVerificationService.php:59-128</span></summary>
+<div><p>request 時に旧トークンを revoke せず(doc コメントは「revoke する」と述べ不整合)、confirm は user 現在の email と token の email を照合せず本人確認の不整合。PasswordResetService も旧トークン無効化なし。</p>
+<p class="fix"><b>修正:</b> request 時に同 user 未使用トークンを失効化、confirm に email 一致条件追加。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Db"><summary><span class="badge p-mid">中</span><span class="area">Db</span><span class="f-title">quoteColumnName の「丸カッコ込み識別子素通し」が各所の注入シンクに</span><span class="f-loc code">Db/Connection.php:258-260</span></summary>
+<div><p><code class="code">orderBy(['(SELECT 1) --' => 'ASC'])</code> がそのまま SQL 化される(検証済み)。現状は生成コードのソート ホワイトリストや ORDER BY ホワイトリストが緩和するが、開発者がリクエスト値を orderBy/列名に渡すと攻撃面が広がる。</p>
+<p class="fix"><b>修正:</b> 「(」込みパススルーを明示式ラッパに限定し、生識別子は常に引用符。移行期は警告ログ/フラグ。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Db"><summary><span class="badge p-mid">中</span><span class="area">Db</span><span class="f-title">Connection::$charset が接続に一切適用されない(EMULATE_PREPARES=true と併存)</span><span class="f-loc code">Db/Connection.php:21,68</span></summary>
+<div><p>DSN/SET NAMES に charset が反映されず、サーバ既定のまま(EMULATE_PREPARES 時はクライアント側エスケープが正しい文字セットに依存するため UTF-8 系インジェクションの古典条件が残る)。</p>
+<p class="fix"><b>修正:</b> 接続時に charset を適用(DSN 追加または SET NAMES)。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Db"><summary><span class="badge p-mid">中</span><span class="area">Db</span><span class="f-title">rules() 未定義モデルのデフォルトが全列 safe = 緩いマスアサイン</span><span class="f-loc code">Db/ActiveRecord.php:252-283</span></summary>
+<div><p>Yii2 は rules がなければsafeでないのに対し、本実装は PK 外全スキーマ列が safe。rules を書き忘れたモデルに POST 全項目(is_admin、role 等)がそのまま save できる。</p>
+<p class="fix"><b>修正:</b> 「rules 無し → 無 safe」への変更、または非 safe 列到達時に警告。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Db"><summary><span class="badge p-mid">中</span><span class="area">Db</span><span class="f-title">ActiveQuery::one() がクエリを破壊的に変更(LIMIT 1 残留)</span><span class="f-loc code">Db/ActiveQuery.php:268-288</span></summary>
+<div><p>one() 内の limit(1) と applySoftDeleteScope がインスタンスに残留し、one() 後の all()/count() が正しくない値に(カウントも 1)。ソフトデリートスコープも重積され SQL が汚れる。</p>
+<p class="fix"><b>修正:</b> one()/all() は内部で clone してから適用。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Db"><summary><span class="badge p-mid">中</span><span class="area">Db</span><span class="f-title">SqliteSchema の isAutoIncrement が常に false / OFFSET 単独出力が syntax error</span><span class="f-loc code">Db/SqliteSchema.php:54 / QueryBuilder.php:175-177</span></summary>
+<div><p>PRAGMA table_info に sql 列はなく AUTOINCREMENT 検知が機能しない(H-3 自然キー PK 修正の前提)。offset>0 かつ limit=null で SQLite/MySQL は文法エラー。</p>
+<p class="fix"><b>修正:</b> sqlite_master 読みだし or「INTEGER PRIMARY KEY」を rowid 別名で auto_increment 扱い。LIMIT -1 OFFSET n に。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Soyokaze"><summary><span class="badge p-mid">中</span><span class="area">Soyokaze</span><span class="f-title">GeneratorHub 経由でパストラバーサル → 任意ファイル上書き(実証済み)</span><span class="f-loc code">Soyokaze/ViewGenerator.php:37-46 / UiController.php:106-122</span></summary>
+<div><p>controllerId/actionId が無検証のままビューパスに連結され、実証で <code class="code">app/views/../../poc.php</code> まで届いた。Web UI 有効化時の actionApply はそのパスに force:true で上書き書き込み。</p>
+<p class="fix"><b>修正:</b> 生成物パスは <code class="code">[A-Za-z0-9_-]+</code> に正規化/検証し、逸脱は例外化。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Soyokaze"><summary><span class="badge p-mid">中</span><span class="area">Soyokaze</span><span class="f-title">namespace/out 等の識別子未検証 → 生成 PHP へのコード注入(実証済み)</span><span class="f-loc code">Soyokaze/GeneratorHub.php:47-51 / ControllerGenerator.php:68</span></summary>
+<div><p><code class="code">controller-namespace = "App; // pwn"</code> で生成コード冒頭に任意 PHP 断片が補間されることを実証。新規作成系には検証があるのに GeneratorHub 経路にはなく一貫したガードがない。</p>
+<p class="fix"><b>修正:</b> namespace/クラス名共通の検証パターンを一箇所に集約(全ジェネレータ)、out も検証。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Soyokaze"><summary><span class="badge p-mid">中</span><span class="area">Soyokaze</span><span class="f-title">UiAccess のゲーティングが弱い(部分一致 env 判定+未ログイン許可)</span><span class="f-loc code">Soyokaze/UiAccess.php:43-67</span></summary>
+<div><p><code class="code">str_contains($v,'true')</code> の部分一致で発火し、生成 .env はデフォルト OIKAZE_DEBUG=true なので本番で ENABLE_UI 設定した瞬間 UI が開く。RBAC 未設定のフェイルオープンと重なると未ログイン者にも preview/apply(M-上記の任意書き込み)を許す。</p>
+<p class="fix"><b>修正:</b> filter_var 完全一致化+identity null なら 403、IP 制限/ログイン必須推奨の doc。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Soyokaze"><summary><span class="badge p-mid">中</span><span class="area">Soyokaze</span><span class="f-title">生成 verify-email アクションが実行時 fatal(\User::class 未インポート)</span><span class="f-loc code">Soyokaze/AuthGenerator.php:316-319</span></summary>
+<div><p><code class="code">--with-email-verification</code> 付き生成の actionVerifyEmail が <code class="code">\User::class</code> を参照する一方モデルは名前空間付き import で <code class="code">Class "User" not found</code> で 500。</p>
+<p class="fix"><b>修正:</b> import 済み User::class に修正+生成物 lint テスト。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Soyokaze"><summary><span class="badge p-mid">中</span><span class="area">Soyokaze</span><span class="f-title">Soyokaze Web UI フローが自壊して動かない</span><span class="f-loc code">Soyokaze/UiController.php:43-59 / templates/soyokaze/ui/*.tpl</span></summary>
+<div><p>1. actionForm が常に 404 を投げ「開く→」リンクで先へ進めない、2. actionPreview の top-level 期待と preview.tpl の args[…] 送信形式が不一致、3. apply フォームに CSRF フィールドが無く標準構成(CsrfMiddleware)では apply が常に 403。</p>
+<p class="fix"><b>修正:</b> actionForm 実装、args 解析統一、apply フォームに csrfField。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="View/Validator"><summary><span class="badge p-mid">中</span><span class="area">View/Validator</span><span class="f-title">UniqueValidator/ExistValidator の targetAttribute int キーが全マッピングに現在属性値を使う(複合キー誤判定)</span><span class="f-loc code">Validators/UniqueValidator.php:37-41 / ExistValidator.php:37-41</span></summary>
+<div><p>int key 時も取得元モデル属性が常に検証中の $attribute になるため <code class="code">['email','unique','targetAttribute'=>['email','tenant_id']]</code> が email 値で tenant_id も比較し(複合キー重複が「なし」判定)。docblock と Yii2 セマンティクス、両方不一致。</p>
+<p class="fix"><b>修正:</b> int key は dbColumn=sourceAttribute(両側同値)に、文字列キー・リストのセマンティクスを整理。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="View/Validator"><summary><span class="badge p-mid">中</span><span class="area">View/Validator</span><span class="f-title">ImageValidator がサイズ検証より先に画像全体をメモリ展開(DoS)</span><span class="f-loc code">Validators/ImageValidator.php:57-95</span></summary>
+<div><p><code class="code">getContents()</code> で全内容をメモリに置く処理が maxSize/minSize より先に走るため maxSize 指定済みでも巨大 POST で memory_limit 到達(OOM)を起こせる。</p>
+<p class="fix"><b>修正:</b> validateFile 冒頭でサイズ先検査+上限付き一時ファイル スプール。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="View/Validator"><summary><span class="badge p-mid">中</span><span class="area">View/Validator</span><span class="f-title">GridView の削除 GET リンクが確認ダイアログ無し+CSRF 無し</span><span class="f-loc code">View/GridView.php:276-278</span></summary>
+<div><p><code class="code">data-confirm</code> 属性を処理する JS がフレームワークに存在せず確認なしで即飛ぶ。$csrf 未指定時の GET 削除で破壊的操作が CSRF なしで成立。</p>
+<p class="fix"><b>修正:</b> data-confirm 処理 JS を追加、GET 削除リンクは CSRS 必須化(または出さない)。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-mid">中</span><span class="area">Cache/Queue</span><span class="f-title">unserialize の allowed_classes=>true(クラス制限なし)</span><span class="f-loc code">Cache/FileCache.php:51 / Cache/DbCache.php:68 / Queue/Worker.php:116 / Notification/SendNotificationJob.php:28-37</span></summary>
+<div><p>キャッシュ/Queue の値は改竄可能なストアに置かれるため、SQLi 等で payload 書き込みられた場合 POP ガadget と RCE に繋がりうる。SendNotificationJob は <code class="code">new $notification()</code> のインスタンス化 gadget 面。</p>
+<p class="fix"><b>修正:</b> キュー HMAC 署名 or 許可クラスホワイトリスト、キャッシュは allowed_classes false、SendNotificationJob は NotificationInterface 判定必須。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-mid">中</span><span class="area">Queue</span><span class="f-title">ワーカークラッシュでジョブが永久喪失(可視性タイムアウトなし)</span><span class="f-loc code">Queue/DatabaseQueueDriver.php:44-74 / RedisQueueDriver.php:54-77</span></summary>
+<div><p>DB ドライバは 'running' 行を誰も re-claim せず二度と処理されない。Redis ドライバは rPop→hSet 間でプロセスが死ぬとポップ済みジョブが消滅。Worker は pcntl_alarm が complete 中に発火し二重処理の窓もある。</p>
+<p class="fix"><b>修正:</b> DB は visibility timeout 条件付き再 claim、Redis は hSet→lRem に順序変更 or Lua 原子化。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-mid">中</span><span class="area">AI</span><span class="f-title">/ai/chat が認証なし既定ルート扱い+クライアントが system ロール送信可</span><span class="f-loc code">Ai/AiController.php:33-81 / Ai/ChatMessage.php:36-42</span></summary>
+<div><p>契約ルーティングで自動公開され、フレームワークは認証/CSRF を強制しない。echo ドライバでは無害だが driver=neuron に切り替えた瞬間認証なし API キー支出エンドポイントになる。fromArray は 'system' をそのまま採択し system prompt override 可能。</p>
+<p class="fix"><b>修正:</b> aiComponent に requireAuth フラグ必須化、fromArray は system を user にフォールバック。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-mid">中</span><span class="area">Cache</span><span class="f-title">DbCache::save() が並行 INSERT で例外送出(PSR-6 契約違反)</span><span class="f-loc code">Cache/DbCache.php:162-179</span></summary>
+<div><p>UPDATE 0行→INSERT で、同時 miss すると第二 INSERT が主キー衝突で例外を throw する(PSR-6 は false 返す契約)。</p>
+<p class="fix"><b>修正:</b> UPSERT にするか INSERT を try-catch で false 返す。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-mid">中</span><span class="area">Cache</span><span class="f-title">FileCache::clear() がキャッシュディレクトリ配下全削除(非キャッシュファイル含む)</span><span class="f-loc code">Cache/FileCache.php:90-124 / Console/CacheFlushCommand.php:31</span></summary>
+<div><p>再帰で配下全ファイル/サブディレクトリを @unlink/@rmdir して @が全失敗を握り潰す。パスの設定ミスや他コンポーネントのパス共有(runtime 直下等)でセッション等を無差別消去。</p>
+<p class="fix"><b>修正:</b> 自プール(*.cache)のみ削除に限定。console 側はプロンプト/絶対パス必須。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-mid">中</span><span class="area">Log</span><span class="f-title">Log: 改行サニタイズなし(ログ偽造)+機密 redaction 機能なし</span><span class="f-loc code">Log/FileTarget.php:87-96 / StreamTarget.php:87-96 / Logger.php:102-122</span></summary>
+<div><p>メッセージは raw 書き込みで "\n" 1つで偽造行が挿入できる。context は json_encode でそのまま全件書き出され、password/token のマスク機構がない。</p>
+<p class="fix"><b>修正:</b> line() で改行を1行化、Logger に機密キー名ブロックリストによる redaction。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-mid">中</span><span class="area">Mail</span><span class="f-title">Mail/Notification: from/to/header に CRLF 検証なし+from に Host ヘッダ由来値</span><span class="f-loc code">Mail/PhpMailer.php:47-56 / Message.php / Notification/Notification.php:58-66</span></summary>
+<div><p>コンタクトフォーム等ユーザー入力のメールアドレス経路で Bcc 挿入・スパム中継の温床(PHP 8.x mail() の弾きに依存した設計)。<code class="code">from('no-reply@' . $_SERVER['SERVER_NAME'])</code> は攻撃者が from を任意化できる。</p>
+<p class="fix"><b>修正:</b> Message::to()/from()/header() で [\r\n] 拒否、from は config 値のみから。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-mid">中</span><span class="area">Storage</span><span class="f-title">Storage の SVG/拡張子配信にヘッダ・拡張子制限なし</span><span class="f-loc code">Storage/StorageMiddleware.php:20-31 / Web/UploadedFile.php:136-143</span></summary>
+<div><p>SVG に script 入りのものが /storage/*/直アクセスで同一 origin で動き、UploadFile::store は .php も含むクライアント由來拡張子をご自由に通す。XSS-Content-Type-Options/CSP/Content-Disposition なし。</p>
+<p class="fix"><b>修正:</b> 拡張子拒否リスト+nosniff+CSP 一部を。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Web"><summary><span class="badge p-mid">中</span><span class="area">Web</span><span class="f-title">セッションクッキー既定に secure フラグなし</span><span class="f-loc code">Web/Session/Session.php:41-48</span></summary>
+<div><p>httponly+samesite Lax は良いが secure の既定が無いため HTTPS 運用でも HTTP へのダウングレード時にセッション ID が平文流し得る。User の identity クッキーも同様。</p>
+<p class="fix"><b>修正:</b> オプトアウト形式に逆転(secure=true が既定)。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Auth"><summary><span class="badge p-mid">中</span><span class="area">Db/Search</span><span class="f-title">LIKE ワイルドカード未エスケープ(全表スキャン DoS 助長+検索精度破壊)</span><span class="f-loc code">Db/QueryBuilder.php:362-375 / Data/ModelSearchFilter.php:53-68</span></summary>
+<div><p>検索値に % を入れるとフィルタが全件一致になる(SQLi ではないが、大テーブルで全表スキャンを毎回起こせる、50% を正確に検索できない)。</p>
+<p class="fix"><b>修正:</b> buildLike に %/_/escape をエスケープする API を追加し filter は生のまま渡す。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="View/Validator"><summary><span class="badge p-mid">中</span><span class="area">Auth</span><span class="f-title">AccessControl の IP ルールが IPv6 未対応+deny ルールを IPv6 で迂回可</span><span class="f-loc code">Web/AccessControl.php:247-274</span></summary>
+<div><p>ip2long ベースのため IPv6 は常に未マッチ(allow なら拒否、deny なら迂回)。/0 指定の CIDR も全 IP 合致。</p>
+<p class="fix"><b>修正:</b> inet_pton+ビット比較に IPv4/IPv6 両対応、bits=0 拒否。</p></div></details>
+
+<details class="card" data-sev="p-mid" data-area="Auth"><summary><span class="badge p-mid">中</span><span class="area">Auth</span><span class="f-title">User::getId() が identity 復元をトリガーせず Blameable が空になる</span><span class="f-loc code">Auth/User.php:127-130</span></summary>
+<div><p>getId() のみ <code class="code">$this->identity?->getId()</code> で復元試算をしないため SessionMiddleware 未経路(CLI/worker DI)で ログイン済みでも null になり BlameableBehavior の created_by/updated_by が空。</p>
+<p class="fix"><b>修正:</b> getId() を getIdentity()?->getId() に統一。</p></div></details>
+
+<h2>低(Low)</h2>
+
+<details class="card" data-sev="p-low" data-area="Web"><summary><span class="badge p-low">低</span><span class="area">Web</span><span class="f-title">csrfField() がトークンを二重エスケープ(カスタムトークンで全フォーム 403 潜伏バグ)</span><span class="f-loc code">Web/Html.php:138</span></summary>
+<div><p>input() が既に encode するので、開発者が base64 等 &amp; 系トークンを渡すと二重エスケープで hash_equals が常に失敗する。現行標準は10進hexで実害ゼロだがトークン文字セットを変えた途端全体障害に。</p>
+<p class="fix"><b>修正:</b> csrfField() 内の encode を削除。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="Web"><summary><span class="badge p-low">低</span><span class="area">Web</span><span class="f-title">Html::a()/Nav/Breadcrumbs/GridView に javascript: スキーム検証なし</span><span class="f-loc code">Web/Html.php:73-76 / View/Nav.php:61</span></summary>
+<div><p>現状は dev 管理値なので実害なし。DB 由來の URL(メニュー等)を href に入れると Stored XSS が可能。</p>
+<p class="fix"><b>修正:</b> encodeUrl() ヘルパーを a() 等に通す。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="Web"><summary><span class="badge p-low">低</span><span class="area">Web</span><span class="f-title">View::renderFile() の extract が $___file を上書きでき include 差し替え可</span><span class="f-loc code">Web/View.php:73-84</span></summary>
+<div><p>$params に '___file' キーを渡すと include 先が差し替わる(ユーザー入力をそのまま params に渡す開発者の際にのみ成り立つ)。</p>
+<p class="fix"><b>修正:</b> 予約キーの除外/警告。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="Web"><summary><span class="badge p-low">低</span><span class="area">Web</span><span class="f-title">CallbackStream::read() が mb_strlen/mb_substr を使う(マルチバイトでバイト長を超えて返す)</span><span class="f-loc code">Web/CallbackStream.php:98-129</span></summary>
+<div><p>8192バイト想定の逐次送信がずれ、SSE chunk 精度やメモリ使用に影響。</p>
+<p class="fix"><b>修正:</b> strlen/substr に統一。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="Web"><summary><span class="badge p-low">低</span><span class="area">Web</span><span class="f-title">Cookie path/domain/sameSite 値の無検証/UploadedFile::store の拡張子無検証</span><span class="f-loc code">Web/Cookie.php:31-56 / UploadedFile.php:136-143</span></summary>
+<div><p>Cookie: ; 区切りの属性注が可能(開発者指定値前提)。UploadFile: クライアント提出版の拡張子を自由に通す(saveAs mkdir 0777 も)。</p>
+<p class="fix"><b>修正:</b> Cookie 値の検証、拡張子文字種制限、パーミッション緩和。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="Auth"><summary><span class="badge p-low">低</span><span class="area">Auth</span><span class="f-title">SluggableBehavior: 上限 10,000 到達時に重複 slug 採用+check-then-insert TOCTOU</span><span class="f-loc code">Behaviors/SluggableBehavior.php:116-143</span></summary>
+<div><p>同タイトル大量登録/並行 INSERT で一意性を破る(uniq 制約未附きなら URL 衝突)。</p>
+<p class="fix"><b>修正:</b> 上限到達時は例外/ランダム接尾辞、リトライループ or unique index。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="View/Validator"><summary><span class="badge p-low">低</span><span class="area">Validator</span><span class="f-title">FileValidator がサーバ内パス文字列をそのまま正として扱う</span><span class="f-loc code">Validators/FileValidator.php:122-129</span></summary>
+<div><p>POST で 'avatar=&gt;/etc/passwd' の値が任意の実在ファイルパスとして通る(検証器の足場。移動/配信を続けると LFI 足場)。</p>
+<p class="fix"><b>修正:</b> パス文字列モードは明示オプションのみに、ユーザー入力由来は拒否。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="View/Validator"><summary><span class="badge p-low">低</span><span class="area">Validator</span><span class="f-title">UniqueValidator が複合 PK で 1 列目のみを除外条件に使う</span><span class="f-loc code">Validators/UniqueValidator.php:45-51 / Db/ActiveRecord.php:363-373</span></summary>
+<div><p>getPrimaryKey() の 1列目実装と合わせて、2 列目の違いを見抜けず false-accept。</p>
+<p class="fix"><b>修正:</b> 全 PK 列のタプル条件で andWhere 除外(複合キー対応)。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="View/Validator"><summary><span class="badge p-low">低</span><span class="area">Validator</span><span class="f-title">バリデータ群の Array→string キャスト(ユーザー配列 POST で warning/500)</span><span class="f-loc code">Validators/EmailValidator.php:18 / UrlValidator.php:27 / IpValidator.php:36 / View/ActiveField.php:77</span></summary>
+<div><p>email[0]=x のようなユーザー配列値が safe 属性で入ると (string) キャスト警告(set_error_handler→throw 環境では 500)。</p>
+<p class="fix"><b>修正:</b> Validator 共通基盤に is_scalar/Stringable 以外一律 invalid ガard。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="View/Validator"><summary><span class="badge p-low">低</span><span class="area">Assets</span><span class="f-title">AssetManager::runTailwind() が相対 -o パスで cd 先に書き出し、ビルド成功が raw CSS フォールバックに隠蔽</span><span class="f-loc code">Assets/AssetManager.php:154-171</span></summary>
+<div><p>デフォルト構成でビルドは成功するが出力された位置がシェルの cd に依存して PHP の is_file() に miss し、未スタイル化+「tailwind build failed」だけの静かな破壊。</p>
+<p class="fix"><b>修正:</b> -o および basePath を realpath/絶対化。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="Db"><summary><span class="badge p-low">低</span><span class="area">Db</span><span class="f-title">Db その他の小粒な指摘</span><span class="f-loc code">Db/Query.php 等</span></summary>
+<div><p>exists() が NULL のみの列で誤 false(<code class="code">Query.php:387</code>)/count() が having/union/groupBy を引き継がない/スキーマ SQL テンプレートの注释に $table 生補間/dropIndex・createIndex の手書き引用符無検証/rewriteNamedParams が文字列リテラル内 :xxx も書換/hydrate() スキーマ外キー混入/PK 変更がサイレント 0 行更新/dirty 追跡が set-back 追従せず/クエリキャッシュキーに DSN 不含(共有ストアで他 DB 結果)/Seeder がトランザクション未包/pgsql fullDbType VARCHAR(0)/遅延ロードの NULL FK 条件で無関係行返りうる。</p>
+<p class="fix"><b>修正:</b> それぞれ局所パッチ。</p></div></details>
+
+<details class="card" data-sev="p-low" data-area="CLI/Cache/Queue/AI"><summary><span class="badge p-low">低</span><span class="area">Console/CLI</span><span class="f-loc code">Console/*.php</span></summary>
+<div><p>DbSeedCommand --class が実質無視(同ディレクトリ別 seeder が走りうる)/UserCreateCommand --password が ps・履歴に残る/MaintenanceCommand --secret を stdout 出力/RedisQueue prune が failed_at 未記録で永远不動/RedisQueue::keys() が O(N) KEYS/Worker の pcntl_alarm が complete 中発火(二重処理の窓)/Support/Env が二重引用符内のエスケープ置換順で \n を実改行に/Di Container が自己再帰構成を循環誤判定+assert は本番 no-op/AssetManager .tw-input-*.css は web公開パスに残留しうる/FileTarget ローテーション競合+prune パターン過剰一致。</p>
+<p class="fix"><b>修正:</b> それぞれ局所パッチ。</p></div></details>
+
+<h2 class="p-goodcard" data-sev="p-good">問題なしと確認した点</h2>
+
+<div class="good-box" data-sev="p-good" data-area="all">
+<ul>
+<li><b>SQL インジェクション面</b> — 全条件パスがパラメータバインド、識別子は引用符二重化でドライバ(MySQL/PG/SQLite)分岐も正確。生成コードの ORDER BY は sortable ホワイトリスト、Sort/Pagination は注入耐性あり。</li>
+<li><b>セッション/CSRF/トークン基盤</b> — login/logout/cookie 復元すべてで <code class="code">regenerate(true)</code>+use_strict_mode、リセットトークンは random_bytes(32)→SHA256 保存→原子クレーム(レース安全)、照合は <code class="code">hash_equals</code> 全徹底(Csrf/Captcha/Totp/Maintenance/Identity)。</li>
+<li><b>出力エスケープ</b> — View 全ウィジェット・生成ビュー・UI テンプレートは Html::encode 徹底、FormAjax は textContent のみ。</li>
+<li><b>パストラバーサル(読み取り側)</b> — AssetsMiddleware/StaticTemplateHandler は realpath 接頭辞拘束+.. 拒否で堅牢、StorageMiddleware は守れている(書き込み API だけ無防備=上記 High)。</li>
+<li><b>RBAC 実装</b> — deny-by-default、BFS 継承の閉路検出、割当の重複 INSERT 防ぎ、SQL 全プリペアド。</li>
+<li><b>PSR 準拠</b> — PSR-6 意味論(expiresAfter/TTL/deferred)、PSR-11、PSR-14(usort コンパレータは検算済み)は問題なし(上記 DbCache save の契約違反を除く)。ApcuCache CLI チェック(前回修正)は健全と判定。</li>
+<li><b>ヘッダインジェクション</b> — Response Location 等は Nyholm 1.8.3 が構築時に検証。</li>
+<li><b>テスト/静的解析</b> — 521 tests / 2,763 assertions 全パス、PHPStan 0 エラー、strict_types 252/252。</li>
+</ul>
+</div>
+
+<div class="note">
+<p><b>修正優先度の推奨</b>: ① Serializer 2 件+AccessControl+Storage+DbQueryTool+生成 API(auth・fields・mass assign) — ドキュメント推奨構成そのままで成立する攻撃面、② TwoFactorMiddleware+TwoFactor 未配線 — 機能性 DoS/黙示的無効化、③ Db High 4 件 — データ整合性、④ RBAC/AccessControl のフェイルオープン(デフォルト安全化)、⑤ 残りは通常のバックログで。</p>
+<p style="margin-top:.6em;color:var(--muted)">検証環境: Docker PHP 8.5 + MariaDB(テスト・PHPStan)、PHP 8.3+sqlite(ジェネレータ実行)。</p>
+</div>
+</main>
+<script>
+const bar=document.getElementById('filters');
+const sevBtns=[...bar.querySelectorAll('button')];
+const areaSel=document.getElementById('area');
+const countEl=document.getElementById('count');
+const cards=[...document.querySelectorAll('.card'),...document.querySelectorAll('.good-box')];
+let curSev='all',curArea='all';
+function apply(){
+  let n=0;
+  cards.forEach(c=>{
+    const okSev=curSev==='all'||c.dataset.sev===curSev;
+    const okArea=curArea==='all'||c.dataset.area===curArea;
+    const show=okSev&&okArea;
+    c.style.display=show?'':'none'; if(show)n++;
+  });
+  document.querySelectorAll('h2').forEach(h=>h.style.display=(curSev==='all'&&curArea==='all')?'':'none');
+  const good=document.querySelector('.good-box'); if(good) good.parentElement;
+  countEl.textContent=n+' 件表示';
+}
+sevBtns.forEach(b=>b.addEventListener('click',()=>{sevBtns.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));curSev=b.dataset.sev;apply();}));
+areaSel.addEventListener('change',()=>{curArea=areaSel.value;apply();});
+apply();
+</script>

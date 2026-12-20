@@ -23,6 +23,9 @@ final class RedisQueueDriver implements QueueDriverInterface
     private string $prefix = 'oikaze:queue:';
 
     /** @param \Redis $redis connected client instance */
+    /** HMAC signing key for payload envelopes. */
+    public ?string $signingKey = null;
+
     public function __construct(\Redis $redis)
     {
         $this->redis = $redis;
@@ -37,7 +40,7 @@ final class RedisQueueDriver implements QueueDriverInterface
         $id = (int) $this->redis->incr($this->prefix . $queue . ':counter');
         $envelope = json_encode([
             'id' => $id,
-            'payload' => serialize($job),
+            'payload' => PayloadSigner::sign(serialize($job), $this->signingKey),
             'attempts' => 0,
             'max_attempts' => $maxAttempts,
         ], JSON_UNESCAPED_SLASHES) ?: throw new \RuntimeException('Cannot serialize the job envelope.');
@@ -56,7 +59,7 @@ final class RedisQueueDriver implements QueueDriverInterface
         $this->promoteDelayed($queue);
 
         /** @var string|false $envelope */
-        $envelope = $this->redis->rPop($this->key($queue, 'jobs'));
+        $envelope = $this->redis->rPopLPush($this->key($queue, 'jobs'), $this->key($queue, 'working'));
         if ($envelope === false || $envelope === '') {
             return null;
         }
@@ -64,9 +67,13 @@ final class RedisQueueDriver implements QueueDriverInterface
         /** @var array<string, mixed>|null $data */
         $data = json_decode((string) $envelope, true);
         if (!is_array($data)) {
+            // 監査修正: 解析不能なペイロードは jobs に戻さず working からも除去
+            $this->redis->lRem($this->key($queue, 'working'), (string) $envelope, 1);
+
             return null;
         }
         $this->redis->hSet($this->key($queue, 'reserved'), (string) $data['id'], (string) $envelope);
+        $this->redis->lRem($this->key($queue, 'working'), (string) $envelope, 1);
 
         return [
             'id' => (int) $data['id'],
@@ -74,6 +81,31 @@ final class RedisQueueDriver implements QueueDriverInterface
             'attempts' => (int) $data['attempts'],
             'max_attempts' => (int) $data['max_attempts'],
         ];
+    }
+
+    /**
+     * 監査修正: ワーカークラッシュで working リストに残った未処理ジョブを
+     * jobs へ戻す(rPopLPush の atomic move 後に失われないようにする)。
+     * 複数ワーカー同時に実行中のときの呼び出しは禁止(二重実行の可能性)。
+     *
+     * @return int 復帰させたジョブ数
+     */
+    public function recoverReservations(string $queue): int
+    {
+        $restored = 0;
+        $workingKey = $this->key($queue, 'working');
+        while (($envelope = $this->redis->rPop($workingKey)) !== false && $envelope !== '') {
+            $this->redis->lPush($this->key($queue, 'jobs'), (string) $envelope);
+            $restored++;
+        }
+
+        return $restored;
+    }
+
+    /** Working リストの残数(監視用)。 */
+    public function workingBacklog(string $queue): int
+    {
+        return (int) $this->redis->lLen($this->key($queue, 'working'));
     }
 
     public function complete(int|string $id): void
@@ -114,6 +146,7 @@ final class RedisQueueDriver implements QueueDriverInterface
             }
 
             $data['last_error'] = $error;
+            $data['failed_at'] = time(); // 監査修正: prune が failed_at を要求するため記録
             $this->redis->hSet($this->key($queue, 'failed'), (string) $id, (string) json_encode($data, JSON_UNESCAPED_SLASHES));
 
             return false;

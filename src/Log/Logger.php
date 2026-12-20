@@ -81,6 +81,10 @@ final class Logger implements LoggerInterface
             unset($context['category']);
         }
 
+        // 監査修正: 機密値の redaction(password/token/secret/authorization 等)。
+        // プレースホルダ展開でメッセージ本体に漏れるのを防ぐため expand 前に実施
+        $context = self::redact($context, 0, $this->redactKeys);
+
         [$message, $context] = self::expand((string) $message, $context);
 
         if (in_array($category, $this->except, true)) {
@@ -90,6 +94,55 @@ final class Logger implements LoggerInterface
         foreach ($this->resolveTargets() as $target) {
             $target->collect($level, $category, $message, $context);
         }
+    }
+
+    /**
+     * Keys whose values are masked in log context (case-insensitive substring
+     * match on each array key, applied recursively).監査修正: context のパスワード・
+     * トークン・API キー等がそのままログに書かれるのを防ぐ。
+     *
+     * @var list<string>
+     */
+    public array $redactKeys = [
+        'password', 'passphrase', 'secret', 'token', 'auth_key', 'authkey',
+        'authorization', 'cookie', 'api_key', 'apikey', 'credit_card', 'creditcard', 'privatekey',
+    ];
+
+    /**
+     * @param array<string, mixed> $context
+     * @param list<string> $redactKeys
+     * @return array<string, mixed>
+     */
+    private static function redact(array $context, int $depth, array $redactKeys): array
+    {
+        if ($context === [] || $depth > 5) {
+            return $context;
+        }
+        foreach ($context as $key => $value) {
+            if (is_array($value)) {
+                $context[$key] = self::redact($value, $depth + 1, $redactKeys);
+
+                continue;
+            }
+            if (!is_string($key)) {
+                continue;
+            }
+            $lower = strtolower($key);
+            // 区切り子(AUTH_KEY / auth-key / authkey を同視)も含めて判定
+            $compact = str_replace(['-', '_', '.', ' '], '', $lower);
+            foreach ($redactKeys as $needle) {
+                $needle = strtolower($needle);
+                if (str_contains($lower, $needle)
+                    || str_contains($compact, str_replace(['-', '_', '.'], '', $needle))
+                ) {
+                    $context[$key] = '***';
+
+                    break;
+                }
+            }
+        }
+
+        return $context;
     }
 
     /**

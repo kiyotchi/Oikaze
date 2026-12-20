@@ -612,11 +612,21 @@ abstract class ActiveRecord extends Component implements \Oikaze\Validators\Vali
 
         static::getDb()->createCommand()->setSql($sql)->bindValues($params)->execute();
 
-        // refresh with auto-generated values
-        $lastId = static::getDb()->getPdo()->lastInsertId();
+        // refresh with auto-generated values — only when the PK is an
+        // auto-increment column (natural/assigned keys must keep the value we
+        // inserted; lastInsertId() may return "0" or a stale id otherwise)
         $pk = static::primaryKey();
-        if ($pk !== [] && $lastId !== '') {
-            $this->__attributes[$pk[0]] = is_numeric($lastId) ? (int) $lastId : $lastId;
+        if ($pk !== []) {
+            $schema = static::getDb()->getSchema()->getTableSchema(static::tableName());
+            $pkColumn = $schema->columns[$pk[0]] ?? null;
+            $autoIncrement = $pkColumn !== null && $pkColumn->isAutoIncrement;
+            $lastId = '';
+            if ($autoIncrement) {
+                $lastId = (string) static::getDb()->getPdo()->lastInsertId();
+            }
+            if ($lastId !== '' && $lastId !== '0') {
+                $this->__attributes[$pk[0]] = is_numeric($lastId) ? (int) $lastId : $lastId;
+            }
         }
 
         $this->__dirty = [];

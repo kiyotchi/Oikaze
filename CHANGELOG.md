@@ -7,10 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- (次回リリース対象はここに追加する)
+### Added
+- Mail: Symfony Mailer をコア依存に含め、`Oikaze\Mail\SymfonyMailer`(M54)を追加。config の `components['mailer']` に `class` + `dsn`(例: `smtp://localhost:1025`、`sendmail://default`、`failover(smtp://mx1 smtp://mx2)`) を書けば既定の LogMailer から差し替わる。`MailerInterface`/`Message` 契約は不変(Auth/Notification は無変更)。Transport は lazy 構築、配信失敗(不正 DSN・到達不能等)は例外でなく `false` + error ログ、From 空は `false`。SMTP/Sendmail/null は同梱のみで動作(SES/Postmark 等は symfony/http-client が別途必要)
+- View: Blade テンプレートエンジンをオプションとして選択可能(illuminate/view を `composer require` した場合のみ)。選択の単位は メソッド(`render($view, $params, 'blade')` / `renderBlade()`) > コントローラー(`Controller::$viewEngine`) > アプリ(`viewEngine` 設定) > 既定(php)。blade エンジン時は `.blade.php` をビュー/レイアウト共に先に探索(無ければ従来の `.php`)。生 PHP テンプレートとの混在を許容し、Soyokaze 生成ビューは常に PHP のまま。コンパイル済みテンプレートは `runtime/cache/blade/` に 0755 で配置
 
-## [1.0.0-alpha.1] — 2026-12-20
+### Security
+- Session/DB session: 同一セッション ID の並行リクエストをロックで直列化(FileSession は read→write/close の排他ロック、DbSession は MySQL GET_LOCK)。セッション Cookie と identity Cookie は HTTPS リクエストで secure を自動付与(`cookieSecure` / `cookieParams` で明示上書き可)
+- Captcha: 回答を SVG `<text>` に平文埋め込みしない(ベクターグリフパス描画。DOM パースで解けない)
+- Log: 機密値の redaction 機能(password/token/secret/authorization 等、ネスト・プレースホルダ込み、`Logger::$redactKeys` で調整)
+- Queue: ペイロードの HMAC 署名(`PayloadSigner`、`signingKey` 設定時は fail-closed。鍵未設定は従来挙動)
+- Soyokaze: 生成 REST API に fail-closed 認証ガードを既定で出力(未認証は 401)。`--no-auth` で解除
+- CsrfMiddleware: `/api/`・`/ai/` 免除の前提と緩和策をドキュメント化
+- Serializer: `?extra-fields=` がモデルの任意メソッド(削除/保存)を GET で呼べる問題を修正。extra fields はモデルの `extraFields()` 宣言 + `getXxx()` ゲッターのみ許可
+- Serializer: `?expand=` が fields ホワイトリストを迂回し任意属性(password_hash 等)を読める問題を修正。populated relation か宣言済み relation getter のみ許可
+- AccessControl: アクション解決を UrlResolver と同一ロジックに統一(REST/モジュール配下の認可迂回を解消)。ルーティング結果を `action` リクエスト属性に明示
+- AccessControl: 空ルールで全許可だったのをフェイルクローズ(全拒否)へ。rule の `actions`/`verbs`/`ips` 等が非配列なら起動時例外
+- AccessControl: IP ルールを IPv4/IPv6 両対応に(inet_pton 比較)、`/0` マスク拒否
+- RBAC: `User::can()/hasRole()` を AuthManager 未設定時にフェイルクローズ(false)へ
+- Storage: `LocalFilesystemAdapter` の全メソッドでパストラバーサル/絶対パス/null バイトを拒否
+- AI: `DbQueryTool` を fail-closed 化(セミコロン/複数文拒否、`INTO OUTFILE`/`RENAME`/`SET` 等のキーワード拒否、引用符・カンマ結合テーブルもホワイトリスト検査、サブクエリ拒否)。接続側で `MYSQL_ATTR_MULTI_STATEMENTS=false`
+- Web: `Html::csrfField()` のトークン二重エスケープ解消。`Html::a()` が `javascript:` 等のスキームを無害化。GridView の CSRF 無し GET 削除リンクを出さない
+- Mail/Notification: アドレス/カスタムヘッダに CRLF 検証、From を Host ヘッダ由来にしない(`OIKAZE_MAIL_FROM`)
+- Log: メッセージの改行を 1 行化(ログ偽造防止)
+- Cache/Queue: `SendNotificationJob` がクラス名をインスタンス化前に検証。FileCache PSR `clear()` は `*.cache` のみ(CLI の全消しは `cache/flush`)
+- Storage: `StorageMiddleware` に nosniff + SVG に sandbox CSP、`UploadedFile::store()` の拡張子を英数に限定、ディレクトリ作成を 0755/0700 化
+- Soyokaze: GeneratorHub の out/namespace/prefix を検証(生成 PHP へのコード注入・パストラバーサル拒否)、view/controller 生成の id検証、UiAccess のブール判定を厳格化
+- Ai: `/ai/chat` 認可なし利用の注意を生成 CLI に警告表示、Soyokaze `--with-two-factor` にミドルウェア配線の注記
+
+### Fixed
+- Db: 2つ以上の BETWEEN 条件でパラメータ名が衝突し結果が静かに壊れる問題(一意パラメータ名)
+- Db: MySQL ネストトランザクション内 DDL で SAVEPOINT エラーが元の例外を置き換える問題+暗黙コミット後のレベル同期
+- Db: 自然キー PK モデルの insert で lastInsertId を無条件適用し PK が 0 化する問題(`isAutoIncrement` ガード、SQLite の rowid 別名検知も修正)
+- Db: `pk` 列が PostgreSQL で文法エラー(SERIAL/BIGSERIAL 分岐)
+- Db: `ActiveQuery::one()/all()` がインスタンスを破壊的に変更する問題(clone)、`exists()` の NULL 先頭行誤判定、クエリキャッシュキーに DSN を含めない混線
+- Db: `ModelSearchFilter` の検索値を LIKE エスケープ(`%` で全表スキャンを引き起こせない)
+- Validators: `targetAttribute` int キーの複合キー誤判定(unique/exist)。配列値の一律 invalid ガード(`email[0]=x` 等の warning→500 防止)。FileValidator の複数ファイル属性対応。ImageValidator はサイズ検証を先に(メモリ DoS 防止)
+- Web: TwoFactorMiddleware が検証ルート自身をリダイレクトし無限ループする問題。ErrorHandler が本番でも 400/422 等で例外メッセージを表示する問題。CORS `['*']`+credentials の組み合わせを例外化。PUT/PATCH/DELETE の urlencoded ボディをパース、不正 JSON は 400。CallbackStream をバイト単位に
+- Auth: 自動ログイン Cookie 不在ユーザーでもログイン検証を常時実行(タイミング差列挙防止)、`password_needs_rehash` 適用、ログアウト時に auth_key 再生成、`getId()` を `getIdentity()` 経由に
+- Auth: EmailVerificationService が再送時に旧トークンを失効+email 一致を検証
+- Soyokaze: `crud --basic` が構文エラーを生成する問題(controller-basic テンプレート使用)、`--with-email-verification` の `\User::class` Fatal、Web UI の actionForm/preview/apply フロー修復+CSRF フィールド付与、生成モデルの列名を var_export 経由に、生成 auth ログインに 2FA リダイレクト+2FA 試行制限
+- Queue: DB ドライバに可視性タイムアウト(ワーカークラッシュ後の再取り込み)、Redis ドライバを rPopLPush 化+`recoverReservations()`)、`failed_at` 記録、Worker の alarm を complete 前に解除
+- Cache: DbCache の並行 INSERT で例外(PSR-6 違反)→ false 返却
+- Console: `db/seed --class` が指定クラスを優先、`.env` 二重引用符エスケープの 1 パス化、Di コンテナの未知クラスに明示例外
+- Inflector: 不規則形辞書(status/statuses、address 等)と(ss 終端の誤単数化防止)
+- Assets: Tailwind ビルドの `-o`/cd を絶対パス化(相対パスでビルド成功が隠蔽される問題)
+
+## [1.0.0] — 2026-12-20
+
+最初の安定版リリース。
 
 ### Added
 - MVC アーキテクチャ（URL → コントローラ自動推測、View、Layout、Widget）
@@ -28,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Maintenance mode、FileStorage、Swagger UI 標準出荷、route/list、migrate:fresh、db/seed
 - i18n（Formatter、複数形、locale 対応生成器出力）
 - 開発環境（`Oikaze-docker/`: PHP 8.5 + Apache + MariaDB + Mailpit 一式）
-- Composer 開発環境整備（bin proxy、`$GITIGNORE`、CI: PHP 8.2–8.5 matrix / prefer-lowest /
+- Composer 開発環境整備（bin proxy、CI: PHP 8.2–8.5 matrix / prefer-lowest /
   archive・fresh install 検証、Dependabot、`composer audit` 常設）
 
 ### Fixed
@@ -36,7 +80,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   「There is no active transaction」となる問題（inTransaction ガード追加）
 - PHP 8.5 非推奨の `DateTimeInterface::RFC7231` 使用（`HttpCache` をリテラル形式へ置換）
 - `oikaze new` 生成ビュー `views/site/index.php` が `?>` 未閉鎖で parse error になる問題
-- `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ）
+- `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
+  alpha.1〜alpha.2 の検証で修正
 
-[1.0.0-alpha.1]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0-alpha.1
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0-alpha.1...HEAD
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0

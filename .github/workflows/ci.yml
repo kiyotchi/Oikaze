@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
 
 jobs:
@@ -33,7 +34,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, ctype, pdo, pdo_sqlite
+          extensions: mbstring, ctype, pdo, pdo_sqlite, apcu
+          ini-values: apc.enable_cli=1
           coverage: none
 
       - name: Get composer cache directory
@@ -41,7 +43,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
@@ -65,6 +67,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
+          extensions: mbstring, ctype, pdo, pdo_sqlite, apcu
+          ini-values: apc.enable_cli=1
           coverage: none
       - name: Install lowest deps
         run: composer update --prefer-lowest --prefer-stable --no-interaction --no-progress
@@ -114,7 +118,7 @@ jobs:
 
       - name: Inspect archive contents
         run: |
-          unzip -l oikaze_oikaze.zip > /tmp/archive-list.txt
+          unzip -l oikaze-oikaze-*.zip > /tmp/archive-list.txt
           test "$(grep -c 'src/' /tmp/archive-list.txt)" -gt 50
           test "$(grep -c 'bin/oikaze' /tmp/archive-list.txt)" -eq 1
           test "$(grep -c 'templates/soyokaze/' /tmp/archive-list.txt)" -gt 10
@@ -129,7 +133,7 @@ jobs:
       - name: Fresh install from archive (path repository)
         run: |
           set -e
-          mkdir -p pkg && unzip -q oikaze_oikaze.zip -d pkg
+          mkdir -p pkg && unzip -q oikaze-oikaze-*.zip -d pkg
           mkdir -p repo/oikaze/oikaze && cp -a pkg/. repo/oikaze/oikaze/
           mkdir -p app && cd app
           composer init --no-interaction --name="acme/fresh-test"

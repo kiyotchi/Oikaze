@@ -113,6 +113,28 @@ final class LoggerTargetsTest extends TestCase
         self::assertStringContainsString('trace', $content); // unconsumed keys stay in context
     }
 
+    /** 監査修正: context の機密値は redaction される(ネスト・プレースホルダ込み) */
+    public function testSensitiveContextIsRedacted(): void
+    {
+        $logger = new Logger(null, ['targets' => [new FileTarget(['path' => $this->path('redact.log')])]]);
+        $logger->info('login attempt', [
+            'email' => 'taro@example.com', // 非機密キーはそのまま
+            'password' => 'hunter2',
+            'Auth-Key' => '0123456789abcdef',
+            'user' => ['api_key' => 'sk-xxxx', 'note' => 'ok'],
+        ]);
+        $logger->warning('direct placeholder {token}', ['token' => 's3cr3t']);
+
+        $content = (string) file_get_contents($this->path('redact.log'));
+        self::assertStringContainsString('taro@example.com', $content);
+        self::assertStringNotContainsString('hunter2', $content);
+        self::assertStringNotContainsString('0123456789abcdef', $content);
+        self::assertStringNotContainsString('sk-xxxx', $content);
+        self::assertStringContainsString('note', $content);
+        // プレースホルダ経路でも token は redaction 後に展開される
+        self::assertStringContainsString('direct placeholder ***', $content);
+    }
+
     public function testFileSizeRotation(): void
     {
         $path = $this->path('rotate.log');

@@ -211,9 +211,11 @@ final class DocClassDescriptions
         'Message::text' => '平文の本文を設定する(M30)',
         'Message::html' => 'HTML 本文を設定する(M30)',
         'Message::attach' => 'ファイルを添付する(M30)',
-        'MailerInterface::send' => '送信処理(LogMailer はログ記録・PhpMailer は mail())',
+        'MailerInterface::send' => '送信処理(LogMailer はログ記録・PhpMailer は mail()・SymfonyMailer は本番用)',
         'LogMailer::send' => '記録のみ(テスト/開発用)',
         'PhpMailer::send' => 'mail() による実送信(M30)',
+        'SymfonyMailer::send' => 'Symfony Mailer で実送信(DSN 設定・失敗は false+error ログ)(M54)',
+        'SymfonyMailer::toSymfonyEmail' => 'Message を Symfony Email へ変換(multipart/alternative・添付対応)(M54)',
 
         // ==== Cache ====
         'Cache::getOrSet' => 'キャッシュが無ければ生成して保存(M19)',

@@ -113,6 +113,17 @@ abstract class Validator
                 continue;
             }
 
+            // 監査修正: ユーザー入力は配列になりうる(email[0]=x 等)。配列を
+            // (string) キャストするバリデータ配列で warning→ErrorException(500)
+            // になるのを一律で invalid に落とす(配列値を本来受け付ける Each 等は例外)
+            if (is_array($value) && !$this->acceptsArrays) {
+                $model->addError($attribute, self::formatMessage('{attribute} is invalid.', [
+                    '{attribute}' => $model->getAttributeLabel($attribute),
+                ]));
+
+                continue;
+            }
+
             if ($this->skipEmpty && self::isValueEmpty($value)) {
                 continue;
             }
@@ -163,6 +174,9 @@ abstract class Validator
     /**
      * @return string|null null when the value is valid
      */
+    /** Validators that operate on array values (e.g. EachValidator) set this to true. */
+    protected bool $acceptsArrays = false;
+
     abstract protected function validateAttribute(ValidatesModel $model, string $attribute, mixed $value): ?string;
 
     protected static function isValueEmpty(mixed $value): bool

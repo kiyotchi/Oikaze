@@ -12,6 +12,15 @@ use Oikaze\Db\Connection;
  */
 final class DatabaseQueueDriver implements QueueDriverInterface
 {
+    /**
+     * Seconds after which a 'running' reservation is considered abandoned
+     * (worker crash) and the job may be reclaimed.
+     */
+    public int $visibilityTimeout = 300;
+
+    /** HMAC signing key for payload envelopes (set from app secret in production). */
+    public ?string $signingKey = null;
+
     public function __construct(
         private readonly Connection $connection,
         public readonly string $table = 'queue_job',
@@ -30,7 +39,7 @@ final class DatabaseQueueDriver implements QueueDriverInterface
                 . ' VALUES (:queue, :payload, :status, 0, :maxAttempts, :availableAt, :createdAt)')
             ->bindValues([
                 'queue' => $queue,
-                'payload' => serialize($job),
+                'payload' => PayloadSigner::sign(serialize($job), $this->signingKey),
                 'status' => 'pending',
                 'maxAttempts' => $maxAttempts,
                 'availableAt' => $availableAt !== null ? $availableAt->getTimestamp() : time(),
@@ -43,12 +52,16 @@ final class DatabaseQueueDriver implements QueueDriverInterface
 
     public function claim(string $queue): ?array
     {
+        // 監査修正: 可視性タイムアウト — ワーカー死亡で 'running' から再び
+        // 取り込まれないジョブ(永久欠落)を防ぐ
+        $staleBefore = time() - $this->visibilityTimeout;
         $row = $this->connection->createCommand()
             ->setSql('SELECT id, payload, attempts, max_attempts FROM '
                 . $this->connection->quoteTableName($this->table)
-                . " WHERE status = 'pending' AND queue = :queue AND available_at <= :now"
+                . " WHERE queue = :queue AND available_at <= :now"
+                . " AND (status = 'pending' OR (status = 'running' AND reserved_at IS NOT NULL AND reserved_at <= :stale))"
                 . ' ORDER BY id LIMIT 1')
-            ->bindValues(['queue' => $queue, 'now' => time()])
+            ->bindValues(['queue' => $queue, 'now' => time(), 'stale' => $staleBefore])
             ->queryOne();
 
         if ($row === null) {
@@ -57,8 +70,9 @@ final class DatabaseQueueDriver implements QueueDriverInterface
 
         $claimed = $this->connection->createCommand()
             ->setSql('UPDATE ' . $this->connection->quoteTableName($this->table)
-                . " SET status = 'running', reserved_at = :now WHERE id = :id AND status = 'pending'")
-            ->bindValues(['now' => time(), 'id' => $row['id']])
+                . " SET status = 'running', reserved_at = :now WHERE id = :id"
+                . " AND (status = 'pending' OR (status = 'running' AND reserved_at IS NOT NULL AND reserved_at <= :stale))")
+            ->bindValues(['now' => time(), 'id' => $row['id'], 'stale' => $staleBefore])
             ->execute();
 
         if ($claimed === 0) {

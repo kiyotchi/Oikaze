@@ -338,4 +338,34 @@ final class AuthFlowsTest extends TestCase
             ->withAttribute('user', new \Oikaze\Auth\User($plain, ''));
         self::assertSame(200, $middleware->process($guestRequest, $handler)->getStatusCode());
     }
+
+    /** 監査修正: 検証ルート自身はリダイレクトすると全 2FA ユーザーが無限ループに陥る */
+    public function testTwoFactorMiddlewarePassesThroughVerifyRoute(): void
+    {
+        $this->user();
+        $totp = new Totp();
+        $enrolled = VerificationUser::find()->where(['email' => 'taro@example.com'])->one();
+        self::assertNotNull($enrolled);
+        $enrolled->setAttribute('two_factor_secret', $totp->generateSecret());
+        $enrolled->save();
+
+        $middleware = new TwoFactorMiddleware('/auth/verify-2fa');
+        $session = new ArraySession();
+        $session->set(\Oikaze\Auth\User::SESSION_KEY, $enrolled->getId());
+        $authUser = new \Oikaze\Auth\User($session, VerificationUser::class);
+        $authUser->getIdentity();
+
+        $handler = new class () implements RequestHandlerInterface {
+            public function handle(\Psr\Http\Message\ServerRequestInterface $request): \Psr\Http\Message\ResponseInterface
+            {
+                return new \Nyholm\Psr7\Response(200);
+            }
+        };
+
+        // unverified, but requesting the verify route itself → must pass through
+        $verifyRequest = (new \Nyholm\Psr7\ServerRequest('GET', '/auth/verify-2fa'))
+            ->withAttribute('session', $session)
+            ->withAttribute('user', $authUser);
+        self::assertSame(200, $middleware->process($verifyRequest, $handler)->getStatusCode());
+    }
 }

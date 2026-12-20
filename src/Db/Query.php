@@ -381,16 +381,37 @@ class Query
         \assert($this->db !== null);
         [$sql, $params] = (new QueryBuilder($this->db))->build($this);
 
-        return 'query.' . $type . '.' . hash('sha256', $sql . "\0" . serialize($params));
+        // 監査修正: キーに DSN を含める(共有キャッシュストアで別 DB の結果が
+        // 返る混線を防ぐ。schema キーは既に DSN を含む)
+        $dsn = $this->db->dsn;
+
+        return 'query.' . $type . '.' . hash('sha256', $dsn . "\0" . $sql . "\0" . serialize($params));
     }
 
     public function exists(): bool
     {
-        return $this->scalar() !== null;
+        // 監査修正: scalar() の NULL 判定では「先頭列が NULL の既存行」を誤 false
+        // 判定する。SELECT 1 … LIMIT 1 形式で行の在存を直接見る
+        \assert($this->db !== null);
+        [$sql, $params] = (new QueryBuilder($this->db))->build($this);
+        $probe = 'SELECT 1 FROM (' . $sql . ') AS __exists LIMIT 1';
+        $first = $this->db->createCommand()->setSql($probe)->bindValues($params)->queryScalar();
+
+        return $first !== false && $first !== null;
     }
 
     public function count(): int
     {
+        // 監査修正: having / union /groupBy を含むクエリでは WHERE 転写だと総数が
+        // 誤るため、元クエリを丸ごとサブクエリ化して COUNT する
+        if ($this->having !== null || $this->union !== [] || $this->groupBy !== []) {
+            \assert($this->db !== null);
+            [$sql, $params] = (new QueryBuilder($this->db))->build($this);
+            $wrapped = 'SELECT COUNT(*) FROM (' . rtrim($sql, ';') . ') AS __count';
+
+            return (int) ($this->db->createCommand()->setSql($wrapped)->bindValues($params)->queryScalar() ?? 0);
+        }
+
         $countQuery = new self($this->db);
         $countQuery->select = ['cnt' => 'COUNT(*)'];
         $countQuery->from = $this->from;

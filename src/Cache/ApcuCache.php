@@ -25,6 +25,10 @@ final class ApcuCache implements \Psr\Cache\CacheItemPoolInterface
         if (!\function_exists('apcu_fetch')) {
             throw new \RuntimeException('ApcuCache requires the APCu extension (ext-apcu).');
         }
+        // インストール済みでも CLI で apc.enable_cli=0 の環境では store が常に失敗するため明示する。
+        if (\PHP_SAPI === 'cli' && \filter_var(\ini_get('apc.enable_cli'), FILTER_VALIDATE_BOOL) === false) {
+            throw new \RuntimeException('ApcuCache cannot be used on CLI: set apc.enable_cli=1 (ini).');
+        }
         $this->clock = $clock !== null ? \Closure::fromCallable($clock) : null;
     }
 

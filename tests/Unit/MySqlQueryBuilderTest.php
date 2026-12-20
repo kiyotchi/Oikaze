@@ -59,11 +59,11 @@ final class MySqlQueryBuilderTest extends TestCase
 
         self::assertSame(
             'SELECT `id` FROM `users`'
-            . ' WHERE (`role` IN (:p1, :p2)) AND (`name` LIKE :p3) AND (`age` BETWEEN :from AND :to) AND (`created_at` > :p4)'
+            . ' WHERE (`role` IN (:p1, :p2)) AND (`name` LIKE :p3) AND (`age` BETWEEN :p4 AND :p5) AND (`created_at` > :p6)'
             . ' LIMIT 5',
             $sql,
         );
-        self::assertSame(['p1' => 'admin', 'p2' => 'user', 'p3' => '%ai%', 'from' => 20, 'to' => 30, 'p4' => 100], $params);
+        self::assertSame(['p1' => 'admin', 'p2' => 'user', 'p3' => '%ai%', 'p4' => 20, 'p5' => 30, 'p6' => 100], $params);
     }
 
     public function testJoinsAndGroup(): void

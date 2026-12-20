@@ -34,6 +34,12 @@ final class User
 
     public ?\Closure $clearCookie = null;
 
+    /**
+     * identity Cookie の secure フラグを強制指定する(null = リクエストが
+     * HTTPS なら自動付与)。監査修正: 注入経路の Cookie に secure が付かなかった
+     */
+    public ?bool $cookieSecure = null;
+
     private ?SessionStoreInterface $store = null;
 
     private ?IdentityInterface $identity = null;
@@ -85,10 +91,25 @@ final class User
     public function logout(): void
     {
         $previous = $this->identity;
+        // 監査修正: 盗難済みの自動ログイン Cookie もログアウトで失効させるため
+        // auth_key を再生成する(identity が ActiveRecord で auth_key を持つ場合)
+        $identity = $this->getIdentity();
+        if ($identity !== null
+            && method_exists($identity, 'setAttribute')
+            && method_exists($identity, 'save')
+        ) {
+            try {
+                $identity->setAttribute('auth_key', bin2hex((string) random_bytes(16)));
+                $identity->save();
+            } catch (\Throwable) {
+                // auth_key がない/保存できない identity 形式では何もしない
+            }
+        }
         $this->store?->remove(self::SESSION_KEY);
         $this->store?->regenerate(true);
         $this->clearIdentityCookie();
         $this->identity = null;
+        $this->identityAttempted = true;
         $this->events?->dispatch(new AuthEvent(AuthEvent::LOGOUT, $previous));
     }
 
@@ -126,20 +147,21 @@ final class User
 
     public function getId(): int|string|null
     {
-        return $this->identity?->getId();
+        // 監査修正: getIdentity() と挙動を合わせる(セッション/cookie から復元を試みる)
+        return $this->getIdentity()?->getId();
     }
 
     /**
-     * Permission check (M20). When no RBAC AuthManager is configured this
-     * returns true for backward compatibility; otherwise the logged-in user id
-     * (or 'guest') is checked through the AuthManager.
+     * Permission check (M20). Fail-closed: when no RBAC AuthManager is
+     * configured this returns false — permission-gated rules cannot silently
+     * open for everyone just because AuthManager is not registered.
      *
      * @param array<string, mixed> $params
      */
     public function can(string $permission, array $params = []): bool
     {
         if ($this->authManager === null) {
-            return true;
+            return false;
         }
         $identity = $this->getIdentity();
         $userId = $identity !== null ? $identity->getId() : 'guest';
@@ -164,19 +186,29 @@ final class User
     }
 
     /**
-     * Whether the current user has the role. Returns true when no RBAC
-     * AuthManager is configured (backward compatibility with can()).
+     * Whether the current user has the role. Fail-closed: returns false when
+     * no RBAC AuthManager is configured (a configured RBAC is a prerequisite
+     * for role/permission rules — never a silent pass-through).
      */
     public function hasRole(string $role): bool
     {
         if ($this->authManager === null) {
-            return true;
+            return false;
         }
 
         return in_array($role, $this->getRoles(), true);
     }
 
     // ---- auto-login cookie ------------------------------------------------------
+
+    /** HTTPS で受信したリクエストか(Sesssion と同じ規約)。 */
+    private static function isHttpsRequest(): bool
+    {
+        $https = $_SERVER['HTTPS'] ?? $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
+        $lower = strtolower((string) $https);
+
+        return $lower === 'on' || $lower === 'https';
+    }
 
     private function sendIdentityCookie(IdentityInterface $identity, int $duration): void
     {
@@ -190,6 +222,8 @@ final class User
                 'path' => '/',
                 'httponly' => true,
                 'samesite' => 'Lax',
+                // 監査修正: HTTPS のときは secure を自動付与(明示指定があれば優先)
+                'secure' => $this->cookieSecure ?? self::isHttpsRequest(),
             ]);
 
             return;
@@ -201,7 +235,7 @@ final class User
                 'path' => '/',
                 'httponly' => true,
                 'samesite' => 'Lax',
-                'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '',
+                'secure' => $this->cookieSecure ?? self::isHttpsRequest(),
             ]);
         }
     }

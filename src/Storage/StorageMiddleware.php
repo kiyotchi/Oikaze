@@ -64,9 +64,17 @@ final class StorageMiddleware implements MiddlewareInterface
         $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
         $body = (string) file_get_contents($file);
 
-        return new Response(200, [
+        $headers = [
             'Content-Type' => self::TYPES[$extension] ?? 'application/octet-stream',
             'Cache-Control' => 'public, max-age=3600',
-        ], $body);
+            // 監査修正: 上書き MIME スニッフィングを防ぐ。SVG はスクリプト実行
+            // コンテキストを剥がすため sandbox CSP を付与
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+        if ($extension === 'svg' || $extension === 'svgz') {
+            $headers['Content-Security-Policy'] = 'sandbox';
+        }
+
+        return new Response(200, $headers, $body);
     }
 }

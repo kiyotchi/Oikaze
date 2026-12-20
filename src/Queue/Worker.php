@@ -30,6 +30,9 @@ final class Worker
     /** base delay for exponential retries (seconds): delay = base * 2^attempts */
     public int $retryBaseDelay = 5;
 
+    /** HMAC key for payload verification (fail-closed when set).監査修正 */
+    public ?string $signingKey = null;
+
     private readonly QueueDriverInterface $driver;
 
     public function __construct(
@@ -112,8 +115,15 @@ final class Worker
         $id = (int) $row['id'];
         $this->logger?->info('job claimed', ['id' => $id]);
 
+        // 監査修正: 署名付きペイロードの検証(signingKey 設定時は無署名も拒否)
+        $bare = PayloadSigner::verify((string) $row['payload'], $this->signingKey);
+        if ($bare === null) {
+            $this->logFailure($id, (int) $row['attempts'], (int) $row['max_attempts'], 'Payload signature verification failed');
+
+            return true;
+        }
         try {
-            $job = unserialize((string) $row['payload'], ['allowed_classes' => true]);
+            $job = unserialize($bare, ['allowed_classes' => true]);
         } catch (\Throwable) {
             $job = false; // corrupt payload
         }
@@ -136,6 +146,13 @@ final class Worker
             }
 
             $job->handle($this->container ?? new Container());
+
+            // 監査修正: complete() 中に alarm が発火すると成功処理が失敗扱いに
+            // なって二重実行の窓になるため、handle 完了直後に解除する
+            if ($alarmInstalled) {
+                \pcntl_alarm(0);
+                $alarmInstalled = false;
+            }
 
             $this->driver->complete($id);
 

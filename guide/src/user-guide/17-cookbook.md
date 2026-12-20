@@ -27,6 +27,21 @@ $notifier->sendQueued($user, new WeeklyDigestNotification);   // キュー投入
 ```
 `bin/oikaze queue/listen`(または scheduler)でワーカーが処理。
 
+## 手書きビューだけ Blade 化する
+既存 CRUD(Soyokaze 生成・生 PHP)はそのままに、新規の手書きビューだけ Blade にする:
+
+```bash
+composer require illuminate/view
+```
+
+```php
+// コントローラー: blade にするメソッドだけ renderBlade()、CRUD は既存 render() のまま
+return $this->renderBlade('landing', ['posts' => $posts]);
+```
+`views/{controllerId}/landing.blade.php` と `views/layouts/main.blade.php`(blade)を置けば、
+CRUD 由来の生 PHP ビュー+PHP レイアウトと共存できる(layout はエンジンごとに探索)。
+詳しくは [ビューと Tailwind](03-views-and-tailwind.md) の Blade セクション。
+
 ## よく使うデバッグ
 - Debug Toolbar: `OIKAZE_DEBUG=true` なら自動(M42)。HTML はフッター、JSON は X-Debug-* ヘッダ。
 - `bin/oikaze route/list --json` — 実際に解決されるルート一覧

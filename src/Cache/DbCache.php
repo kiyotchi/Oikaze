@@ -168,14 +168,20 @@ final class DbCache implements \Psr\Cache\CacheItemPoolInterface
             ->execute();
 
         if ($updated === 0) {
-            $this->connection->createCommand()
-                ->setSql(
-                    'INSERT INTO ' . $table . ' (' . $this->quote('key_hash') . ', '
-                    . $this->quote('value') . ', ' . $this->quote('expires')
-                    . ') VALUES (:hash, :value, :expires)',
-                )
-                ->bindValues(['hash' => $hash, 'value' => $payload, 'expires' => $expires])
-                ->execute();
+            try {
+                $this->connection->createCommand()
+                    ->setSql(
+                        'INSERT INTO ' . $table . ' (' . $this->quote('key_hash') . ', '
+                        . $this->quote('value') . ', ' . $this->quote('expires')
+                        . ') VALUES (:hash, :value, :expires)',
+                    )
+                    ->bindValues(['hash' => $hash, 'value' => $payload, 'expires' => $expires])
+                    ->execute();
+            } catch (\Oikaze\Db\DbException) {
+                // 監査修正: 同一キーの並行 miss で INSERT が衝突しても、PSR-6 の
+                // save() 契約どおり false(=保存失敗)を返す。例外は漏れさせない
+                return false;
+            }
         }
 
         return true;

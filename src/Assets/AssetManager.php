@@ -162,7 +162,11 @@ final class AssetManager
         }
         file_put_contents($baseDir . '/' . substr($tempInput, 2), implode("\n", $lines) . "\n");
 
-        $targetAbsolute = dirname($target) . '/' . basename($target);
+        // 監査修正: exec 内の cd ($baseDir) 後に相対パスで -o を渡すと書き出し先が
+        // シェル側 cwd に依存して PHP の is_file($target) に hit しない
+        // (ビルド成功が raw CSS フォールバックに隠蔽される)。絶対パスに固定する
+        $targetAbsolute = $this->absolutize($target);
+        $baseDirAbsolute = $this->absolutize($baseDir);
 
         $cmd = escapeshellarg($this->npxBinary)
             . ' --no-install @tailwindcss/cli'
@@ -174,7 +178,7 @@ final class AssetManager
         $out = [];
         $exit = 1;
 
-        exec('cd ' . escapeshellarg($baseDir) . ' && ' . $cmd . ' 2>&1', $out, $exit);
+        exec('cd ' . escapeshellarg($baseDirAbsolute) . ' && ' . $cmd . ' 2>&1', $out, $exit);
 
         @unlink($baseDir . '/' . substr($tempInput, 2));
 
@@ -188,6 +192,22 @@ final class AssetManager
         }
 
         return is_file($target);
+    }
+
+    /** 相対パスを CWD(= フレームワールート)基準の絶対パスに正規化する。 */
+    private function absolutize(string $path): string
+    {
+        $resolved = $path;
+        if ($this->isRelative($resolved)) {
+            $resolved = getcwd() . '/' . $resolved;
+        }
+
+        return (string) (realpath($resolved) ?: $resolved);
+    }
+
+    private function isRelative(string $path): bool
+    {
+        return $path !== '' && !str_starts_with($path, '/') && !preg_match('#^[A-Za-z]:\\\\#', $path);
     }
 
     private function ensureBasePath(): void

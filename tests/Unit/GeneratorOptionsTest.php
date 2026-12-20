@@ -320,6 +320,32 @@ final class GeneratorOptionsTest extends TestCase
         self::assertStringNotContainsString('hasMany(', $files[0]->content);
     }
 
+    /** 監査修正: ジェネレータ入力(out/namespace)によるパストラバーサル・コード注入を拒否 */
+    public function testGeneratorHubRejectsTraversalAndNamespaceInjection(): void
+    {
+        $hub = new GeneratorHub($this->db);
+
+        // view 生成の controllerId に '..' を渡す → 拒否
+        $this->expectException(\Oikaze\Base\InvalidConfigException::class);
+        $hub->dryRun('view', ['controller' => '../..', 'action' => 'poc', 'out' => 'app']);
+    }
+
+    public function testGeneratorHubRejectsNamespaceInjection(): void
+    {
+        $hub = new GeneratorHub($this->db);
+
+        $this->expectException(\Oikaze\Base\InvalidConfigException::class);
+        $hub->dryRun('controller', ['name' => 'hello', 'out' => 'app', 'controller-namespace' => "App; // pwn"]);
+    }
+
+    public function testGeneratorHubRejectsOutTraversal(): void
+    {
+        $hub = new GeneratorHub($this->db);
+
+        $this->expectException(\Oikaze\Base\InvalidConfigException::class);
+        $hub->dryRun('view', ['controller' => 'site', 'action' => 'about', 'out' => '../evil']);
+    }
+
     public function testCrudGeneratorI18nEmitsTranslationCallsAndRendersEnglish(): void
     {
         $modelFile = (new ModelGenerator($this->db, $this->namespace . '\\models', $this->tmpDir . '/models'))

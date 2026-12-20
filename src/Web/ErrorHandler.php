@@ -105,9 +105,9 @@ final class ErrorHandler
 
     private function plainBody(\Throwable $e, int $status, string $title, string $requestId): string
     {
-        $message = in_array($status, [401, 403, 404, 500], true)
-            ? $title
-            : htmlspecialchars($e->getMessage(), \ENT_QUOTES);
+        // 非 debug では常に固定文言。例外メッセージ(パス・SQL 片等)が本番画面に
+        // 漏れるのを防ぐ(401/403/404/500 以外のステータスも同様)
+        $message = $title;
         $appName = htmlspecialchars(I18N::appName(), \ENT_QUOTES);
         $lang = htmlspecialchars(I18N::locale(), \ENT_QUOTES);
 

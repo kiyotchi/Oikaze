@@ -7,6 +7,7 @@ namespace Oikaze\Web;
 use Nyholm\Psr7\Response;
 use Oikaze\Auth\User;
 use Oikaze\Base\HttpException;
+use Oikaze\Base\InvalidConfigException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -24,8 +25,12 @@ use Psr\Http\Server\RequestHandlerInterface;
  *   ips (list<string>, exact or IPv4 CIDR), matchCallback (callable(request, action): bool)
  *
  * `only` / `except` restrict which actions the middleware checks. The action id
- * is taken from the request attribute `action`, or derived from the URL path
- * (`/{controller}/{action}/...`, default `index`).
+ * is taken from the request attribute `action`, or resolved with the UrlResolver
+ * (same logic dispatch will use) — falling back to the URL path heuristic only
+ * when routing itself cannot resolve the request.
+ *
+ * Rules are evaluated in order and **deny by default**: an empty $rules array
+ * denies every action (Yii2 semantics — use `['allow' => true]` explicitly).
  *
  * Denial: denyCallback(request) → Response, else guest + loginUrl → 302,
  * else HttpException(403 or guestStatusCode for guests).
@@ -34,6 +39,9 @@ final class AccessControl implements MiddlewareInterface
 {
     /** @var User|null user component (fallback: request attribute "user") */
     public mixed $user = null;
+
+    /** Route resolver used to derive the real action id (same logic dispatch uses). */
+    public ?UrlResolver $urlResolver = null;
 
     /**
      * @param list<array<string, mixed>> $rules
@@ -49,8 +57,21 @@ final class AccessControl implements MiddlewareInterface
         public int $guestStatusCode = 403,
         public mixed $denyCallback = null,
         mixed $user = null,
+        ?UrlResolver $urlResolver = null,
     ) {
         $this->user = $user;
+        $this->urlResolver = $urlResolver;
+        foreach ($this->rules as $index => $rule) {
+            if (!is_array($rule)) {
+                throw new InvalidConfigException('AccessControl rules must be arrays.');
+            }
+            foreach (['actions', 'verbs', 'ips', 'roles', 'permissions'] as $key) {
+                $value = $rule[$key] ?? null;
+                if (array_key_exists($key, $rule) && !is_array($value) && $value !== '*') {
+                    throw new InvalidConfigException("AccessControl rule $index: \"$key\" must be an array or '*'.");
+                }
+            }
+        }
     }
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -71,6 +92,17 @@ final class AccessControl implements MiddlewareInterface
         $attribute = $request->getAttribute('action');
         if (is_string($attribute) && $attribute !== '') {
             return $attribute;
+        }
+        if ($this->urlResolver !== null) {
+            try {
+                $resolved = $this->urlResolver->resolveRequest($request);
+                if (is_string($resolved['action']) && $resolved['action'] !== '') {
+                    return $resolved['action'];
+                }
+            } catch (\Throwable) {
+                // unroutable path: fall back to the URL heuristic below
+                // (dispatch will fail with 404 for these anyway)
+            }
         }
         $path = trim($request->getUri()->getPath(), '/');
         if ($path === '') {
@@ -100,7 +132,7 @@ final class AccessControl implements MiddlewareInterface
     private function evaluate(ServerRequestInterface $request): bool
     {
         if ($this->rules === []) {
-            return true;
+            return false; // fail closed: an empty rules list denies everything (Yii2 semantics)
         }
         $action = $this->resolveAction($request);
         foreach ($this->rules as $rule) {
@@ -242,7 +274,8 @@ final class AccessControl implements MiddlewareInterface
     }
 
     /**
-     * @param array<int|string, mixed> $patterns
+     * @param array<int|string, mixed> $patterns exact IPs ('*', IPv4, IPv6) or
+     *                                              CIDR ranges (IPv4 and IPv6)
      */
     private static function ipMatches(string $ip, array $patterns): bool
     {
@@ -255,22 +288,42 @@ final class AccessControl implements MiddlewareInterface
             }
             if (str_contains($pattern, '/')) {
                 [$subnet, $bits] = array_pad(explode('/', $pattern, 2), 2, null);
-                if ($bits === null || !ctype_digit($bits)) {
+                if (!is_string($bits) || !ctype_digit($bits) || (int) $bits === 0) {
+                    continue; // reject malformed/zero masks so they cannot widen the rule
+                }
+                $ipBin = @inet_pton($ip);
+                $subnetBin = @inet_pton($subnet);
+                if ($ipBin === false || $subnetBin === false || strlen($ipBin) !== strlen($subnetBin)) {
+                    continue; // families differ (v4 vs v6) — never widen the match
+                }
+                $maxBits = strlen($ipBin) * 8;
+                $requestedBits = (int) $bits;
+                if ($requestedBits > $maxBits) {
                     continue;
                 }
-                $ipLong = ip2long($ip);
-                $subnetLong = ip2long((string) $subnet);
-                if ($ipLong === false || $subnetLong === false) {
-                    continue;
-                }
-                $shift = 32 - (int) $bits;
-                $mask = $shift <= 0 ? 0 : (-1 << $shift);
-                if (($ipLong & $mask) === ($subnetLong & $mask)) {
+                if (self::prefixesMatch($ipBin, $subnetBin, $requestedBits)) {
                     return true;
                 }
+            } elseif (@inet_pton($ip) === @inet_pton($pattern) && @inet_pton($pattern) !== false) {
+                return true; // exact match, normalized (IPv6 compact/compressed forms)
             }
         }
 
         return false;
+    }
+
+    private static function prefixesMatch(string $a, string $b, int $bits): bool
+    {
+        $fullBytes = intdiv($bits, 8);
+        $remainder = $bits % 8;
+        if ($fullBytes > 0 && substr_compare($a, $b, 0, $fullBytes) !== 0) {
+            return false;
+        }
+        if ($remainder === 0) {
+            return true;
+        }
+        $mask = 0xFF << (8 - $remainder) & 0xFF;
+
+        return (ord($a[$fullBytes]) & $mask) === (ord($b[$fullBytes]) & $mask);
     }
 }

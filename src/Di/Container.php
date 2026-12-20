@@ -140,7 +140,11 @@ final class Container implements ContainerInterface
         $this->building[] = $class;
 
         try {
-            \assert(class_exists($class));
+            // 監査修正: \assert は本番(zend.assertions=-1)で no-op になり未知クラスが
+            // 生の ReflectionException になるため、明示的に検証する
+            if (!class_exists($class) && !interface_exists($class)) {
+                throw new InvalidConfigException("Class \"$class\" does not exist and cannot be built.");
+            }
             $reflection = new \ReflectionClass($class);
             if (!$reflection->isInstantiable()) {
                 throw new InvalidConfigException("Class \"$class\" is not instantiable.");

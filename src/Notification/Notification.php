@@ -59,8 +59,12 @@ abstract class Notification implements NotificationInterface
     {
         $email = (string) self::recipient($notifiable);
 
+        // 監査修正: From を Host ヘッダ由来にしない(攻撃者が From を任意化できた)。
+        // OIKAZE_MAIL_FROM 環境変数でのみ上書き可能
+        $from = \Oikaze\Support\Env::get('OIKAZE_MAIL_FROM') ?? 'no-reply@localhost';
+
         return (new Message($email !== '' ? $email : null))
-            ->from('no-reply@' . ($_SERVER['SERVER_NAME'] ?? 'localhost'))
+            ->from($from)
             ->subject($subject)
             ->text($text);
     }

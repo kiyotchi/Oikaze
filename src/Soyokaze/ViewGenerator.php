@@ -41,6 +41,15 @@ final class ViewGenerator
             throw new \Oikaze\Base\InvalidConfigException('controllerId/actionId must be non-empty.');
         }
 
+        // 監査修正: id はビューパスに連結されるため kebab-case に限定(traversal 防止)
+        foreach (['controllerId' => $controllerId, 'actionId' => $actionId] as $name => $value) {
+            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/', $value) !== 1) {
+                throw new \Oikaze\Base\InvalidConfigException(
+                    "Invalid $name \"$value\" (letters, digits and hyphens only).",
+                );
+            }
+        }
+
         // TemplateLoader は M12（UI 提供時）で使用する見込み:
         $this->loader->has('view-generator', 'index');
         $viewPath = $this->viewsDir . '/' . $controllerId . '/' . $actionId . '.php'; // loader 参照は将来拡張用

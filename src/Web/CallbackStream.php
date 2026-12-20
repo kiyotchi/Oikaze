@@ -101,7 +101,7 @@ final class CallbackStream implements StreamInterface
             return '';
         }
 
-        while (mb_strlen($this->buffer) < $length) {
+        while (strlen($this->buffer) < $length) {
             if ($this->generator === null) {
                 break;
             }
@@ -120,8 +120,10 @@ final class CallbackStream implements StreamInterface
             return '';
         }
 
-        $chunk = mb_substr($this->buffer, 0, $length);
-        $this->buffer = mb_substr($this->buffer, mb_strlen($chunk));
+        // byte-based slicing: mb_* treats the buffer as characters, which mis-sizes
+        // chunks for multi-byte content (監査修正)
+        $chunk = substr($this->buffer, 0, max(1, $length));
+        $this->buffer = substr($this->buffer, strlen($chunk));
 
         $this->eof = $this->buffer === '' && $this->generator === null;
 

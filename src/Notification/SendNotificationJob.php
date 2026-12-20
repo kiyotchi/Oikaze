@@ -27,13 +27,14 @@ final class SendNotificationJob implements JobInterface
         }
         if (is_string($notification) && $notification !== '' && class_exists($notification)) {
             // allow class-name payloads created by external producers
-            $resolved = new $notification();
-            if (!$resolved instanceof NotificationInterface) {
+            // 監査修正: クラス名はキュー改竄の入口なので、インスタンス化の前に
+            // NotificationInterface のサブクラスかを検証する(constructor gadget 防止)
+            if (!is_subclass_of($notification, NotificationInterface::class)) {
                 throw new \Oikaze\Base\InvalidConfigException(
                     '"' . $notification . '" must be a NotificationInterface.',
                 );
             }
-            $this->notification = $resolved;
+            $this->notification = new $notification();
         }
     }
 

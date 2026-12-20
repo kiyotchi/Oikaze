@@ -140,4 +140,28 @@ final class StorageTest extends OikazeTestCase
         }
         self::assertTrue(Storage::missing('public/x.jpg'));
     }
+
+    /** 監査修正: パストラバーサル(..・絶対パス・null バイト)はすべて拒否 */
+    public function testTraversalPathsAreRejected(): void
+    {
+        $disk = Storage::disk('local');
+        $disk->put('reports/a.txt', 'x'); // normal relative path still works
+
+        foreach ([
+            '../evil.txt', 'reports/../../evil.txt', '/etc/passwd', "..\0hidden",
+        ] as $bad) {
+            try {
+                $disk->put($bad, 'x');
+                self::fail("put() must reject \"$bad\"");
+            } catch (\InvalidArgumentException) {
+            }
+            try {
+                $disk->get($bad);
+                self::fail("get() must reject \"$bad\"");
+            } catch (\InvalidArgumentException) {
+            }
+        }
+
+        self::assertTrue($disk->exists('reports/a.txt'));
+    }
 }

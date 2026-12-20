@@ -84,6 +84,20 @@ final class Env
     }
 
     /**
+     * Reads an environment variable as a strict boolean ("1", "true", "on",
+     * "yes" — exact, no substring matching; missing value falls back to $default).
+     */
+    public static function boolean(string $key, bool $default = false): bool
+    {
+        $value = self::get($key);
+        if ($value === null) {
+            return $default;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_BOOL);
+    }
+
+    /**
      * Values that this file made effective (for diagnostics/tests).
      *
      * @return array<string, string|null>
@@ -152,10 +166,30 @@ final class Env
                 ? substr($value, 1, -1)
                 : substr($value, 1);
 
-            return self::interpolate(
-                str_replace(['\\n', '\\r', '\\t', '\\"', '\\\\'], ["\n", "\r", "\t", '"', '\\'], $inner),
-                $loaded,
-            );
+            // 監査修正: エスケープは 1 パスで処理する(連続 str_replace だと
+            // "\\\\n" のようなリテラル \n が実改行に化けていた)
+            $unescaped = '';
+            $length = \strlen($inner);
+            for ($i = 0; $i < $length; $i++) {
+                $char = $inner[$i];
+                if ($char === '\\' && $i + 1 < $length) {
+                    $next = $inner[$i + 1];
+                    $unescaped .= match ($next) {
+                        'n' => "\n",
+                        'r' => "\r",
+                        't' => "\t",
+                        '"' => '"',
+                        '\\' => '\\',
+                        default => $char . $next,
+                    };
+                    $i++;
+
+                    continue;
+                }
+                $unescaped .= $char;
+            }
+
+            return self::interpolate($unescaped, $loaded);
         }
 
         if ($first === "'") {

@@ -17,6 +17,9 @@ use Oikaze\Web\UploadedFile;
  */
 class FileValidator extends Validator
 {
+    /** multiple-uploaded-files attributes (maxFiles) carry array values */
+    protected bool $acceptsArrays = true;
+
     /** @var list<string> allowed extensions, case-insensitive, without leading dot */
     public array $extensions = [];
 

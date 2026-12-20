@@ -121,14 +121,17 @@ final class RateLimiterMiddleware implements MiddlewareInterface
         if ($cache !== null) {
             return (int) $cache->get($safeKey, 0);
         }
+        if (\PHP_SAPI === 'cli') {
+            $window = intdiv(time(), $this->windowSeconds);
+            [$count, $storedWindow] = self::$fallback[$key] ?? [0, $window];
+            if ($storedWindow !== $window) {
+                return 0;
+            }
 
-        $window = intdiv(time(), $this->windowSeconds);
-        [$count, $storedWindow] = self::$fallback[$key] ?? [0, $window];
-        if ($storedWindow !== $window) {
-            return 0;
+            return $count;
         }
 
-        return $count;
+        return self::fileCount($safeKey);
     }
 
     private function storeCount(string $key, int $count): void
@@ -140,8 +143,64 @@ final class RateLimiterMiddleware implements MiddlewareInterface
 
             return;
         }
+        if (\PHP_SAPI === 'cli') {
+            self::$fallback[$key] = [$count, intdiv(time(), $this->windowSeconds)];
 
-        self::$fallback[$key] = [$count, intdiv(time(), $this->windowSeconds)];
+            return;
+        }
+        self::fileStore($safeKey, $count, $this->windowSeconds * 2 + 60);
+    }
+
+    /**
+     * 監査修正: プロセスローカルの静的配列ではなく、flock でガードした共有
+     * カウンタファイルを使う(FPM 複数ワーカーでもカウントが合う)。バケット
+     * キー自体に window 番号が含まれるため、有効期限は windowSeconds×2 で十分
+     */
+    private static function fileCount(string $safeKey): int
+    {
+        [$count, $expiresAt] = self::readCounterFile($safeKey);
+        if ($expiresAt > 0 && $expiresAt < time()) {
+            return 0; // expired window
+        }
+
+        return $count;
+    }
+
+    private static function fileStore(string $safeKey, int $count, int $ttl): void
+    {
+        $fh = @fopen(self::counterPath($safeKey), 'c');
+        if ($fh === false) {
+            return;
+        }
+        flock($fh, LOCK_EX);
+        ftruncate($fh, 0);
+        fwrite($fh, (string) json_encode([$count, time() + $ttl]));
+        fflush($fh);
+        flock($fh, LOCK_UN);
+        fclose($fh);
+    }
+
+    /** @return array{0: int, 1: int} [count, expiresAt(unix)] */
+    private static function readCounterFile(string $safeKey): array
+    {
+        $file = self::counterPath($safeKey);
+        $raw = @file_get_contents($file);
+        if ($raw === false || $raw === '') {
+            return [0, 0];
+        }
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) && isset($decoded[1]) ? [(int) $decoded[0], (int) $decoded[1]] : [0, 0];
+    }
+
+    private static function counterPath(string $safeKey): string
+    {
+        $dir = sys_get_temp_dir() . '/oikaze-ratelimit';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0700, true);
+        }
+
+        return $dir . '/' . hash('sha256', $safeKey) . '.count';
     }
 
     private static function clientIp(ServerRequestInterface $request): string

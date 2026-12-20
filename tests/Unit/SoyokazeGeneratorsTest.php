@@ -329,6 +329,90 @@ final class SoyokazeGeneratorsTest extends TestCase
         }
     }
 
+    /** 生成 API は既定で認証必須(fail-closed 401)。--no-auth でのみ解除 */
+    public function testGeneratedApiRequiresAuthenticationByDefault(): void
+    {
+        \Oikaze\Db\ActiveRecord::setDb($this->db);
+        (new \Oikaze\Soyokaze\ModelGenerator($this->db, $this->namespace . '\\models', $this->tmpDir . '/models'))
+            ->generate('messages')->write();
+
+        foreach ((new \Oikaze\Soyokaze\ApiGenerator(
+            $this->db,
+            $this->tmpDir . '/controllers/api',
+            $this->tmpDir . '/docs',
+            $this->namespace . '\\controllers\\api',
+            '/api/v1',
+        ))->generate($this->require('models/Message.php')) as $file) {
+            self::assertTrue($file->write());
+        }
+        $this->require('controllers/api/MessagesController.php');
+        $this->require('controllers/api/MessageResource.php');
+
+        $app = new \Oikaze\Web\Application(
+            controllerNamespace: $this->namespace . '\\controllers',
+            config: [
+                'viewPath' => $this->tmpDir . '/views',
+                'components' => [
+                    \Oikaze\Db\Connection::class => $this->db,
+                    \Oikaze\Web\UrlResolver::class => [
+                        'class' => \Oikaze\Web\UrlResolver::class,
+                        'controllerNamespace' => $this->namespace . '\\controllers',
+                        'pathPrefixes' => ['/api/v1' => $this->namespace . '\\controllers\\api'],
+                    ],
+                ],
+            ],
+        );
+
+        // 未認証 → 401(fail-closed)
+        $anonymous = $app->handle(\Oikaze\Web\RequestFactory::create(
+            'POST',
+            '/api/v1/messages',
+            ['Accept' => 'application/json'],
+            [],
+            ['author' => 'anon', 'body' => 'nope'],
+        ));
+        self::assertSame(401, $anonymous->getStatusCode(), (string) $anonymous->getBody());
+
+        // 認証済み user 属性があり、かつ guest でなければ通る
+        $user = new \Oikaze\Auth\User(new \Oikaze\Web\Session\ArraySession());
+        $user->login(new class () implements \Oikaze\Auth\IdentityInterface {
+            public static function findIdentity(int|string $id): ?static
+            {
+                return null;
+            }
+
+            public static function findIdentityByToken(string $token, ?string $type = null): ?static
+            {
+                return null;
+            }
+
+            public function getId(): int|string
+            {
+                return 1;
+            }
+
+            public function getAuthKey(): ?string
+            {
+                return null;
+            }
+
+            public function validateAuthKey(string $authKey): bool
+            {
+                return true;
+            }
+        });
+        $authed = $user;
+        $request = \Oikaze\Web\RequestFactory::create(
+            'POST',
+            '/api/v1/messages',
+            ['Accept' => 'application/json'],
+            [],
+            ['author' => 'rest', 'body' => 'hello auth'],
+        )->withAttribute('user', $authed);
+        $created = $app->handle($request);
+        self::assertSame(201, $created->getStatusCode(), (string) $created->getBody());
+    }
+
     public function testApiGeneratorProducesWorkingRestEndpoints(): void
     {
         \Oikaze\Db\ActiveRecord::setDb($this->db);
@@ -346,6 +430,7 @@ final class SoyokazeGeneratorsTest extends TestCase
             $this->tmpDir . '/docs',
             $this->namespace . '\\controllers\\api',
             '/api/v1',
+            noAuth: true, // 既定は認証必須(testGeneratedApiRequiresAuthenticationByDefault で検証)
         );
         foreach ($api->generate($this->require('models/Message.php')) as $file) {
             self::assertTrue($file->write());

@@ -267,9 +267,12 @@ final class ActiveQuery extends Query
      */
     public function one(): ActiveRecord|array|null
     {
-        $this->applySoftDeleteScope();
-        $this->limit(1);
-        $rows = $this->fetchRows();
+        // 監査修正: one() がインスタンスを破壊的に変更していた(limit(1) と
+        // ソフトデリート スコープが残留 → one() 後の all()/count() が正しくない値)
+        $clone = clone $this;
+        $clone->applySoftDeleteScope();
+        $clone->limit(1);
+        $rows = $clone->fetchRows();
         if ($rows === []) {
             return null;
         }
@@ -292,8 +295,10 @@ final class ActiveQuery extends Query
      */
     public function all(): array
     {
-        $this->applySoftDeleteScope();
-        $rows = $this->fetchRows();
+        // one() 同様にクローンで実行し、インスタンスを破壊的に変更しない(監査修正)
+        $clone = clone $this;
+        $clone->applySoftDeleteScope();
+        $rows = $clone->fetchRows();
         if ($rows === []) {
             return [];
         }

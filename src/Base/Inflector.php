@@ -59,11 +59,44 @@ final class Inflector
 
     /**
      * Naive English singularization: "users" -> "user", "categories" -> "category".
+     * 監査修正: 不規則形/機械的な s 除去の歪み(statues→Status 等)を防ぐ
      */
+    private const IRREGULAR_SINGULAR = [
+        'news' => 'news',
+        'media' => 'media',
+        'series' => 'series',
+        'statuses' => 'status',
+        'addresses' => 'address',
+        'accesses' => 'access',
+        'analyses' => 'analysis',
+        'axes' => 'axis',
+        'indexes' => 'index',
+        'metadata' => 'metadata',
+        'data' => 'data',
+        'people' => 'person',
+        'children' => 'child',
+        'men' => 'man',
+        'women' => 'woman',
+        'teeth' => 'tooth',
+        'feet' => 'foot',
+        'mice' => 'mouse',
+        'geese' => 'goose',
+    ];
+
     public static function singularize(string $name): string
     {
+        $lower = strtolower($name);
+        if (isset(self::IRREGULAR_SINGULAR[$lower])) {
+            return self::IRREGULAR_SINGULAR[$lower];
+        }
         if (preg_match('/ies$/i', $name) && !preg_match('/[aeiou]ies$/i', $name)) {
             return substr($name, 0, -3) . 'y';
+        }
+        // "ss"-ending words (address, status, news) are never stripped one "s" at a
+        // time: "statuses"/"addresses" fall to the "ses"-rule below, bare "address"
+        // is not plural
+        if (str_ends_with($lower, 'ss')) {
+            return $name;
         }
         if (preg_match('/(ses|shes|ches|xes|zes)$/i', $name)) {
             return substr($name, 0, -2);

@@ -36,7 +36,9 @@ final class UniqueValidator extends Validator
 
         $conditions = [];
         foreach ($mapping as $modelAttribute => $dbColumn) {
-            $sourceAttribute = is_int($modelAttribute) ? $attribute : (string) $modelAttribute;
+            // int key = same attribute/column name on both sides (監査修正: 検証中の
+            // 属性値が他の列にも流れ込む複合キー誤判定を解消)
+            $sourceAttribute = is_int($modelAttribute) ? (string) $dbColumn : (string) $modelAttribute;
             $conditions[(string) $dbColumn] = $model->getAttributeValue($sourceAttribute);
         }
 
@@ -47,7 +49,18 @@ final class UniqueValidator extends Validator
             && $model->hasPrimaryKey()
             && $model->getPrimaryKey() !== null
         ) {
-            $query->andWhere(['!=', (string) ($class::primaryKey()[0] ?? 'id'), $model->getPrimaryKey()]);
+            // self-exclusion: single PK excludes the key; composite PK excludes only
+            // the record's own tuple (a row sharing one part is NOT excluded — 監査修正)
+            $pk = $class::primaryKey();
+            if (count($pk) === 1) {
+                $query->andWhere(['!=', $pk[0], $model->getAttributeValue($pk[0])]);
+            } else {
+                $parts = [];
+                foreach ($pk as $column) {
+                    $parts[] = ['!=', $column, $model->getAttributeValue($column)];
+                }
+                $query->andWhere(['or', ...$parts]);
+            }
         }
 
         return $query->exists() ? $this->message : null;

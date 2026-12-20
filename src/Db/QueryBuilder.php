@@ -346,8 +346,10 @@ final class QueryBuilder
         $to = $condition[3] ?? null;
         $quoted = $this->connection->quoteColumnName($column);
         $word = $negated ? 'NOT BETWEEN' : 'BETWEEN';
-        $p1 = 'from';
-        $p2 = 'to';
+        // unique param names — fixed ":from"/":to" collide when a query carries
+        // more than one BETWEEN (the later value silently overwrote the earlier)
+        $p1 = 'p' . (++$this->paramCounter);
+        $p2 = 'p' . (++$this->paramCounter);
 
         return [
             "$quoted $word :$p1 AND :$p2",
