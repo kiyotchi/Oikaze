@@ -21,6 +21,12 @@ abstract class Controller
     public ?\Oikaze\Base\Module $module = null;
 
     /**
+     * Default template engine for this controller: 'php' | 'blade'.
+     * null follows Application::$viewEngine; render()/renderAjax() may override per call (M52).
+     */
+    public ?string $viewEngine = null;
+
+    /**
      * @param string $id controller id as resolved from the URL
      * @param Application $app the owning application
      */
@@ -183,19 +189,28 @@ abstract class Controller
     }
 
     /**
-     * Renders a view file located at {viewPath}/{controllerId}/{view}.php,
-     * optionally wrapped in the layout {viewPath}/layouts/{layout}.php.
+     * Renders a view located at {viewPath}/{controllerId}/{view}(.blade.php|.php),
+     * optionally wrapped in the layout {viewPath}/layouts/{layout}(.blade.php|.php).
+     *
+     * The engine is resolved from $engine (method override) > $this->viewEngine
+     * (controller override) > Application::$viewEngine (app default) > 'php'.
+     * With the blade engine, extensionless names resolve to .blade.php first.
      *
      * @param array<string, mixed> $params
+     * @param string|null $engine 'php' | 'blade' | null (inherit)
      */
-    public function render(string $view, array $params = []): string
+    public function render(string $view, array $params = [], ?string $engine = null): string
     {
+        $resolvedEngine = $this->resolveEngine($engine);
+        // isolate blade @section/@push state across top-level render calls (M52)
+        $this->app->view->flushBladeState();
+
         $session = $this->session();
         $params['flash'] = $params['flash'] ?? ($session !== null ? $session->getAllFlashes() : []);
         $params['view'] = $params['view'] ?? $this->app->view;
 
         $content = $this->app->view->renderFile(
-            $this->viewBasePath() . '/' . $this->id . '/' . $view . '.php',
+            $this->viewFile($view, $resolvedEngine),
             $params,
         );
 
@@ -205,7 +220,7 @@ abstract class Controller
         }
 
         return $this->app->view->renderFile(
-            $this->layoutFile($layout),
+            $this->layoutFile($layout, $resolvedEngine),
             [
                 'content' => $content,
                 'view' => $this->app->view,
@@ -219,13 +234,64 @@ abstract class Controller
      * Renders a controller view without the layout (M24, for Ajax/PJAX responses).
      *
      * @param array<string, mixed> $params
+     * @param string|null $engine 'php' | 'blade' | null (inherit)
      */
-    public function renderAjax(string $view, array $params = []): string
+    public function renderAjax(string $view, array $params = [], ?string $engine = null): string
     {
+        $resolvedEngine = $this->resolveEngine($engine);
+        // isolate blade @section/@push state across top-level render calls (M52)
+        $this->app->view->flushBladeState();
+
         return $this->app->view->renderAjax(
-            $this->viewBasePath() . '/' . $this->id . '/' . $view . '.php',
+            $this->viewFile($view, $resolvedEngine),
             $params,
         );
+    }
+
+    /**
+     * Renders with the blade engine regardless of controller/app defaults (M52 sugar
+     * for render($view, $params, 'blade')).
+     *
+     * @param array<string, mixed> $params
+     */
+    public function renderBlade(string $view, array $params = []): string
+    {
+        return $this->render($view, $params, 'blade');
+    }
+
+    /**
+     * Resolves the engine for a render call: method > controller > app default (M52).
+     */
+    private function resolveEngine(?string $engine): string
+    {
+        $resolved = $engine ?? $this->viewEngine ?? $this->app->viewEngine;
+        if ($resolved !== 'php' && $resolved !== 'blade') {
+            throw new \Oikaze\Base\InvalidConfigException(
+                "Unknown viewEngine \"$resolved\" on controller \"$this->id\". Supported values: php, blade.",
+            );
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * Resolves an extensionless view name against the engine: blade tries
+     * .blade.php first; explicit extensions pass through (M52).
+     */
+    private function viewFile(string $view, string $engine): string
+    {
+        $path = $this->viewBasePath() . '/' . $this->id . '/' . $view;
+        if (str_ends_with($path, '.php')) {
+            return $path; // explicit .php / .blade.php passes through
+        }
+        if ($engine === 'blade') {
+            $blade = $path . '.blade.php';
+            if (is_file($blade)) {
+                return $blade;
+            }
+        }
+
+        return $path . '.php';
     }
 
     /**
@@ -245,20 +311,31 @@ abstract class Controller
 
     /**
      * Locates a layout file: module viewPath/layouts first (walking up the
-     * module chain), then application viewPath/layouts.
+     * module chain), then application viewPath/layouts. With the blade engine,
+     * .blade.php layouts are tried first (M52).
      */
-    private function layoutFile(string $layout): string
+    private function layoutFile(string $layout, string $engine = 'php'): string
     {
         $module = $this->module;
+        $exts = $engine === 'blade' ? ['.blade.php', '.php'] : ['.php'];
         while ($module !== null) {
             $moduleViewPath = $module->getViewPath();
             if ($moduleViewPath !== '') {
-                $candidate = $moduleViewPath . '/layouts/' . $layout . '.php';
-                if (is_file($candidate)) {
-                    return $candidate;
+                foreach ($exts as $ext) {
+                    $candidate = $moduleViewPath . '/layouts/' . $layout . $ext;
+                    if (is_file($candidate)) {
+                        return $candidate;
+                    }
                 }
             }
             $module = $module->parent;
+        }
+
+        foreach ($exts as $ext) {
+            $candidate = rtrim($this->app->viewPath, '/') . '/layouts/' . $layout . $ext;
+            if (is_file($candidate)) {
+                return $candidate;
+            }
         }
 
         return rtrim($this->app->viewPath, '/') . '/layouts/' . $layout . '.php';

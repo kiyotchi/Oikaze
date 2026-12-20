@@ -18,6 +18,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * @phpstan-type Config array{controllerNamespace?: string, viewPath?: string, layout?: string|null,
  *        debug?: bool, locale?: string,
+ *        viewEngine?: string, bladePaths?: list<string>, bladeCachePath?: string,
  *        staticTemplates?: array{enabled?: bool, publicPath?: string},
  *        middlewares?: list<MiddlewareInterface|callable|string|array>,
  *        components?: array<string, mixed>,
@@ -38,6 +39,9 @@ final class Application implements RequestHandlerInterface
     public string $viewPath;
     public ?string $layout = null;
     public bool $debug = false;
+
+    /** app-default template engine ('php' | 'blade'); controllers/methods may override (M51/M52) */
+    public string $viewEngine = 'php';
     public ?\Oikaze\Web\StaticTemplate\StaticTemplateHandler $staticTemplates = null;
     public \Oikaze\Cache\Cache $cache;
     public \Oikaze\Events\EventDispatcher $events;
@@ -69,6 +73,15 @@ final class Application implements RequestHandlerInterface
         $this->viewPath = $config['viewPath'] ?? \dirname(__DIR__, 2) . '/views';
         $this->layout = $config['layout'] ?? null;
         $this->debug = (bool) ($config['debug'] ?? false);
+
+        // M51: blade engine option (app default; per-controller/method switches come in M52)
+        $viewEngine = $config['viewEngine'] ?? 'php';
+        if ($viewEngine !== 'php' && $viewEngine !== 'blade') {
+            throw new \Oikaze\Base\InvalidConfigException(
+                "Unknown viewEngine \"$viewEngine\". Supported values: php, blade.",
+            );
+        }
+        $this->viewEngine = $viewEngine;
         /** @var list<MiddlewareInterface|callable|string|array<string, mixed>> $middlewares */
         $middlewares = $config['middlewares'] ?? [];
         $this->middlewares = $middlewares;
@@ -105,6 +118,17 @@ final class Application implements RequestHandlerInterface
         $this->events = $this->container->get(\Oikaze\Events\EventDispatcher::class);
         $this->view->cache = $this->cache;
         $this->view->events = $this->events;
+
+        // M51: blade search paths + compiled cache directory
+        /** @var list<string>|string|null $bladePaths */
+        $bladePaths = $config['bladePaths'] ?? null;
+        $this->view->bladePaths = is_array($bladePaths) ? array_values($bladePaths) : (is_string($bladePaths) ? [$bladePaths] : []);
+        if ($this->view->bladePaths === []) {
+            $this->view->bladePaths = [$this->viewPath];
+        }
+        $this->view->bladeCachePath = is_string($config['bladeCachePath'] ?? null)
+            ? $config['bladeCachePath']
+            : null;
 
         // attach the cache component to an explicitly registered Connection (Query::cache / schema cache)
         if ($this->container->hasDefinition(\Oikaze\Db\Connection::class)) {

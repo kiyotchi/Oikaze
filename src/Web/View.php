@@ -37,6 +37,19 @@ final class View
     public ?\Oikaze\Events\EventDispatcher $events = null;
 
     /**
+     * Blade search paths (FileViewFinder); required before using blade views (M51).
+     *
+     * @var list<string>
+     */
+    public array $bladePaths = [];
+
+    /** Blade compiled-template cache directory; null = {dirname(first blade path)}/runtime/cache/blade (M51) */
+    public ?string $bladeCachePath = null;
+
+    /** lazily built Blade engine (M51) */
+    private ?\Oikaze\View\Blade\BladeEngine $bladeEngine = null;
+
+    /**
      * Theme path mapping: [original path prefix => override directory prefix] (M24).
      * Example: ['/app/views' => '/app/themes/dark/views']
      *
@@ -70,26 +83,31 @@ final class View
             throw new NotFoundException("View file \"$file\" does not exist.");
         }
 
-        $content = (static function (string $___file, array $___params): string {
-            // 監査修正: 予約キー($___file 等)がパラメータで上書きされ include 先を
-            // 差し替えられる経路を塞ぐ
-            unset(
-                $___params['___file'],
-                $___params['___params'],
-                $___params['___content'],
-                $___params['this'],
-            );
-            extract($___params, \EXTR_OVERWRITE);
-            \ob_start();
-            try {
-                include $___file;
-            } finally {
-                // Buffer must close even if the include throws (parse errors etc.)
-                $___content = \ob_get_clean();
-            }
+        // M51: template engine dispatch — .blade.php goes through the Blade engine
+        if (str_ends_with($file, '.blade.php')) {
+            $content = $this->bladeEngine()->render($file, $params);
+        } else {
+            $content = (static function (string $___file, array $___params): string {
+                // 監査修正: 予約キー($___file 等)がパラメータで上書きされ include 先を
+                // 差し替えられる経路を塞ぐ
+                unset(
+                    $___params['___file'],
+                    $___params['___params'],
+                    $___params['___content'],
+                    $___params['this'],
+                );
+                extract($___params, \EXTR_OVERWRITE);
+                \ob_start();
+                try {
+                    include $___file;
+                } finally {
+                    // Buffer must close even if the include throws (parse errors etc.)
+                    $___content = \ob_get_clean();
+                }
 
-            return $___content ?: '';
-        })($file, $params);
+                return $___content ?: '';
+            })($file, $params);
+        }
 
         if ($this->events !== null) {
             $after = new \Oikaze\View\ViewEvent($file, $params, \Oikaze\View\ViewEvent::AFTER, $content);
@@ -295,5 +313,45 @@ final class View
         $this->jsFiles = [];
         $this->css = [];
         $this->js = [];
+    }
+
+    /**
+     * Clears blade @section/@push rendering state when a blade engine exists.
+     * Top-level render calls (e.g. Controller::render) invoke this to isolate
+     * state between renders (M52).
+     */
+    public function flushBladeState(): void
+    {
+        $this->bladeEngine?->flushState();
+    }
+
+    /**
+     * Returns the Blade engine, building it on first use (lazy, M51).
+     * Throws a helpful exception when illuminate/view is not installed.
+     */
+    public function bladeEngine(): \Oikaze\View\Blade\BladeEngine
+    {
+        if ($this->bladeEngine === null) {
+            if (!\class_exists(\Illuminate\View\Factory::class)) {
+                throw new \Oikaze\Base\InvalidConfigException(
+                    'Blade engine requested but illuminate/view is not installed.'
+                    . ' Run: composer require illuminate/view',
+                );
+            }
+            if ($this->bladePaths === []) {
+                throw new \Oikaze\Base\InvalidConfigException(
+                    'No Blade search paths configured. Set Oikaze\Web\View::$bladePaths'
+                    . ' (Application sets them from your viewPath).',
+                );
+            }
+            $engine = new \Oikaze\View\Blade\BladeEngine(
+                $this->bladePaths,
+                $this->bladeCachePath ?? \dirname($this->bladePaths[0]) . '/runtime/cache/blade',
+            );
+            $engine->share('view', $this);
+            $this->bladeEngine = $engine;
+        }
+
+        return $this->bladeEngine;
     }
 }
