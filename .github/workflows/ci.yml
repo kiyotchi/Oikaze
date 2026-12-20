@@ -117,7 +117,7 @@ jobs:
 
       - name: Inspect archive contents
         run: |
-          unzip -l oikaze_oikaze.zip > /tmp/archive-list.txt
+          unzip -l oikaze-oikaze-*.zip > /tmp/archive-list.txt
           test "$(grep -c 'src/' /tmp/archive-list.txt)" -gt 50
           test "$(grep -c 'bin/oikaze' /tmp/archive-list.txt)" -eq 1
           test "$(grep -c 'templates/soyokaze/' /tmp/archive-list.txt)" -gt 10
@@ -132,7 +132,7 @@ jobs:
       - name: Fresh install from archive (path repository)
         run: |
           set -e
-          mkdir -p pkg && unzip -q oikaze_oikaze.zip -d pkg
+          mkdir -p pkg && unzip -q oikaze-oikaze-*.zip -d pkg
           mkdir -p repo/oikaze/oikaze && cp -a pkg/. repo/oikaze/oikaze/
           mkdir -p app && cd app
           composer init --no-interaction --name="acme/fresh-test"
