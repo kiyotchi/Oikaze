@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Oikaze\Tests\Functional;
+
+use Oikaze\Db\Connection;
+use Oikaze\Soyokaze\GeneratorHub;
+use Oikaze\Soyokaze\UiAccess;
+use Oikaze\Soyokaze\UiController;
+use Oikaze\Tests\Support\Models\FakeUser;
+use Oikaze\Web\Application;
+use Oikaze\Web\BearerTokenMiddleware;
+use Oikaze\Web\RequestFactory;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * M12: Soyokaze Web UI — GeneratorHub dryRun / apply / UiAccess の E2E。
+ */
+final class SoyokazeUiTest extends TestCase
+{
+    private Connection $db;
+
+    private string $namespace;
+
+    private string $tmpDir;
+
+    private string $publishDir;
+
+    protected function setUp(): void
+    {
+        $dsn = 'sqlite:' . sys_get_temp_dir() . '/oikaze-m12-' . bin2hex(random_bytes(6)) . '.sqlite';
+        $this->db = new Connection(['dsn' => $dsn]);
+        (new \Oikaze\Db\Migrator($this->db, __DIR__ . '/../migrations/'))->up();
+
+        $hash = 'm' . bin2hex(random_bytes(4));
+        $this->namespace = "Oikaze\\Tests\\Generated\\{$hash}";
+        $this->tmpDir = sys_get_temp_dir() . '/oikaze-soyokazeui-' . $hash;
+        $this->publishDir = $this->tmpDir . '/publish';
+        mkdir($this->publishDir, 0777, true);
+
+        // Message モデルを事前生成（crud/api dryRun の入力）
+        (new \Oikaze\Soyokaze\ModelGenerator(
+            $this->db,
+            $this->namespace . '\\models',
+            $this->tmpDir . '/models',
+        ))->generate('messages')->write(true);
+        require $this->tmpDir . '/models/Message.php';
+    }
+
+    /* tearDown は tmpDir/publishDir のみ除去 */
+    protected function tearDown(): void
+    {
+        if (is_dir($this->tmpDir)) {
+            foreach (new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($this->tmpDir, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST,
+            ) as $item) {
+                $item->isDir() ? @rmdir((string) $item) : @unlink((string) $item);
+            }
+            @rmdir($this->tmpDir);
+        }
+    }
+
+    private function hub(): GeneratorHub
+    {
+        return new GeneratorHub($this->db, null, [
+            'out' => $this->publishDir,
+            'namespace' => $this->namespace,
+            'model-namespace' => $this->namespace . '\\models',
+        ]);
+    }
+
+    private function app(): Application
+    {
+        return new Application(
+            controllerNamespace: 'Oikaze\\Soyokaze',
+            config: [
+                'debug' => true,
+                'components' => [
+                    Connection::class => $this->db,
+                    GeneratorHub::class => ['class' => GeneratorHub::class, 'connection' => $this->db],
+                    \Oikaze\Web\UrlResolver::class => [
+                        'class' => \Oikaze\Web\UrlResolver::class,
+                        'controllerNamespace' => 'Oikaze\\Soyokaze',
+                        'classMap' => ['soyokaze' => UiController::class],
+                    ],
+                ],
+                'middlewares' => [
+                    UiAccess::class,
+                ],
+            ],
+        );
+    }
+
+    public function testHubDryRunReturnsFilesWithoutWriting(): void
+    {
+        $hub = $this->hub();
+
+        $files = $hub->dryRun('crud', ['table' => 'messages']);
+        self::assertNotEmpty($files);
+
+        // write は実行しない → publishDir には何もない
+        $written = glob($this->publishDir . '/**/*.php') ?: [];
+        self::assertSame([], $written);
+    }
+
+    public function testHubApplyWritesSelectedOnly(): void
+    {
+        $hub = $this->hub();
+        $files = $hub->dryRun('crud', ['table' => 'messages']);
+
+        // 最初の 1 件のみ適用
+        $written = $hub->apply($files, [$files[0]->path], force: true);
+        self::assertSame(1, $written);
+        self::assertFileExists($files[0]->path);
+    }
+
+    public function testHubPreviewNewStatus(): void
+    {
+        $hub = $this->hub();
+        $files = $hub->dryRun('model', ['table' => 'messages']);
+        foreach ($files as $file) {
+            self::assertTrue($file->existsOnDisk() === false || filemtime($file->path) !== false);
+        }
+    }
+
+    public function testUiAccessDisabledByDefault(): void
+    {
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('GET', '/soyokaze', ['Accept' => 'text/html']),
+        );
+
+        self::assertSame(403, $response->getStatusCode());
+    }
+
+    public function testUiAccessEnabledWithEnvAndDebug(): void
+    {
+        $_ENV['OIKAZE_ENABLE_UI'] = 'true';
+        $_ENV['OIKAZE_DEBUG'] = 'true';
+        \Oikaze\Support\Env::reset();
+
+        // reset は $_ENV を消すので getenv で設定し直す
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        $_ENV['OIKAZE_ENABLE_UI'] = 'true';
+        $_ENV['OIKAZE_DEBUG'] = 'true';
+
+        $response = $this->app()->handle(
+            RequestFactory::create('GET', '/soyokaze', ['Accept' => 'text/html']),
+        );
+
+        self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+
+        \putenv('OIKAZE_ENABLE_UI');
+        \putenv('OIKAZE_DEBUG');
+        \Oikaze\Support\Env::reset();
+        unset($_ENV['OIKAZE_ENABLE_UI'], $_ENV['OIKAZE_DEBUG'], $_SERVER['OIKAZE_ENABLE_UI'], $_SERVER['OIKAZE_DEBUG']);
+    }
+}

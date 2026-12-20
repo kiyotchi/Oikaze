@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モジュールと拡張 — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">モジュールと拡張</nav>
+        <article>
+<h2>モジュールと拡張</h2>
+<h3>Module(M25)</h3>
+<pre><code>final class AdminModule extends \Oikaze\Base\Module
+{
+    public string $controllerNamespace = &#039;Admin\\controllers&#039;;
+}
+// Application config:
+&#039;modules&#039; =&gt; [&#039;admin&#039; =&gt; [&#039;class&#039; =&gt; AdminModule::class]],
+// /admin/foo → AdminModule 内の FooController</code></pre>
+<p>ネストモジュール・モジュール内 layout/viewPath 対応。</p>
+<h3>Middleware(PSR-15)</h3>
+<pre><code>final class TraceMiddleware implements MiddlewareInterface
+{
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+    { return $handler-&gt;handle($request-&gt;withAttribute(&#039;trace_id&#039;, uniqid())); }
+}
+// 登録: &#039;middlewares&#039; =&gt; [TraceMiddleware::class] または [&#039;class&#039; =&gt; ..., プロパティ]</code></pre>
+<p>組み込み: Session / Csrf / RequestId / BearerToken / AccessControl / AjaxValidation 連携 / Cors / RateLimiter / SecurityHeaders / ApiVersion / Maintenance / SpaFallback / StorageMiddleware。</p>
+<h3>Behaviors(M22)</h3>
+<pre><code>$this-&gt;attachBehavior(&#039;sluggable&#039;, new \Oikaze\Behaviors\SluggableBehavior());</code></pre>
+<p>Component は <code>behaviors()</code>/<code>as</code> 記法、イベントフック(<code>beforeSave</code> 等)と併用。</p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/10-storage.html">← 10-storage</a><a class="nav-link" href="../user-guide/12-cli-commands.html">12-cli-commands →</a></nav>
+    </main>
+</div>
+</body>
+</html>

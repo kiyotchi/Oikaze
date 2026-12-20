@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oikaze\Web\StaticTemplate — Oikaze guide</title>
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../../index.html">ホーム</a></li><li><a href="../../class-reference/index.html">クラスリファレンス</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">Oikaze\Web\StaticTemplate</nav>
+        <article>
+<p>Oikaze\Web\StaticTemplate の公開メンバー。</p><h2 id="Oikaze\Web\StaticTemplate\ModelRecord">class Oikaze\Web\StaticTemplate\ModelRecord</h2><p>Read-only row object returned by `createModelObject()` (M17)</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">method</td><td><code>__construct(array $attributes, array $keyColumns = …, array $relations = …, ?Oikaze\Db\Connection $connection = null)</code></td><td></td></tr><tr><td class="k">method</td><td><code>__get(string $name) : mixed</code></td><td></td></tr><tr><td class="k">method</td><td><code>__isset(string $name) : bool</code></td><td></td></tr><tr><td class="k">method</td><td><code>__set(string $name, mixed $value) : void</code></td><td></td></tr><tr><td class="k">method</td><td><code>__unset(string $name) : void</code></td><td></td></tr><tr><td class="k">method</td><td><code>getAttributes() : array</code></td><td></td></tr><tr><td class="k">method</td><td><code>toArray() : array</code></td><td></td></tr><tr><td class="k">method</td><td><code>getKey() : mixed</code></td><td>Primary key value (scalar for a single-column key, key =&gt; value map for composite keys)</td></tr><tr><td class="k">method</td><td><code>offsetExists(mixed $offset) : bool</code></td><td></td></tr><tr><td class="k">method</td><td><code>offsetGet(mixed $offset) : mixed</code></td><td></td></tr><tr><td class="k">method</td><td><code>offsetSet(mixed $offset, mixed $value) : void</code></td><td></td></tr><tr><td class="k">method</td><td><code>offsetUnset(mixed $offset) : void</code></td><td></td></tr></tbody></table><h2 id="Oikaze\Web\StaticTemplate\ModelTemplateRuntime">class Oikaze\Web\StaticTemplate\ModelTemplateRuntime</h2><p>Runtime behind the globals `loadModelTemplate()` / `createModelObject()` (M17)</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">method</td><td><code>begin(?Oikaze\Db\Connection $connection, array $queryParams = …) : self</code></td><td></td></tr><tr><td class="k">method</td><td><code>end() : void</code></td><td></td></tr><tr><td class="k">method</td><td><code>current() : self</code></td><td></td></tr><tr><td class="k">method</td><td><code>markLoaded() : void</code></td><td></td></tr><tr><td class="k">method</td><td><code>createModelObject(array $modelTemplate) : array</code></td><td></td></tr></tbody></table><h2 id="Oikaze\Web\StaticTemplate\StaticTemplateException">class Oikaze\Web\StaticTemplate\StaticTemplateException</h2><p>Raised when a static template (public/*.php) is misconfigured or uses the model helper functions outside a valid template context</p><p><em>public メンバーなし</em></p><h2 id="Oikaze\Web\StaticTemplate\StaticTemplateHandler">class Oikaze\Web\StaticTemplate\StaticTemplateHandler</h2><p>Executes a &quot;static template&quot; — a plain PHP file under `public/` — as a fallback when no controller route matched (M17)</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">method</td><td><code>__construct(string $publicPath, ?Oikaze\Db\Connection $connection = null, ?Closure $connectionResolver = null)</code></td><td></td></tr><tr><td class="k">method</td><td><code>handle(Psr\Http\Message\ServerRequestInterface $request) : ?Psr\Http\Message\ResponseInterface</code></td><td>`public/*.php` に対する GET を静的テンプレートとして実行する(M17)</td></tr></tbody></table>
+        </article>
+        <nav class="guide-pager"><span class="nav-link muted">← 前のページ</span><span class="nav-link muted">次のページ →</span></nav>
+    </main>
+</div>
+</body>
+</html>

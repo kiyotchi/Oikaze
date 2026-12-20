@@ -1,0 +1,79 @@
+# ============================================================
+#  Oikaze — .gitignore
+#  原則: ソースとテンプレートは追跡、生成物と実行時データは除外
+# ============================================================
+
+# --- 依存パッケージ ----------------------------------------
+/vendor/
+/node_modules/
+/example/node_modules/
+composer.phar
+
+# --- 実行時データ（キャッシュ / ログ / セッション / 実験DB） --
+#   runtime/ は空ディレクトリを残したいときは .gitkeep を除外対象外に:
+#     /runtime/*
+#     !/runtime/.gitkeep
+/runtime/
+/example/runtime/
+/example/*/runtime/
+!/example/static-template/runtime/.gitkeep
+/example/runtime/*.sqlite
+/example/runtime/*.log
+
+# --- Docker（Oikaze-docker/） -------------------------------
+#   MariaDB のデータ実体
+/Oikaze-docker/db/
+
+# --- 環境設定ファイル ---------------------------------------
+#   本アプリ用 .env はシークレットを含みうるため除外。
+#   ※ example/.env はデモ用ダミー値のため例外的にコミット。
+/.env
+/.env.*
+!/Oikaze-docker/.env.example
+
+# --- テスト / 静的解析のキャッシュ --------------------------
+/.phpunit.cache/
+/.phpunit.result.cache
+/phpstan.cache/
+
+# --- 生成ドキュメント ---------------------------------------
+#   doc/build-guide・doc/class-list で再生成できるため、
+#   リポジトリから外す場合はコメントを外す。
+# /guide/
+# /example/docs/
+
+# --- OS / エディタ / IDE ------------------------------------
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# JetBrains (PhpStorm / IntelliJ)
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# NetBeans
+nbproject/private/
+
+# Eclipse / PDT
+.project
+.buildpath
+.settings/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim / Emacs
+[._]*.s[a-v][a-z]
+[._]*.sw[a-p]
+[._]s[a-rt-v][a-z]
+[._]sw[a-p]
+\#*\#
+.\#*
+

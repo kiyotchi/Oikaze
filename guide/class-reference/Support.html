@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oikaze\Support — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../class-reference/index.html">クラスリファレンス</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">Oikaze\Support</nav>
+        <article>
+<p>Oikaze\Support の公開メンバー。</p><h2 id="Oikaze\Support\Env">class Oikaze\Support\Env</h2><p>Minimal .env loader (phpdotenv-compatible subset)</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">method</td><td><code>load(string $path = &#039;.env&#039;, bool $immutable = true) : int</code></td><td>.env を読み込む(export/ネスト/コメント対応)</td></tr><tr><td class="k">method</td><td><code>get(string $key, ?string $default = null) : ?string</code></td><td>.env 値を取得(環境変数優先)</td></tr><tr><td class="k">method</td><td><code>has(string $key) : bool</code></td><td></td></tr><tr><td class="k">method</td><td><code>loadedValues() : array</code></td><td>Values that this file made effective (for diagnostics/tests)</td></tr><tr><td class="k">method</td><td><code>reset() : void</code></td><td>Removes every variable this load introduced (tests)</td></tr><tr><td class="k">method</td><td><code>parse(string $content) : array</code></td><td></td></tr></tbody></table><h2 id="Oikaze\Support\GuideBuilder">class Oikaze\Support\GuideBuilder</h2><p>Markdown → guide HTML builder (M48). Dependency-free; deterministic output; relative links so the site works over file:// and php -S</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">method</td><td><code>__construct(string $srcDir, string $outDir)</code></td><td></td></tr><tr><td class="k">method</td><td><code>warnings() : array</code></td><td></td></tr><tr><td class="k">method</td><td><code>pageCount() : int</code></td><td></td></tr><tr><td class="k">method</td><td><code>build() : array</code></td><td>Builds all pages + portal + styles.css</td></tr><tr><td class="k">method</td><td><code>pageToc(?array $files = null) : array</code></td><td></td></tr><tr><td class="k">method</td><td><code>addTocEntry(string $label, string $href) : void</code></td><td>Registers an entry appended to the shared sidebar (idempotent)</td></tr><tr><td class="k">method</td><td><code>writePage(string $relativeHtml, string $title, string $bodyHtml) : void</code></td><td>Writes an HTML page through the shared template (sidebar/pager/styles), for generators that produce non-markdown pages (M50 class reference). $relativeHtml is output-root relative (e.g. &#039;class-reference/Web.html&#039;); $bodyHtml is the inner article markup (must be trusted, pre-escaped)</td></tr><tr><td class="k">method</td><td><code>htmlPathFor(string $relative) : string</code></td><td></td></tr><tr><td class="k">method</td><td><code>markdownToHtml(string $markdown, string $file = &#039;&#039;) : string</code></td><td>Pure converter (also used by tests): converts the documented subset. `$file` is only used for warning context</td></tr></tbody></table>
+        </article>
+        <nav class="guide-pager"><span class="nav-link muted">← 前のページ</span><span class="nav-link muted">次のページ →</span></nav>
+    </main>
+</div>
+</body>
+</html>

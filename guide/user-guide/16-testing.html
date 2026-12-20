@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>テスティング(M41) — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">テスティング(M41)</nav>
+        <article>
+<h2>テスティング(M41)</h2>
+<pre><code>final class MyTest extends \Oikaze\Testing\TestCase
+{
+    protected function setUp(): void
+    {
+        $this-&gt;useDb(new \Oikaze\Db\Connection([&#039;dsn&#039; =&gt; &#039;sqlite::memory:&#039;]));
+        $this-&gt;runApp([&#039;middlewares&#039; =&gt; [\Oikaze\Web\SessionMiddleware::class]]);
+    }
+
+    public function testFlow(): void
+    {
+        $this-&gt;actingAs($identity);
+        $response = $this-&gt;post(&#039;/messages/create&#039;, [&#039;title&#039; =&gt; &#039;x&#039;]);
+        $this-&gt;assertStatus($response, 201);
+        $this-&gt;assertSee($response, &#039;作成しました&#039;);
+        $this-&gt;assertJsonPath($response, &#039;items.0.title&#039;, &#039;x&#039;);
+        $this-&gt;assertDatabaseHas(&#039;messages&#039;, [&#039;title&#039; =&gt; &#039;x&#039;]);
+    }
+}</code></pre>
+<p>Fake:</p>
+<ul><li><code>fakeMail()</code> → <code>assertSentTo / assertSubjectContains</code></li><li><code>fakeQueue()</code> → <code>assertPushed(Class, filter, times)</code></li><li><code>swap(Service::class, $instance)</code> — コンテナ差し替え(tearDown で復元)</li></ul>
+<p><code>assertSee / assertSeeInOrder / assertJsonPath / assertDatabaseHas / assertDatabaseMissing / assertDatabaseCount</code></p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/15-ai-integration.html">← 15-ai-integration</a><a class="nav-link" href="../user-guide/17-cookbook.html">17-cookbook →</a></nav>
+    </main>
+</div>
+</body>
+</html>

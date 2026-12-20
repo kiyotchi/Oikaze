@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ビューと Tailwind — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">ビューと Tailwind</nav>
+        <article>
+<h2>ビューと Tailwind</h2>
+<h3>レンダリング</h3>
+<p>コントローラから <code>return $this-&gt;render('index', ['name' =&gt; $name]);</code> … <code>views/site/index.php</code> を探す。 layout は Application <code>'layout' =&gt; 'main'</code>(モジュール単位でも上書き可)。</p>
+<h3>Tailwind ビルド</h3>
+<p><code>assets/AppAsset.php</code>(<code>tailwindEntry = 'css/app.css'</code>)を宣言し:</p>
+<pre><code>bin/oikaze asset/build --bundle=App\\assets\\AppAsset</code></pre>
+<p>ビルド済み CSS は <code>runtime/assets/</code> にハッシュ付きで配信(<code>AssetsMiddleware</code>)。</p>
+<h3>ウィジェット(M24)</h3>
+<pre><code>&lt;?= \Oikaze\View\ActiveForm::begin(&#039;/messages/create&#039;, [&#039;csrf&#039; =&gt; $csrf]) ?&gt;
+&lt;?= $form-&gt;field($item, &#039;title&#039;)-&gt;textInput() ?&gt;
+&lt;?= \Oikaze\View\ActiveForm::end() ?&gt;
+
+\Oikaze\View\GridView / ListView / DetailView / Breadcrumbs / LinkPager / Pjax</code></pre>
+<h3>HTML ヘルパ</h3>
+<p><code>Html::input()/label()/tag()/csrfField()/firstError()</code> — エスケープは自動、属性は <code>['required' =&gt; true]</code> 形式。</p>
+<h3>関連</h3>
+<p>Bootstrap 相当の部品は持たない(Tailwind プリセットのみ)。</p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/02-routing-and-controllers.html">← 02-routing-and-controllers</a><a class="nav-link" href="../user-guide/04-database-and-active-record.html">04-database-and-active-record →</a></nav>
+    </main>
+</div>
+</body>
+</html>

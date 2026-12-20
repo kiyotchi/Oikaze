@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>認証とセキュリティ — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">認証とセキュリティ</nav>
+        <article>
+<h2>認証とセキュリティ</h2>
+<h3>セッションとユーザー</h3>
+<pre><code>// middlewares に順番どおり
+[SessionMiddleware::class, CsrfMiddleware::class]
+$user = $request-&gt;getAttribute(&#039;user&#039;);
+if ($user-&gt;isGuest()) { ... }
+$user-&gt;login($identity, rememberMe: true);
+$user-&gt;logout();</code></pre>
+<p>identity は <code>IdentityInterface</code>(<code>findIdentity</code>/<code>getAuthKey</code>)。DB セッション/自動ログインクッキーは既定動作。</p>
+<h3>RBAC(M20)</h3>
+<pre><code>if ($user-&gt;can(&#039;manage-posts&#039;)) { ... }
+bin/oikaze rbac/init</code></pre>
+<p><code>AuthManager</code>(InMemory/DB)。<code>AccessControl</code> middleware で保護:</p>
+<pre><code>new AccessControl(fn (ServerRequestInterface $r) =&gt; $r-&gt;getAttribute(&#039;user&#039;)-&gt;can(&#039;admin&#039;))</code></pre>
+<h3>CSRF</h3>
+<p><code>CsrfMiddleware</code> — トークンは <code>csrf_token</code> 属性から、フォームは <code>Html::csrfField($token)</code>、SPA は X-CSRF-Token。 <code>except</code> でパス例外。</p>
+<h3>2FA(TOTP)</h3>
+<pre><code>protected function optimisticLock(): ?string { return &#039;version&#039;; }  // 楽観ロックも参照
+
+// ログイン後の検証ステップ:
+[&#039;class&#039; =&gt; \Oikaze\Web\TwoFactorMiddleware::class, &#039;verifyRoute&#039; =&gt; &#039;/auth/verify-2fa&#039;]
+\Oikaze\Auth\Totp::otpauthUri(&#039;My App&#039;, $email, $secret);</code></pre>
+<h3>メンテナンス(M44)</h3>
+<pre><code>bin/oikaze down --message=&quot;Deploying...&quot; --secret=my-secret-2026 &amp;&amp; bin/oikaze up</code></pre>
+<p>自動で先頭に <code>MaintenanceModeMiddleware</code>(<code>'maintenance' =&gt; false</code> で無効)。</p>
+<h3>関連</h3>
+<p>SecurityHeaders(CSP)/RateLimiter/Cors → <a href="02-routing-and-controllers.html">HTTP</a> の M29 項。</p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/05-validation-and-forms.html">← 05-validation-and-forms</a><a class="nav-link" href="../user-guide/07-cache-and-events.html">07-cache-and-events →</a></nav>
+    </main>
+</div>
+</body>
+</html>

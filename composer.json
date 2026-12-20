@@ -1,0 +1,53 @@
+{
+    "name": "oikaze/oikaze",
+    "description": "Oikaze — a Yii2-like PHP framework with PSR compliance, Tailwind, middleware, and AI integration",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["framework", "php", "yii2-like", "psr", "tailwind", "middleware"],
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "neuron-core/neuron-ai": "^4.1",
+        "nyholm/psr7": "^1.8",
+        "nyholm/psr7-server": "^1.1",
+        "psr/cache": "^3.0",
+        "psr/container": "^2.0",
+        "psr/event-dispatcher": "^1.0",
+        "psr/http-factory": "^1.0",
+        "psr/http-message": "^2.0",
+        "psr/http-server-handler": "^1.0",
+        "psr/http-server-middleware": "^1.0",
+        "psr/log": "^3.0",
+        "psr/simple-cache": "^3.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5",
+        "phpstan/phpstan": "^1.12"
+    },
+    "autoload": {
+        "psr-4": {
+            "Oikaze\\": "src/",
+            "Example\\": "example/"
+        },
+        "files": [
+            "src/Base/functions.php",
+            "src/Web/StaticTemplate/functions.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Oikaze\\Tests\\": "tests/"
+        }
+    },
+    "suggest": {
+        "vlucas/phpdotenv": "Alternative .env loader (Oikaze ships a minimal built-in Oikaze\/Support/Env)"
+    },
+    "scripts": {
+        "test": "@php vendor/bin/phpunit",
+        "analyse": "@php vendor/bin/phpstan analyse --memory-limit=1G",
+        "ci": ["@test", "@analyse"]
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

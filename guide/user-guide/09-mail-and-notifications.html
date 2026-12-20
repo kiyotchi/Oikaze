@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>メールと通知 — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">メールと通知</nav>
+        <article>
+<h2>メールと通知</h2>
+<h3>Mailer(M30)</h3>
+<pre><code>$mailer = $this-&gt;app-&gt;container-&gt;get(\Oikaze\Mail\MailerInterface::class);  // 既定 = LogMailer
+$mailer-&gt;send((new Oikaze\Mail\Message(&#039;to@example.com&#039;))
+    -&gt;from(&#039;no-reply@example.com&#039;)-&gt;subject(&#039;Hello&#039;)-&gt;text(&#039;body&#039;));
+$mailer = new \Oikaze\Mail\PhpMailer();   // mail() 実送信</code></pre>
+<p>テストは <code>FakeMailer</code>(<code>Testing\TestCase::fakeMail()</code> → <code>assertSentTo/...</code>)。</p>
+<h3>Notifier(M45)</h3>
+<pre><code>$notifier = new Oikaze\Notification\Notifier($conn, $mailer, $queue);
+$notifier-&gt;send($user, $notification);            // via() に応じて mail/database
+$notifier-&gt;sendQueued($user, $n, queue: &#039;mails&#039;);
+$notifier-&gt;markRead($user, $id);
+// database チャンネル: notification テーブル(type/data/read_at, ensureSchema() 自動作成)</code></pre>
+<p>カスタム通知:</p>
+<pre><code>final class WelcomeNotification extends Oikaze\Notification\Notification
+{
+    public function via(): array { return [&#039;mail&#039;, &#039;database&#039;]; }
+    public function toMail(object $n): Oikaze\Mail\Message { return self::buildMail($n, &#039;Welcome&#039;, &#039;...&#039;); }
+    public function toDatabase(object $n): array { return [&#039;title&#039; =&gt; &#039;Hello&#039;]; }
+}</code></pre>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/08-queue-and-scheduler.html">← 08-queue-and-scheduler</a><a class="nav-link" href="../user-guide/10-storage.html">10-storage →</a></nav>
+    </main>
+</div>
+</body>
+</html>

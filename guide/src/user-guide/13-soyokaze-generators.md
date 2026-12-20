@@ -1,0 +1,18 @@
+# Soyokaze ジェネレータ(Gii 相当)
+
+```bash
+bin/oikaze soyokaze model --table=users [--i18n --no-relations]
+bin/oikaze soyokaze crud --model=App\\models\\User [--basic --soft-deletes]
+bin/oikaze soyokaze api --model=App\\models\\User --prefix=/api/v1   # + OpenAPI 3.1 yaml
+bin/oikaze soyokaze auth [--with-password-reset --with-email-verification --with-two-factor]
+bin/oikaze soyokaze form / view / controller
+bin/oikaze soyokaze module --id=admin
+bin/oikaze soyokaze spa [--preset=vite]
+bin/oikaze soyokaze migration --name=create_widgets
+bin/oikaze soyokaze seed/job/middleware/command --name=...
+```
+
+- 出力は `@generated` ヘッダ付き。`--force` で上書き、既存は SKIP 表示。
+- テンプレートは `templates/soyokaze/**/*.tpl`。アプリ側 `templates/` で上書き可能(M11)。
+- 生成したクラスは `composer dump-autoload` を実行してから使用。
+- Web UI: `bin/oikaze serve` 後 `/soyokaze`(M12 — dry-run に統一 diff プレビュー、M47)。

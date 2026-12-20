@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Oikaze\Soyokaze;
+
+use Oikaze\Base\Inflector;
+use Oikaze\Db\ActiveRecord;
+use Oikaze\Db\Connection;
+use Oikaze\Soyokaze\TemplateLoader;
+
+/**
+ * Soyokaze UI 用のジェネレータ実行ハブ。
+ *
+ * - `tables()` — 接続先 DB のテーブル候補一覧
+ * - `dryRun(generator, args)` — write せず GeneratedFile 一覧を返す（副作用なし）
+ * - `apply(files, force)` — 選択されたファイルのみ書き込み
+ */
+final class GeneratorHub
+{
+    public function __construct(
+        private readonly Connection $connection,
+        ?TemplateLoader $loader = null,
+        /** @var array<string, mixed>|null app-side generator config (namespaces/dirs) */
+        private readonly ?array $config = null,
+    ) {
+        $this->loader = $loader ?? TemplateLoader::default();
+    }
+
+    private TemplateLoader $loader;
+
+    /** @return list<string> テーブル名一覧（schema から） */
+    public function tables(): array
+    {
+        return $this->connection->getSchema()->getTableNames();
+    }
+
+    /**
+     * generator name + args → GeneratedFile の一覧（write は行わない）。
+     *
+     * @param string $generator 'model' | 'crud' | 'api' | 'auth' | 'form' | 'view' | 'controller'
+     * @param array<string, mixed> $args CLI と同じオプション群（table/model/out 等）
+     * @return list<GeneratedFile>
+     */
+    public function dryRun(string $generator, array $args = []): array
+    {
+        $outDir = $this->conf($args, 'out', 'app') ?? 'app';
+        $appNamespace = $this->conf($args, 'namespace', ucfirst(basename($outDir))) ?? ucfirst(basename($outDir));
+        $modelNs = $this->conf($args, 'model-namespace', $appNamespace . '\\models') ?? ($appNamespace . '\\models');
+        $controllerNs = $this->conf($args, 'controller-namespace', $appNamespace . '\\controllers') ?? ($appNamespace . '\\controllers');
+        $prefix = $this->conf($args, 'prefix', '/api/v1') ?? '/api/v1';
+
+        return match ($generator) {
+            'model' => [(new ModelGenerator(
+                $this->connection,
+                $modelNs,
+                $outDir . '/models',
+                $this->loader,
+                i18n: $this->boolConf($args, 'i18n', false),
+                baseClass: $this->conf($args, 'base-class', ActiveRecord::class) ?? ActiveRecord::class,
+                labelsFromComments: $this->boolConf($args, 'labels-from-comments', true),
+                withRelations: $this->boolConf($args, 'relations', true),
+            ))->generate((string) $this->required($args, 'table'))],
+            'crud' => (new CrudGenerator(
+                $this->connection,
+                $outDir . '/controllers',
+                $outDir . '/views',
+                $controllerNs,
+                withGrid: !($args['basic'] ?? false),
+                loader: $this->loader,
+                withRelations: $this->boolConf($args, 'relations', true),
+                dateFilter: $this->boolConf($args, 'date-filter', true),
+                i18n: $this->boolConf($args, 'i18n', false),
+            ))->generate($this->resolveModel($args)),
+            'api' => (new ApiGenerator(
+                $this->connection,
+                $outDir . '/controllers/api',
+                $outDir . '/docs',
+                $controllerNs . '\\api',
+                $prefix,
+                $this->loader,
+            ))->generate($this->resolveModel($args)),
+            'form' => (new FormGenerator(
+                $this->connection,
+                $outDir . '/models',
+                $outDir . '/views',
+                $modelNs,
+                $this->loader,
+            ))->generate($this->resolveModel($args)),
+            'view' => (new ViewGenerator($outDir . '/views', $this->loader))
+                ->generate(
+                    $this->conf($args, 'controller', 'site') ?? 'site',
+                    $this->conf($args, 'action', 'index') ?? 'index',
+                ),
+            'controller' => (new ControllerGenerator(
+                $outDir . '/controllers',
+                $outDir . '/views',
+                $controllerNs,
+                $this->loader,
+            ))->generate(
+                $this->conf($args, 'name', 'app') ?? 'app',
+                (array) ($args['actions'] ?? ['index']),
+            ),
+            default => throw new \Oikaze\Base\InvalidConfigException("Unknown generator \"$generator\"."),
+        };
+    }
+
+    /**
+     * dryRun の結果から選ばれたファイルだけ書き込む。
+     *
+     * @param list<GeneratedFile> $files
+     * @param list<string> $selectedPaths
+     */
+    public function apply(array $files, array $selectedPaths = [], bool $force = false): int
+    {
+        $written = 0;
+        foreach ($files as $file) {
+            if ($selectedPaths !== [] && !in_array($file->path, $selectedPaths, true)) {
+                continue;
+            }
+            if ($file->write($force)) {
+                $written++;
+            }
+        }
+
+        return $written;
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     */
+    private function conf(array $args, string $key, ?string $default = null): ?string
+    {
+        $value = $args[$key] ?? $this->config[$key] ?? null;
+        if ($value === null) {
+            return $default;
+        }
+        // 配列値（actions 等）は string コンテキストの conf では不可
+        if (is_array($value)) {
+            throw new \Oikaze\Base\InvalidConfigException("Option \"$key\" must be a string.");
+        }
+
+        return (string) $value;
+    }
+
+    /**
+     * Boolean option from args/config. Accepts bool, 'true'/'false'/'1'/'0',
+     * and the `no-{key}` form (e.g. `no-relations => true`).
+     *
+     * @param array<string, mixed> $args
+     */
+    private function boolConf(array $args, string $key, bool $default): bool
+    {
+        $value = $args[$key] ?? $this->config[$key] ?? null;
+        if ($value === null) {
+            $negated = $args['no-' . $key] ?? $this->config['no-' . $key] ?? null;
+            if ($negated !== null) {
+                $parsedNegated = filter_var($negated, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE);
+
+                return $parsedNegated === true ? false : $default;
+            }
+
+            return $default;
+        }
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_string($value) || is_int($value)) {
+            $parsed = filter_var($value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE);
+
+            return $parsed ?? $default;
+        }
+
+        throw new \Oikaze\Base\InvalidConfigException("Option \"$key\" must be a boolean.");
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     */
+    private function required(array $args, string $key): string
+    {
+        $value = $args[$key] ?? $this->config[$key] ?? null;
+        if (!is_string($value) || $value === '') {
+            throw new \Oikaze\Base\InvalidConfigException("\"$key\" is required.");
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     * @return class-string<ActiveRecord>
+     */
+    private function resolveModel(array $args): string
+    {
+        $model = $args['model'] ?? null;
+
+        if (is_string($model) && class_exists($model)) {
+            \assert(is_subclass_of($model, ActiveRecord::class));
+
+            return $model;
+        }
+
+        // table → モデル命名規約で解決
+        $table = $args['table'] ?? throw new \Oikaze\Base\InvalidConfigException('table or model is required.');
+        $ns = $this->conf($args, 'model-namespace', 'App\\models');
+        $class = $ns . '\\' . Inflector::modelClass((string) $table);
+
+        if (!class_exists($class)) {
+            throw new \Oikaze\Base\InvalidConfigException(
+                "Model class \"$class\" is not loadable. Generate the model first.",
+            );
+        }
+        \assert(is_subclass_of($class, ActiveRecord::class));
+
+        return $class;
+    }
+}

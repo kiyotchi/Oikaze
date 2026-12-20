@@ -1,0 +1,62 @@
+# Oikaze example application — local development stack
+#
+#   web     : PHP 8.5 + Apache（example/ をアプリケーションとして稼働）
+#   db      : MariaDB（安定版最新。データは ./db/ に永続化）
+#   mailpit : SMTP + ローカルメール受信 UI（http://localhost:8025）
+#
+#   起動:   docker compose up -d
+#   Web:    http://localhost:8080
+#   Mail:   http://localhost:8025
+#
+services:
+  web:
+    build: ./php
+    container_name: oikaze-web
+    ports:
+      - "8080:80"
+    volumes:
+      # リポジトリ全体（src/ vendor/ bin/ example/ ...）をそのまま /var/www/oikaze へ
+      - ..:/var/www/oikaze
+    environment:
+      # 実環境変数は example/.env（immutable 読み込み）より常に優先される
+      OIKAZE_DB_DSN: mysql:host=db;dbname=oikaze_example
+      OIKAZE_DB_USER: oikaze
+      OIKAZE_DB_PASS: oikaze
+      OIKAZE_DEBUG: "true"
+      OIKAZE_COOKIE_SECRET: docker-example-secret-change-me
+      OIKAZE_AI_DRIVER: echo
+      TZ: Asia/Tokyo
+      # mail() は msmtp 経由で Mailpit へ配信される（php/oikaze.ini を参照）
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  db:
+    image: mariadb:latest
+    container_name: oikaze-db
+    ports:
+      - "3307:3306"   # ホストからは 3307 で接続（既存 MySQL と衝突しにくい）
+    volumes:
+      - ./db:/var/lib/mysql
+    environment:
+      MARIADB_DATABASE: oikaze_example
+      MARIADB_USER: oikaze
+      MARIADB_PASSWORD: oikaze
+      MARIADB_ROOT_PASSWORD: oikaze-root
+      TZ: Asia/Tokyo
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: oikaze-mailpit
+    ports:
+      - "8025:8025"   # Web UI（受信箱）
+      # - "1025:1025" # ホスト側アプリから SMTP 直投げする場合のみ
+    environment:
+      TZ: Asia/Tokyo

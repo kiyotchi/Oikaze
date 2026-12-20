@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ルーティングとコントローラ — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">ルーティングとコントローラ</nav>
+        <article>
+<h2>ルーティングとコントローラ</h2>
+<h3>URL → コントローラ自動推測</h3>
+<pre><code>// /profile → App\controllers\ProfileController::actionIndex()
+// /user/dashboard → App\controllers\UserController::actionDashboard()</code></pre>
+<p>pretty URL 解析は <code>UrlResolver</code> が行う(URL ルール → pathPrefixes → 推測順)。</p>
+<h3>pathPrefixes(REST API の分離)</h3>
+<pre><code>Oikaze\Web\UrlResolver::class =&gt; [
+    &#039;pathPrefixes&#039; =&gt; [&#039;/api/v1&#039; =&gt; &#039;App\\controllers\\api&#039;],
+],</code></pre>
+<p><code>/api/v1/items/2</code> → <code>App\controllers\api\ItemsController</code>(<code>Oikaze\Web\RestController</code> を実装すると GET index/view・POST create・PUT update・DELETE delete の REST 動詞ルーティング)。</p>
+<h3>URL ルール</h3>
+<p><code>rules =&gt; ['GET /docs' =&gt; 'site/docs', 'POST /&lt;id:\d+&gt;' =&gt; ['route' =&gt; 'items/create']]</code>。 URL 生成: <code>$this-&gt;createUrl('items/view', ['id' =&gt; 1])</code> / <code>Oikaze\Web\Url::to(...)</code>。</p>
+<h3>コントローラの基本</h3>
+<pre><code>final class ItemsController extends Controller implements RestController
+{
+    public function actionIndex(?ServerRequestInterface $r = null): ResponseInterface
+    { return $this-&gt;asJson((array) ($r?-&gt;getQueryParams() ?? [])); }
+}</code></pre>
+<ul><li><code>asJson()</code> / <code>asText()</code> / <code>redirect()</code> / <code>redirectTo()</code> / <code>negotiate()</code>(M29)/</li></ul>
+<p>  <code>withPagingHeaders()</code>(M29)/ view レンダリングは <code>render($view, $params)</code></p>
+<h3>SPA フォールバック</h3>
+<p><code>'spa' =&gt; [...]</code> 設定で、未解決 GET(HTML)が SPA シェルに答える(詳細は <a href="14-spa.html">SPA</a>)。</p>
+<h3>関連</h3>
+<p>クラス: <code>UrlResolver</code> / <code>UrlRule</code> / <code>Controller</code> / REST 表現は <a href="04-database-and-active-record.html">DB 章</a> の Serializer。</p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/01-install-and-config.html">← 01-install-and-config</a><a class="nav-link" href="../user-guide/03-views-and-tailwind.html">03-views-and-tailwind →</a></nav>
+    </main>
+</div>
+</body>
+</html>

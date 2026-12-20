@@ -1,0 +1,118 @@
+<?php
+// @generated Oikaze — safe to regenerate
+declare(strict_types=1);
+
+namespace %CONTROLLER_NS%;
+
+use Oikaze\Base\HttpException;
+use Oikaze\Data\Pagination;
+use Oikaze\Data\Sort;
+use Oikaze\View\GridView;
+use Oikaze\Web\Application;
+use Oikaze\Web\Controller;
+use Psr\Http\Message\ServerRequestInterface;
+
+final class %CONTROLLER_CLASS%Controller extends Controller
+{
+    private const MODEL = '%MODEL%';
+    private const PK = '%PK%';
+    private const ROUTE = '%ROUTE%';
+
+    public function __construct(string $id, Application $app)
+    {
+        parent::__construct($id, $app);
+    }
+
+    public function actionIndex(?ServerRequestInterface $request = null): string
+    {
+        $items = (self::MODEL)::find()->orderBy([self::PK => 'DESC'])->limit(50)->all();
+
+        return $this->render('index-basic', [
+            'items' => $items,
+            'route' => self::ROUTE,
+            'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
+        ]);
+    }
+
+    /** @generated Oikaze — 列の追加/削除・書式変更はここだけ編集する（拡張ポイント） */
+    public function columns(): array
+    {
+        return [
+%COLUMNS%
+        ];
+    }
+
+    public function actionView(int $id): string
+    {
+        $item = (self::MODEL)::findOne($id) ?? throw new HttpException(404, %NOT_FOUND%);
+        $this->layout = null;
+
+        return $this->render('view', ['item' => $item, 'route' => self::ROUTE]);
+    }
+
+    public function actionCreate(?ServerRequestInterface $request = null): string|\Psr\Http\Message\ResponseInterface
+    {
+        $item = new (self::MODEL)();
+        $posted = $request !== null ? (array) ($request->getParsedBody() ?? []) : [];
+        unset($posted['_csrf']);
+
+        if ($request !== null) {
+            $ajaxResponse = $this->validateAjax($request, $item);
+            if ($ajaxResponse !== null) {
+                return $ajaxResponse;
+            }
+        }
+
+        if ($posted !== []) {
+            $item->load($posted);
+
+            if ($item->save()) {
+                return $this->redirect(self::ROUTE);
+            }
+        }
+
+        return $this->render('create', [
+            'item' => $item,
+            'route' => self::ROUTE,
+            'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
+        ]);
+    }
+
+    public function actionEdit(int $id, ?ServerRequestInterface $request = null): string|\Psr\Http\Message\ResponseInterface
+    {
+        $item = (self::MODEL)::findOne($id) ?? throw new HttpException(404, %NOT_FOUND%);
+        $posted = $request !== null ? (array) ($request->getParsedBody() ?? []) : [];
+        unset($posted['_csrf']);
+
+        if ($request !== null) {
+            $ajaxResponse = $this->validateAjax($request, $item);
+            if ($ajaxResponse !== null) {
+                return $ajaxResponse;
+            }
+        }
+
+        if ($posted !== []) {
+            $item->load($posted);
+
+            if ($item->save()) {
+                return $this->redirect(self::ROUTE);
+            }
+        }
+
+        return $this->render('edit', [
+            'item' => $item,
+            'route' => self::ROUTE,
+            'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
+        ]);
+    }
+
+    public function actionDelete(int $id = 0): \Psr\Http\Message\ResponseInterface
+    {
+        $item = (self::MODEL)::findOne($id);
+        if ($item !== null) {
+            $item->delete();
+        }
+
+        return $this->redirect(self::ROUTE);
+    }
+}

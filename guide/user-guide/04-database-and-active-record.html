@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DB と ActiveRecord — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">DB と ActiveRecord</nav>
+        <article>
+<h2>DB と ActiveRecord</h2>
+<h3>接続</h3>
+<pre><code>$db = new Oikaze\Db\Connection([&#039;dsn&#039; =&gt; &#039;sqlite:app.sqlite&#039;, &#039;username&#039; =&gt; &#039;&#039;, &#039;password&#039; =&gt; &#039;&#039;]);
+DB::なし → `ActiveRecord::setDb($db)` または components に登録。</code></pre>
+<p><code>pgsq:</code>/<code>mysql:</code>/<code>sqlite:</code> は <code>getSchema()</code> が自動選択。</p>
+<h3>クエリ(QueryBuilder)</h3>
+<pre><code>$db-&gt;createQuery()-&gt;from(&#039;users&#039;)
+   -&gt;where([&#039;status&#039; =&gt; 1])-&gt;orderBy([&#039;id&#039; =&gt; &#039;DESC&#039;])-&gt;limit(10)-&gt;all();
+// 条件記法: [&#039;&gt;&#039;, &#039;age&#039;, 20] / [&#039;in&#039;, ...] / [&#039;like&#039;, ...] / [&#039;between&#039;, ...] / [&#039;and&#039;, ...]</code></pre>
+<h3>ActiveRecord</h3>
+<pre><code>final class Post extends \Oikaze\Db\ActiveRecord
+{
+    use \Oikaze\Db\SoftDeletes;         // M43: delete()→updated_at、withTrashed()/restore()
+    public static function tableName(): string { return &#039;posts&#039;; }
+    public function rules(): array { return [[&#039;title&#039;, &#039;string&#039;, &#039;max&#039; =&gt; 200]]; }
+
+    public static function find(): ActiveQuery { $q = parent::find(); $q-&gt;softDeleteColumn = &#039;deleted_at&#039;; return $q; }
+}
+// CRUD
+$post = new Post(); $post-&gt;load($_POST); $post-&gt;save();
+$post = Post::findOne(3); $post-&gt;title = &#039;x&#039;; $post-&gt;update();
+$posts = Post::find()-&gt;with(&#039;user&#039;)-&gt;all();          // Eager Loading(M18、N+1 解消)
+Post::updateAll([&#039;published&#039; =&gt; 1], [&#039;user_id&#039; =&gt; 3]); // bulk(M27)
+$post-&gt;refresh();</code></pre>
+<h3>Migration &amp; Schema</h3>
+<pre><code>final class M240101000000_create_posts extends \Oikaze\Db\Migration
+{
+    public function up(): void {
+        $this-&gt;createTable(&#039;posts&#039;, [
+            &#039;id&#039; =&gt; $this-&gt;primaryKey(), &#039;title&#039; =&gt; $this-&gt;string(200)-&gt;notNull(),
+            &#039;deleted_at&#039; =&gt; $this-&gt;softDeletes(),
+        ]);
+        $this-&gt;addForeignKey(&#039;fk_post_user&#039;, &#039;posts&#039;, [&#039;user_id&#039;], &#039;users&#039;, [&#039;id&#039;], &#039;CASCADE&#039;);
+        $this-&gt;createIndex(&#039;ix_posts_user&#039;, &#039;posts&#039;, [&#039;user_id&#039;]);
+    }
+    public function down(): void { $this-&gt;dropTable(&#039;posts&#039;); }
+}</code></pre>
+<p><code>$this-&gt;softDeletes()</code>・<code>rename/dropColumn</code>・<code>truncateTable</code> などは <a href="05-validation-and-forms.html">05 章</a> 内 CLI で確認。コマンド: <code>db/migrate</code>・<code>migrate:fresh</code>.</p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/03-views-and-tailwind.html">← 03-views-and-tailwind</a><a class="nav-link" href="../user-guide/05-validation-and-forms.html">05-validation-and-forms →</a></nav>
+    </main>
+</div>
+</body>
+</html>

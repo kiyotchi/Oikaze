@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スタートアップガイド — Oikaze guide</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="index.html">ホーム</a></li><li><a href="startup.html">スタートアップガイド</a></li><li><a href="../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">スタートアップガイド</nav>
+        <article>
+<h2>スタートアップガイド</h2>
+<p>初めて Oikaze を使う方向けの手順書。コマンドはコピー&amp;ペーストで進められます(PHP は 8.2 以上が必要です。macOS の既定 PHP が 8.1 の場合は <code>php8.4 …</code> のように 8.2+ バイナリを明示してください)。</p>
+<h3>1. 前提</h3>
+<table><thead><tr><th>項目</th><th>必要なもの</th></tr></thead><tbody><tr><td>PHP</td><td>8.2 以上(8.4 推奨)</td></tr><tr><td>Composer</td><td>最新</td></tr><tr><td>Node / Tailwind</td><td>ビューの CSS をビルドする場合のみ(npx @tailwindcss/cli)</td></tr><tr><td>DB</td><td>不要(まずは SQLite で開始)</td></tr></tbody></table>
+<h3>2. Oikaze の取得</h3>
+<p>Phase 4(composer 配布)までの間は、このリポジトリから作業します。</p>
+<pre><code>git clone &lt;this-repo&gt; oikaze &amp;&amp; cd oikaze
+/opt/homebrew/opt/php@8.4/bin/php /opt/homebrew/bin/composer install</code></pre>
+<h3>3. アプリ雛形を作る</h3>
+<pre><code>bin/oikaze new MyApp --spa
+cd MyApp
+composer dump-autoload</code></pre>
+<p><code>new</code> は <code>public/index.php</code>・フロントコントローラ・<code>.env</code>・SiteController・Tailwind エントリ・SPA 雛形(runtime + pages)を生成し、最寄りの composer.json へ PSR-4 を追記します。</p>
+<h3>4. 起動する</h3>
+<pre><code>bin/oikaze serve
+# → http://localhost:8080 (Hello ページ + /site/info)</code></pre>
+<p>SPA は同一プロセスで動作します:</p>
+<ul><li><code>http://localhost:8080/</code> — SPA シェル(Home)</li><li><code>http://localhost:8080/about</code> — クライアントルート</li><li>リロードや <code>/items/1</code> のディープリンクもシェル 200 で応答</li><li><code>http://localhost:8080/api/v1/health</code> — 生成された REST API(JSON)</li></ul>
+<h3>5. DB マイグレーション</h3>
+<p><code>.env</code> の <code>OIKAZE_DB_DSN</code> に SQLite を設定済み。ユーザー管理フローを使う場合は:</p>
+<pre><code>bin/oikaze db/migrate
+bin/oikaze soyokaze model --table=users
+bin/oikaze soyokaze crud --model=App\\models\\User</code></pre>
+<p>ジェネレータで作ったクラスの読み込みには <code>composer dump-autoload</code> を実行します。</p>
+<h3>6. デモアプリ</h3>
+<p><code>example/</code> には実動作デモが同梱されています(SPA・静的テンプレートなど):</p>
+<pre><code>php -S 127.0.0.1:8085 -t example/spa/public example/spa/router.php</code></pre>
+<h3>7. 次に読むもの</h3>
+<ul><li><a href="user-guide/00-toc.html">利用ガイド 目次</a> — 機能別の使い方(M49 で執筆)</li><li>クラスリファレンス — <code>bin/oikaze doc/class-list</code>(M50)</li><li><a href="user-guide/08-queue-and-scheduler.html">キュー・スケジューラ</a> — バックグラウンド処理(M49)</li></ul>
+        </article>
+        <nav class="guide-pager"><span class="nav-link muted">← 前のページ</span><a class="nav-link" href="user-guide/00-toc.html">00-toc →</a></nav>
+    </main>
+</div>
+</body>
+</html>

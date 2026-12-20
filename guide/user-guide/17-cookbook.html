@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookbook(実務レシピ) — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">Cookbook(実務レシピ)</nav>
+        <article>
+<h2>Cookbook(実務レシピ)</h2>
+<h3>ログイン付き CRUD アプリを 3 分で</h3>
+<pre><code>bin/oikaze new Blog --spa &amp;&amp; cd Blog &amp;&amp; composer dump-autoload
+echo &quot;OIKAZE_DB_DSN=sqlite:app.sqlite&quot; &gt;&gt; .env
+bin/oikaze soyokaze auth          # users マイグレーション+Auth+ビュー
+bin/oikaze db/migrate
+bin/oikaze soyokaze crud --model=App\\models\\User
+bin/oikaze serve</code></pre>
+<h3>REST API + Swagger UI</h3>
+<pre><code>bin/oikaze soyokaze model --table=users &amp;&amp; bin/oikaze soyokaze api --model=App\\models\\User
+# GET /api/v1/docs が YAML、Accept: text/html で Swagger UI(M47)</code></pre>
+<h3>SPA + 保護付き API(CSRF)</h3>
+<p>SPA 側は boot の <code>csrf.header</code>(<code>X-CSRF-Token</code>)を使って <code>api.post()</code> に自動付与される (ランタイムの <code>api</code> クライアント)。サーバー側は <code>/api/</code> を CsrfMiddleware の except から外して自己検証。 (example/spa の demo を参照)</p>
+<h3>非同期処理+通知</h3>
+<pre><code>$notifier-&gt;sendQueued($user, new WeeklyDigestNotification);   // キュー投入</code></pre>
+<p><code>bin/oikaze queue/listen</code>(または scheduler)でワーカーが処理。</p>
+<h3>よく使うデバッグ</h3>
+<ul><li>Debug Toolbar: <code>OIKAZE_DEBUG=true</code> なら自動(M42)。HTML はフッター、JSON は X-Debug-* ヘッダ。</li><li><code>bin/oikaze route/list --json</code> — 実際に解決されるルート一覧</li><li>ログ: <code>Log</code>(M28 マルチターゲット)に <code>category</code> キーでフィルタ(sql など)+ターゲット別 levels/except。</li></ul>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/16-testing.html">← 16-testing</a><span class="nav-link muted">次のページ →</span></nav>
+    </main>
+</div>
+</body>
+</html>

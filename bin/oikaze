@@ -1,0 +1,60 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../vendor/autoload.php';
+
+\Oikaze\Support\Env::load('.env'); // .env at the working directory
+
+use Oikaze\Console\Application;
+use Oikaze\Console\AssetBuildCommand;
+use Oikaze\Console\CacheFlushCommand;
+use Oikaze\Console\DbCreateCommand;
+use Oikaze\Console\DbDropCommand;
+use Oikaze\Console\DbSeedCommand;
+use Oikaze\Console\DocBuildGuideCommand;
+use Oikaze\Console\DocClassListCommand;
+use Oikaze\Console\MaintenanceCommand;
+use Oikaze\Console\MaintenanceUpCommand;
+use Oikaze\Console\MigrateCommand;
+use Oikaze\Console\NewCommand;
+use Oikaze\Console\QueueListenCommand;
+use Oikaze\Console\QueuePruneCommand;
+use Oikaze\Console\QueueRetryCommand;
+use Oikaze\Console\MigrateFreshCommand;
+use Oikaze\Console\RouteListCommand;
+use Oikaze\Console\ScheduleRunCommand;
+use Oikaze\Console\QueueRunCommand;
+use Oikaze\Console\RbacInitCommand;
+use Oikaze\Console\ServeCommand;
+use Oikaze\Console\SoyokazeCommand;
+use Oikaze\Console\UserCreateCommand;
+
+$console = new Application([
+    'serve' => ServeCommand::class,
+    'db/create' => DbCreateCommand::class,
+    'db/drop' => DbDropCommand::class,
+    'db/migrate' => MigrateCommand::class,
+    'migrate' => MigrateCommand::class,
+    'migrate:fresh' => MigrateFreshCommand::class,
+    'route/list' => RouteListCommand::class,
+    'db/seed' => DbSeedCommand::class,
+    'doc/build-guide' => DocBuildGuideCommand::class,
+    'doc/class-list' => DocClassListCommand::class,
+    'down' => MaintenanceCommand::class,
+    'up' => MaintenanceUpCommand::class,
+    'asset/build' => AssetBuildCommand::class,
+    'cache/flush' => CacheFlushCommand::class,
+    'user/create' => UserCreateCommand::class,
+    'queue/listen' => QueueListenCommand::class,
+    'queue/run' => QueueRunCommand::class,
+    'queue/retry' => QueueRetryCommand::class,
+    'queue/prune' => QueuePruneCommand::class,
+    'rbac/init' => RbacInitCommand::class,
+    'schedule/run' => ScheduleRunCommand::class,
+    'soyokaze' => SoyokazeCommand::class,
+    'new' => NewCommand::class,
+]);
+
+exit($console->run($argv));

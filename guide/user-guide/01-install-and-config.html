@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>インストールと設定 — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">インストールと設定</nav>
+        <article>
+<h2>インストールと設定</h2>
+<h3>前提</h3>
+<ul><li>PHP 8.2+(8.4 推奨)・Composer・Node/Tailwind(ビュー CSS をビルドするときのみ)。</li><li>DB なしでも動作可能(SQLite を最初の選択に)。</li></ul>
+<h3>取得と初期化</h3>
+<pre><code>bin/oikaze new MyApp --spa        # 雛形生成(PSR-4 を最寄り composer.json へ追記)
+cd MyApp &amp;&amp; composer dump-autoload
+bin/oikaze db/migrate             # app/migrations/*.php を適用
+bin/oikaze serve                  # http://localhost:8080</code></pre>
+<h3>設定の入口(2 つだけ)</h3>
+<h4>1. <code>.env</code>(環境値)</h4>
+<pre><code>OIKAZE_DEBUG=true                 # デバッグページ/Debug Toolbar の有効化
+OIKAZE_DB_DSN=sqlite:app.sqlite   # --config 省略時の DB 接続(OIKAZE_DB_USER/PASS 併用)
+OIKAZE_LANG=ja                    # メッセージ・Formatter のロケール
+OIKAZE_APP_NAME=MyApp             # アプリ名(コンソール/ページタイトル)</code></pre>
+<h4>2. フロントコントローラ(<code>index.php</code>)</h4>
+<pre><code>$app = new Oikaze\Web\Application(&#039;App\\controllers&#039;, config: [
+    &#039;viewPath&#039; =&gt; __DIR__ . &#039;/views&#039;,
+    &#039;middlewares&#039; =&gt; [
+        Oikaze\Web\SessionMiddleware::class,
+        Oikaze\Web\CsrfMiddleware::class,
+    ],
+    &#039;components&#039; =&gt; [                                   // DI コンテナ定義
+        Oikaze\Web\Session\Session::class =&gt; [&#039;class&#039; =&gt; Oikaze\Web\Session\Session::class, &#039;name&#039; =&gt; &#039;SESSID&#039;],
+        Oikaze\Db\Connection::class =&gt; new Oikaze\Db\Connection([&#039;dsn&#039; =&gt; &#039;sqlite:app.sqlite&#039;]),
+    ],
+]);
+$app-&gt;run();</code></pre>
+<p>コンポーネントは <code>['class' =&gt; Class::class, プロパティ =&gt; 値]</code>(Yii2 型)/インスタンスのどちらでも可。 追加の配線キー: <code>'layout'</code>・<code>'debug'</code>・<code>'spa'</code>(M32)・<code>'maintenance'</code>(M44)。</p>
+<h3>関連</h3>
+<ul><li>CLI 全一覧: <a href="12-cli-commands.html">CLI コマンド</a> /</li></ul>
+<p>  クラス: <code>Oikaze\Web\Application</code>、<code>Oikaze\Support\Env</code></p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/00-toc.html">← 00-toc</a><a class="nav-link" href="../user-guide/02-routing-and-controllers.html">02-routing-and-controllers →</a></nav>
+    </main>
+</div>
+</body>
+</html>

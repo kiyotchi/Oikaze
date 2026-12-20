@@ -1,0 +1,1 @@
+shop-item-index

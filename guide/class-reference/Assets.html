@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oikaze\Assets — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../class-reference/index.html">クラスリファレンス</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">Oikaze\Assets</nav>
+        <article>
+<p>Oikaze\Assets の公開メンバー。</p><h2 id="Oikaze\Assets\AssetBundle">abstract class Oikaze\Assets\AssetBundle</h2><p>Declares the CSS/JS of a feature. Bundles may depend on other bundles. CSS entries listed in $tailwindEntry are compiled with the Tailwind CLI</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">prop</td><td><code>$basePath: string</code></td><td>absolute (or view-relative) path of the bundle&#039;s source directory</td></tr><tr><td class="k">prop</td><td><code>$css: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$js: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$depends: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$tailwindEntry: ?string</code></td><td>Tailwind entry file relative to basePath; null = no Tailwind build</td></tr><tr><td class="k">prop</td><td><code>$sourceDirs: array</code></td><td>Directories Tailwind should scan. Paths are relative to basePath (may traverse with ../). Empty = rely on the entry file&#039;s own</td></tr><tr><td class="k">method</td><td><code>init() : void</code></td><td></td></tr></tbody></table><h2 id="Oikaze\Assets\AssetManager">class Oikaze\Assets\AssetManager</h2><p>Publishes asset bundle files to a runtime directory with content-hashed URLs, and builds Tailwind CSS via the Tailwind CLI (npx @tailwindcss/cli)</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">prop</td><td><code>$basePath: string</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$urlPrefix: string</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$logger: ?Oikaze\Log\Logger</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$npxBinary: string</code></td><td></td></tr><tr><td class="k">method</td><td><code>__construct(string $basePath = &#039;runtime/assets&#039;, string $urlPrefix = &#039;/assets/&#039;, ?Oikaze\Log\Logger $logger = null, string $npxBinary = &#039;npx&#039;)</code></td><td></td></tr><tr><td class="k">method</td><td><code>ensure(array $bundleClasses) : array</code></td><td>Ensures the bundles (and their dependencies) are published and returns the asset URLs in dependency order</td></tr></tbody></table>
+        </article>
+        <nav class="guide-pager"><span class="nav-link muted">← 前のページ</span><span class="nav-link muted">次のページ →</span></nav>
+    </main>
+</div>
+</body>
+</html>

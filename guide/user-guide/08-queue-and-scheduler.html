@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>キューとスケジューラ — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">キューとスケジューラ</nav>
+        <article>
+<h2>キューとスケジューラ</h2>
+<h3>ジョブを投げる(M28)</h3>
+<pre><code>(new Oikaze\Queue\Pusher($driverOrConnection))-&gt;push(new WelcomeJob(), queue: &#039;default&#039;);</code></pre>
+<p>driver: <code>DatabaseQueueDriver</code>(既定)/<code>InMemoryQueueDriver</code>/<code>RedisQueueDriver</code>(ext-redis)。</p>
+<h3>ワーカー</h3>
+<pre><code>bin/oikaze queue/run        # 1 件処理して終了
+bin/oikaze queue/listen --queue=default,mails --sleep=5
+bin/oikaze queue/retry / queue/prune</code></pre>
+<p>SIGTERM は graceful(現在のジョブ完了後に exit 0)、SIGINT は即終了。</p>
+<h3>Scheduler(M28 cron)</h3>
+<pre><code>bin/oikaze schedule/run --file=schedule.php</code></pre>
+<pre><code>// schedule.php
+return static function (Oikaze\Queue\Scheduler $s): void {
+    $s-&gt;call(&#039;cache-cleanup&#039;, &#039;0 3 * * *&#039;, fn () =&gt; app()-&gt;cleanup());
+    $s-&gt;job(&#039;refresh-report&#039;, &#039;*&#039;, new RefreshJob());
+};</code></pre>
+<p>多重実行は <code>schedule_lock</code> テーブルで防止。</p>
+<h3>関連</h3>
+<p>クラス: <code>Worker</code> / <code>Scheduler</code> / <code>CronExpression</code> / <code>Notifier</code>(M45 の sendQueued)</p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/07-cache-and-events.html">← 07-cache-and-events</a><a class="nav-link" href="../user-guide/09-mail-and-notifications.html">09-mail-and-notifications →</a></nav>
+    </main>
+</div>
+</body>
+</html>

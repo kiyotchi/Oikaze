@@ -1,0 +1,294 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Oikaze\Soyokaze;
+
+use Oikaze\Soyokaze\TemplateLoader;
+use Oikaze\Support\GuideBuilder;
+use ReflectionClass;
+
+/**
+ * Class reference generator (M50): reflection scan of the Oikaze namespaces
+ * under src/, rendered to HTML per namespace through the guide builder.
+ * `@internal` on a class or member hides it.
+ */
+final class DocClassList
+{
+    /** @param string $srcDir framework source root (e.g. src) */
+    public static function write(GuideBuilder $guide, string $outDir, string $srcDir): int
+    {
+        $namespaces = self::scanNamespaces($srcDir);
+        if (!is_dir($outDir)) {
+            @mkdir($outDir, 0777, true);
+        }
+
+        $guide->addTocEntry('クラスリファレンス', 'class-reference/index.html');
+
+        $guide->writePage('class-reference/index.html', 'クラスリファレンス', self::indexHtml($namespaces));
+        foreach ($namespaces as $name => $entries) {
+            \assert(class_exists($name . '\\' . $entries[0]['name'])
+                || interface_exists($name . '\\' . $entries[0]['name'])
+                || trait_exists($name . '\\' . $entries[0]['name']));
+            $guide->writePage(
+                'class-reference/' . self::fileBase($name) . '.html',
+                self::displayNamespace($name),
+                self::namespaceHtml($name, $entries),
+            );
+        }
+
+        return count($namespaces);
+    }
+
+    /**
+     * Namespace => classes discovered from the src directory tree
+     * (one level of subdirectories per namespace segment group; deeper files
+     * keep dots out of class names by using their path as the namespace).
+     *
+     * @return array<string, list<array{name: string, kind: string, summary: string}>>
+     */
+    public static function scanNamespaces(string $srcDir): array
+    {
+        $namespaces = [];
+        foreach (glob(rtrim($srcDir, '/') . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            $segment = basename((string) $dir);
+            /** @var list<string> $files */
+            $files = array_merge(
+                glob($dir . '/*.php') ?: [],
+                glob($dir . '/*/*.php') ?: [],
+            );
+            foreach ($files as $file) {
+                $relative = substr((string) $file, strlen(rtrim($srcDir, '/')) + 1, -4);
+                $className = 'Oikaze\\' . str_replace('/', '\\', $relative);
+
+                if (!class_exists($className) && !interface_exists($className) && !trait_exists($className)) {
+                    continue; // functions.php etc.
+                }
+                $reflection = new ReflectionClass($className);
+                $doc = self::describe($reflection->getShortName(), '', $reflection->getDocComment());
+                if ($doc === '__internal__') {
+                    continue; // @internal class
+                }
+                $kind = $reflection->isInterface()
+                    ? 'interface'
+                    : ($reflection->isTrait()
+                        ? 'trait'
+                        : ($reflection->isEnum()
+                            ? 'enum'
+                            : ($reflection->isAbstract() ? 'abstract class' : 'class')));
+                if (is_subclass_of($className, \Oikaze\Console\Command::class)) {
+                    $kind = 'command'; // CLI クラスはコマンド辞典(docs/user-guide/12)で扱う
+                }
+
+                $namespaces[$reflection->getNamespaceName()][] = [
+                    'name' => $reflection->getShortName(),
+                    'kind' => $kind,
+                    'summary' => $doc,
+                ];
+            }
+        }
+        ksort($namespaces);
+
+        return $namespaces;
+    }
+
+    /** First PHPDoc line; '__internal__' when the class is @internal. */
+    /** First paragraph (not just one line) of a PHPDoc block, minus tags. */
+    private static function summary(string|false|null $docComment): string
+    {
+        if ($docComment === false || $docComment === null || $docComment === '') {
+            return '';
+        }
+        // `@internal` only COUNTS as an exclusion tag when it is a tag line of its own;
+        // prose that merely mentions "@internal" (e.g. these generator docs) must not hide the class
+        if (preg_match('/^\s*\*\s*@internal\b/m', $docComment) === 1) {
+            return '__internal__';
+        }
+        $paragraph = [];
+        $inParagraph = false;
+        foreach (preg_split('/\r\n|\n/', $docComment) ?: [] as $line) {
+            $line = trim(preg_replace('/^\s*\/\*\*|\*\/\s*$/', '', $line) ?? $line);
+            $line = preg_replace('/^\*\s*/', '', $line) ?? $line;
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '@')) {
+                if ($inParagraph) {
+                    break; // end of the first paragraph
+                }
+                continue;
+            }
+            $inParagraph = true;
+            $paragraph[] = $line;
+        }
+        if ($paragraph === []) {
+            return '';
+        }
+
+        return rtrim(implode(' ', $paragraph), '.');
+    }
+
+    /**
+     * Description for `ClassShort::member` / class itself. Resolution order:
+     * **curated Japanese dictionary → PHPDoc first paragraph → ''** (M49 方針:
+     * クラスリファレンスの説明は常に日本語を優先)。
+     */
+    private static function describe(string $classShort, string $member, string|false|null $docComment): string
+    {
+        if (self::internalDoc($docComment)) {
+            return '__internal__';
+        }
+        $curated = \Oikaze\Soyokaze\DocClassDescriptions::DESCRIPTIONS[$classShort . '::' . $member]
+            ?? \Oikaze\Soyokaze\DocClassDescriptions::DESCRIPTIONS[$classShort . '::'] ?? '';
+        if ($curated !== '') {
+            return $curated;
+        }
+
+        return self::summary($docComment);
+    }
+
+    private static function escape(string $value): string
+    {
+        return htmlspecialchars($value, \ENT_QUOTES, 'UTF-8');
+    }
+
+    /**
+     * @param array<string, list<array{name: string, kind: string, summary: string}>> $namespaces
+     */
+    private static function indexHtml(array $namespaces): string
+    {
+        $rows = '';
+        foreach (array_keys($namespaces) as $namespace) {
+            $base = self::fileBase($namespace);
+            $rows .= '<tr><td><a href="' . self::escape($base) . '.html">'
+                . self::escape($namespace) . '</a></td>'
+                . '<td>' . count($namespaces[$namespace]) . '</td></tr>';
+        }
+
+        return <<<HTML
+<p>Oikaze 公開クラスの一覧(自動生成:<code>bin/oikaze doc/class-list</code>)。
+<code>@internal</code> メンバーは除外しています。</p>
+<table><thead><tr><th>名前空間</th><th>クラス数</th></tr></thead><tbody>{$rows}</tbody></table>
+HTML;
+    }
+
+    /**
+     * @param string $namespace Oikaze\-prefixed namespace
+     * @param list<array{name: string, kind: string, summary: string}> $entries
+     */
+    private static function namespaceHtml(string $namespace, array $entries): string
+    {
+        $sections = '';
+        foreach ($entries as $entry) {
+            $fqName = $namespace . '\\' . $entry['name'];
+            $exists = class_exists($fqName) || interface_exists($fqName) || trait_exists($fqName);
+        \assert($exists); // phpstan narrowing: the FQ symbol is loadable
+          $reflection = new ReflectionClass($fqName);
+
+            $section = '<h2 id="' . self::escape($fqName) . '">' . $entry['kind'] . ' ' . self::escape($fqName) . '</h2>';
+            if ($entry['summary'] !== '') {
+                $section .= '<p>' . self::escape($entry['summary']) . '</p>';
+            }
+            $section .= self::membersHtml($reflection);
+            $sections .= $section;
+        }
+
+        return '<p>' . self::escape($namespace) . ' の公開メンバー。</p>' . $sections;
+    }
+
+    /**
+     * @param ReflectionClass<object> $reflection
+     */
+    private static function membersHtml(ReflectionClass $reflection): string
+    {
+        $rows = '';
+
+        foreach ($reflection->getReflectionConstants() as $constant) {
+            if (!$constant->isPublic() || self::internalDoc($constant->getDocComment())) {
+                continue;
+            }
+            $rows .= '<tr><td class="k">const</td><td><code>' . self::escape($constant->getName()) . '</code></td>'
+                . '<td>' . self::escape(self::describe($reflection->getShortName(), self::escape($constant->getName()), $constant->getDocComment())) . '</td></tr>';
+        }
+
+        foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            if ($property->getDeclaringClass()->getName() !== $reflection->getName() || self::internalDoc($property->getDocComment())) {
+                continue;
+            }
+            $type = $property->hasType() ? (string) $property->getType() : '';
+            $rows .= '<tr><td class="k">prop</td><td><code>' . self::escape('$' . $property->getName() . ($type !== '' ? ': ' . $type : '')) . '</code></td>'
+                . '<td>' . self::escape(self::describe($reflection->getShortName(), '$' . $property->getName(), $property->getDocComment())) . '</td></tr>';
+        }
+
+        foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            $declaring = $method->getDeclaringClass()->getName();
+            if ($declaring !== $reflection->getName()) {
+                continue; // 継承メソッドは基底クラスのページに掲載
+            }
+            if (self::internalDoc($method->getDocComment())) {
+                continue;
+            }
+            $signature = $method->getName() . '(' . implode(', ', array_map(
+                static fn (\ReflectionParameter $parameter): string =>
+                    ($parameter->getType() !== null ? (string) $parameter->getType() . ' ' : '')
+                    . '$' . $parameter->getName()
+                    . ($parameter->isDefaultValueAvailable() ? ' = ' . self::renderDefault($parameter) : ''),
+                $method->getParameters(),
+            )) . ')';
+
+            $returnType = $method->getReturnType() !== null ? ' : ' . (string) $method->getReturnType() : '';
+            $rows .= '<tr><td class="k">method</td><td><code>' . self::escape($signature) . $returnType . '</code></td>'
+                . '<td>' . self::escape(self::describe($reflection->getShortName(), $method->getName(), $method->getDocComment())) . '</td></tr>';
+        }
+
+        if ($rows === '') {
+            return '<p><em>public メンバーなし</em></p>';
+        }
+
+        return '<table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody>' . $rows . '</tbody></table>';
+    }
+
+    private static function internalDoc(string|false|null $docComment): bool
+    {
+        // only a standalone `@internal` tag line hides a member — mere mentions do not
+        return is_string($docComment) && preg_match('/^\s*\*\s*@internal\b/m', $docComment) === 1;
+    }
+
+    private static function renderDefault(\ReflectionParameter $parameter): string
+    {
+        if (!$parameter->isDefaultValueAvailable()) {
+            return '';
+        }
+        $value = $parameter->getDefaultValue();
+        if ($value === null) {
+            return 'null';
+        }
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+        if (is_string($value)) {
+            return "'" . $value . "'";
+        }
+
+        return '…';
+    }
+
+    /** Display name: `Oikaze\Web` (adds the framework prefix once). */
+    private static function displayNamespace(string $namespace): string
+    {
+        return self::escape(str_starts_with($namespace, 'Oikaze\\')
+            ? $namespace
+            : 'Oikaze\\' . $namespace);
+    }
+
+    /** namespace → relative path (Web, Db, Auth/Rbac) without the Oikaze\ prefix */
+    private static function fileBase(string $namespace): string
+    {
+        $base = str_starts_with($namespace, 'Oikaze\\')
+            ? substr($namespace, strlen('Oikaze\\'))
+            : $namespace;
+
+        return str_replace('\\', '/', $base);
+    }
+}

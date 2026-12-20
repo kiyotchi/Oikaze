@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oikaze\Mail — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../class-reference/index.html">クラスリファレンス</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">Oikaze\Mail</nav>
+        <article>
+<p>Oikaze\Mail の公開メンバー。</p><h2 id="Oikaze\Mail\LogMailer">class Oikaze\Mail\LogMailer</h2><p>PSR-3 backed mailer (M30): mail bodies go to the log (default file logger / StreamTarget) instead of the network. The default Oikaze mailer — works in tests and never loses messages:</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">prop</td><td><code>$sentMessages: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$logger: ?Psr\Log\LoggerInterface</code></td><td></td></tr><tr><td class="k">method</td><td><code>__construct(?Psr\Log\LoggerInterface $logger = null)</code></td><td></td></tr><tr><td class="k">method</td><td><code>send(Oikaze\Mail\Message $message) : bool</code></td><td>記録のみ(テスト/開発用)</td></tr></tbody></table><h2 id="Oikaze\Mail\MailerInterface">interface Oikaze\Mail\MailerInterface</h2><p>Mailing contract (M30)</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">method</td><td><code>send(Oikaze\Mail\Message $message) : bool</code></td><td>送信処理(LogMailer はログ記録・PhpMailer は mail())</td></tr></tbody></table><h2 id="Oikaze\Mail\Message">class Oikaze\Mail\Message</h2><p>Value object for outgoing mail (M30). Fluent builder:</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">prop</td><td><code>$from: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$to: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$cc: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$bcc: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$subject: ?string</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$text: ?string</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$html: ?string</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$attachments: array</code></td><td></td></tr><tr><td class="k">prop</td><td><code>$headers: array</code></td><td></td></tr><tr><td class="k">method</td><td><code>__construct(?string $to = null, ?string $subject = null, ?string $text = null, array $headers = …)</code></td><td></td></tr><tr><td class="k">method</td><td><code>from(string $addresses) : self</code></td><td></td></tr><tr><td class="k">method</td><td><code>to(string $addresses) : self</code></td><td></td></tr><tr><td class="k">method</td><td><code>cc(string $addresses) : self</code></td><td></td></tr><tr><td class="k">method</td><td><code>bcc(string $addresses) : self</code></td><td></td></tr><tr><td class="k">method</td><td><code>subject(string $subject) : self</code></td><td></td></tr><tr><td class="k">method</td><td><code>text(string $body) : self</code></td><td>平文の本文を設定する(M30)</td></tr><tr><td class="k">method</td><td><code>html(string $body) : self</code></td><td>HTML 本文を設定する(M30)</td></tr><tr><td class="k">method</td><td><code>attach(string $path, ?string $displayName = null, string $contentType = &#039;application/octet-stream&#039;) : self</code></td><td>ファイルを添付する(M30)</td></tr><tr><td class="k">method</td><td><code>attachData(string $content, string $name, string $contentType = &#039;application/octet-stream&#039;) : self</code></td><td></td></tr><tr><td class="k">method</td><td><code>header(string $name, string $value) : self</code></td><td></td></tr></tbody></table><h2 id="Oikaze\Mail\PhpMailer">class Oikaze\Mail\PhpMailer</h2><p>PHP mail() based mailer (M30). Subject and From are encoded for RFC 2047; text bodies are sent as 8-bit UTF-8</p><table><thead><tr><th>種別</th><th>シグネチャ</th><th>概要</th></tr></thead><tbody><tr><td class="k">prop</td><td><code>$charset: string</code></td><td></td></tr><tr><td class="k">method</td><td><code>__construct(array $config = …)</code></td><td></td></tr><tr><td class="k">method</td><td><code>send(Oikaze\Mail\Message $message) : bool</code></td><td>mail() による実送信(M30)</td></tr></tbody></table>
+        </article>
+        <nav class="guide-pager"><span class="nav-link muted">← 前のページ</span><span class="nav-link muted">次のページ →</span></nav>
+    </main>
+</div>
+</body>
+</html>
