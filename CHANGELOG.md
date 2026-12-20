@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- (次回リリース対象はここに追加する)
+## [1.0.0-alpha.2] — 2026-12-20
+
+### Fixed
+- `ApcuCache` が CLI（apc.enable_cli=0）環境で silent 失敗していた問題
+  （コンストラクタが明示エラーを投げ、テストは skip 判定へ）
+- CI の dist archive 検査が zip 実ファイル名を glob で扱えていなかった問題
 
 ## [1.0.0-alpha.1] — 2026-12-20
 
@@ -28,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Maintenance mode、FileStorage、Swagger UI 標準出荷、route/list、migrate:fresh、db/seed
 - i18n（Formatter、複数形、locale 対応生成器出力）
 - 開発環境（`Oikaze-docker/`: PHP 8.5 + Apache + MariaDB + Mailpit 一式）
-- Composer 開発環境整備（bin proxy、`$GITIGNORE`、CI: PHP 8.2–8.5 matrix / prefer-lowest /
+- Composer 開発環境整備（bin proxy、CI: PHP 8.2–8.5 matrix / prefer-lowest /
   archive・fresh install 検証、Dependabot、`composer audit` 常設）
 
 ### Fixed
@@ -38,5 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成ビュー `views/site/index.php` が `?>` 未閉鎖で parse error になる問題
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ）
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0-alpha.2...HEAD
+[1.0.0-alpha.2]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0-alpha.2
 [1.0.0-alpha.1]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0-alpha.1
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0-alpha.1...HEAD
