@@ -434,7 +434,7 @@ Soyokaze 雛形生成を追加する。詳細設計・API・受け入れ条件�
 
 | ID | テーマ | 状態 |
 |---|---|---|
-| **M35** | Composer パッケージ整備・CI（`composer.json`、`LICENSE`、`.gitattributes`、bin proxy、CI matrix、archive/fresh install 検証） | 未着手 |
+| **M35** | Composer パッケージ整備・CI（`composer.json`、`LICENSE`、`.gitattributes`、bin proxy、CI matrix、archive/fresh install 検証） | ✅ 完了（2026-12-20）: 521 tests / 2763 assertions、archive 内容検査・fresh install 起動確認済み |
 | **M36** | リリース運用・v1.0 配布（SemVer、CHANGELOG、GitHub Release、Packagist 登録、プレリリース、サポート/セキュリティ運用） | 未着手 |
 
 - 推奨着手順（Phase 4）: **M35 → M36**。

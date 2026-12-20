@@ -8,6 +8,8 @@
 /node_modules/
 /example/node_modules/
 composer.phar
+/oikaze-*.zip
+/oikaze-*.tar*
 
 # --- 実行時データ（キャッシュ / ログ / セッション / 実験DB） --
 #   runtime/ は空ディレクトリを残したいときは .gitkeep を除外対象外に:

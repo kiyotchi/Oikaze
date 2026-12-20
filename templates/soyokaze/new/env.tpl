@@ -1,5 +1,4 @@
-<?php
-// @generated Oikaze — safe to regenerate
+# @generated Oikaze — safe to regenerate
 # Application environment
 OIKAZE_DEBUG=true
 # Locale (ja | en) and application name (shown in titles / CLI)

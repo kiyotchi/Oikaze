@@ -1,5 +1,6 @@
 <?php
 // @generated Oikaze — safe to regenerate
+?>
 <section class="text-center py-16">
     <h1 class="text-4xl font-bold mb-4">Hello, <?= \Oikaze\Web\Html::encode($name) ?>!</h1>
     <p class="text-slate-600">このアプリは <code>bin/oikaze new</code> で生成されました。</p>

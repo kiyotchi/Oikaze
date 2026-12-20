@@ -3,7 +3,10 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../vendor/autoload.php';
+// Composer bin-proxy 対応: `vendor/bin/oikaze` からアプリ側の autoload を読む。
+// リポジトリ内直実行のときは従来どおり ../vendor/autoload.php。
+$autoload = $GLOBALS['_composer_autoload_path'] ?? __DIR__ . '/../vendor/autoload.php';
+require $autoload;
 
 \Oikaze\Support\Env::load('.env'); // .env at the working directory
 

@@ -1,0 +1,27 @@
+# Export rules for dist archives (composer archive / git archive).
+# runtime-referenced dirs (templates/, assets/) must NOT be ignored.
+* text=auto
+
+/tests               export-ignore
+/tests/js            export-ignore
+/document            export-ignore
+/guide               export-ignore
+/example             export-ignore
+/Oikaze-docker       export-ignore
+/.github             export-ignore
+/.editorconfig       export-ignore
+/.gitattributes      export-ignore
+/.gitignore          export-ignore
+/.phpunit.cache      export-ignore
+/phpunit.xml         export-ignore
+/phpstan.neon        export-ignore
+/composer.lock       export-ignore
+/router.php          export-ignore
+/SECURITY.md         export-ignore
+/UPGRADING.md        export-ignore
+*.png                -text
+*.svg                -text
+*.woff2              binary
+
+# Composer binary must keep its exec bit in dist archives
+/bin/oikaze          eol=lf

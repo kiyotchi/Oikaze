@@ -3,11 +3,26 @@
     "description": "Oikaze — a Yii2-like PHP framework with PSR compliance, Tailwind, middleware, and AI integration",
     "type": "library",
     "license": "MIT",
-    "keywords": ["framework", "php", "yii2-like", "psr", "tailwind", "middleware"],
+    "keywords": ["framework", "php", "mvc", "yii2-like", "psr", "tailwind", "orm", "spa", "middleware", "cli", "ai"],
+    "homepage": "https://github.com/kiyotchi/Oikaze",
+    "support": {
+        "issues": "https://github.com/kiyotchi/Oikaze/issues",
+        "source": "https://github.com/kiyotchi/Oikaze",
+        "docs": "https://github.com/kiyotchi/Oikaze/tree/main/guide"
+    },
+    "authors": [
+        {
+            "name": "Oikaze Project",
+            "homepage": "https://github.com/kiyotchi/Oikaze"
+        }
+    ],
     "require": {
         "php": ">=8.2",
+        "ext-ctype": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
         "ext-pdo": "*",
-        "neuron-core/neuron-ai": "^4.1",
+        "neuron-core/neuron-ai": "^4.1.34",
         "nyholm/psr7": "^1.8",
         "nyholm/psr7-server": "^1.1",
         "psr/cache": "^3.0",
@@ -21,13 +36,13 @@
         "psr/simple-cache": "^3.0"
     },
     "require-dev": {
-        "phpunit/phpunit": "^11.5",
-        "phpstan/phpstan": "^1.12"
+        "phpstan/phpstan": "^1.12",
+        "phpunit/phpunit": "^11.5"
     },
+    "bin": ["bin/oikaze"],
     "autoload": {
         "psr-4": {
-            "Oikaze\\": "src/",
-            "Example\\": "example/"
+            "Oikaze\\": "src/"
         },
         "files": [
             "src/Base/functions.php",
@@ -36,11 +51,15 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Oikaze\\Tests\\": "tests/"
+            "Oikaze\\Tests\\": "tests/",
+            "Example\\": "example/"
         }
     },
     "suggest": {
-        "vlucas/phpdotenv": "Alternative .env loader (Oikaze ships a minimal built-in Oikaze\/Support/Env)"
+        "ext-intl": "Required for locale-aware number/date formatting (I18N/Formatter fall back to plain PHP without it)",
+        "ext-apcu": "For the APCu cache adapter",
+        "ext-pcntl + ext-sockets": "For signal-aware CLI queue workers (queue/listen)",
+        "vlucas/phpdotenv": "Alternative .env loader (Oikaze ships a minimal built-in Oikaze/Support/Env)"
     },
     "scripts": {
         "test": "@php vendor/bin/phpunit",
@@ -49,5 +68,28 @@
     },
     "config": {
         "sort-packages": true
+    },
+    "archive": {
+        "exclude": [
+            "tests",
+            "tests/js",
+            "document",
+            "guide",
+            "example",
+            ".github",
+            ".editorconfig",
+            ".gitattributes",
+            ".gitignore",
+            ".DS_Store",
+            ".phpunit.cache",
+            "phpunit.xml",
+            "phpstan.neon",
+            "composer.lock",
+            "router.php",
+            "runtime",
+            "Oikaze-docker",
+            "SECURITY.md",
+            "UPGRADING.md"
+        ]
     }
 }
