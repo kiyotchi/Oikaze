@@ -1,0 +1,61 @@
+# document/ INDEX
+
+`document/` 配下の各文書の一覧と実装状況。AIエージェントはまずここを読み、
+対象文書が「実装済み」「設計のみ」のどちらに当たるかを判別してから探索を始めること。
+実装順序・マイルストーンの詳細は `15-roadmap.md`。プロジェクト全体方針はリポジトリ直下 `../CLAUDE.md`。
+
+> 更新: 2026-12-21(文書追加・状態確認のたびに本 INDEX も更新すること)
+
+## 常用文書
+
+| 文書 | 内容 |
+|---|---|
+| `00-architecture.md` | 全体アーキテクチャ(構成思想・レイヤ) |
+| `15-roadmap.md` | **マイルストーン台帳(M1〜M55 完了記録)**。着手前に必ず参照 |
+| `16-getting-started.md` | 開発者手引き(`bin/oikaze new`、`example/` の動かし方) |
+
+## 機能別設計書(対応実装あり)
+
+M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存在し、振る舞いの詳細は
+`guide/` の利用ガイドも参照。設計書は「当時の設計」であり、実装と細部が異なる場合は実装が正。
+
+| 文書 | 対応実装 |
+|---|---|
+| `01-core-and-di.md` | Di コンテナ・Component/Module |
+| `02-mvc.md` | MVC・Controller/Action |
+| `03-routing.md` | URL 解決(M21 UrlResolver/UrlRule) |
+| `04-middleware-http.md` | PSR-15 ミドルウェア |
+| `05-database.md` | Db 層(ActiveRecord/Query/Migrator) |
+| `06-validation.md` | Validators |
+| `07-session-auth.md` | Session・Auth・RBAC・TOTP |
+| `08-view-tailwind.md` | View・Tailwind・Widget 群(Blade は `25-blade-plan.md`) |
+| `09-cli-console.md` | CLI(`bin/oikaze`) |
+| `10-worker-queue.md` | Queue/Worker/Scheduler |
+| `11-soyokaze.md` | Soyokaze ジェネレータ |
+| `12-ai-neuron.md` | NeuronAI 統合 |
+| `13-error-logging-security.md` | 例外/ログ/セキュリティ(M29) |
+| `14-testing.md` | テスト戦略・`Testing\TestCase` |
+
+## プラン文書(マイルストーン単位)
+
+| 文書 | マイルストーン | 状態 |
+|---|---|---|
+| `17-crud-gridview.md` | M9 | ✅ 完了 |
+| `18-gii-parity-plan.md` | M10〜M13(Gii パリティ) | ✅ 完了 |
+| `19-yii-gap-plan.md` | M18〜M31(Yii2 ギャップ) | ✅ 完了 |
+| `20-spa-plan.md` | M32〜M34(SPA 支援) | ✅ 実装完了 |
+| `22-release-plan.md` | M35〜M36(Composer 配布・リリース) | ✅ 完了(Packagist `oikaze/oikaze` v1.0.0 公開済み) |
+| `23-dx-plan.md` | M40〜M47(DX・実運用アセット) | ✅ 完了 |
+| `24-manuals-plan.md` | M48〜M50(HTML マニュアル出力) | ✅ 完了 |
+| `25-blade-plan.md` | Blade 任意エンジン・M51〜M53 | ✅ 完了（2026-12-21） |
+| `26-mailer-plan.md` | Symfony Mailer 同梱・M54〜M55 | ✅ 完了（2026-12-21） |
+
+## その他
+
+- `希望機能/` — 開発当初の要望メモ(歴史資料)。
+- 番号は **21 を欠番**(使用されなかった)。
+
+## 保留中(実装しない)
+
+- **LowCode**(Phase 7 相当・M56〜M61 提案)。2026-12-21 時点で設計書は未作成。
+  ユーザーが「計画のまま保持」を決定(2026-12-21)。**実装には着手しないこと**。
