@@ -58,15 +58,17 @@ final class MySqlSchema extends Schema
         $primaryKey = [];
 
         foreach ($columns as $row) {
-            $name = (string) $row['COLUMN_NAME'];
+            // 列ループではテーブル名 $name を上書きしない（上書きすると後段の
+            // loadForeignKeys/loadIndexes に最後の列名が渡り、FK・索引が常に空になる）
+            $colName = (string) $row['COLUMN_NAME'];
             $dbType = strtolower((string) ($row['COLUMN_TYPE'] ?? $row['DATA_TYPE']));
 
             if ($row['COLUMN_KEY'] === 'PRI') {
-                $primaryKey[] = $name;
+                $primaryKey[] = $colName;
             }
 
-            $schemaColumns[$name] = new ColumnSchema(
-                name: $name,
+            $schemaColumns[$colName] = new ColumnSchema(
+                name: $colName,
                 dbType: $dbType,
                 phpType: self::phpType((string) $row['DATA_TYPE']),
                 isPrimaryKey: $row['COLUMN_KEY'] === 'PRI',

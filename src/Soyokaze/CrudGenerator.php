@@ -419,8 +419,9 @@ $index = $this->loader->render('crud', 'index', [
                 $relatedClass = Relations::findRelatedModelClass($this->connection, $fkPair[1]);
                 if ($relatedClass !== null) {
                     $labelAttribute = Relations::labelAttribute($this->connection, $fkPair[1]);
+                    // M71: リレーション列はドットパス('category.name')で表示 Yii2 流
                     $lines[] = sprintf(
-                        "        ['attribute' => '%s', 'relation' => '%s', 'relationLabel' => '%s', 'format' => 'relation', 'filter' => 'select', 'filterItems' => \%s::dropdown()],",
+                        "        ['attribute' => '%s', 'value' => '%s.%s', 'filter' => 'select', 'filterItems' => \%s::dropdown()],",
                         $name,
                         $relationMethod,
                         $labelAttribute,

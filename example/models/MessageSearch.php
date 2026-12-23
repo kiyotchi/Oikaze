@@ -12,7 +12,7 @@ final class MessageSearch extends \Example\models\Message
     public function rules(): array
     {
         return [
-            [['id', 'author', 'body', 'status', 'is_public', 'created_at'], 'safe'],
+            [['id', 'author', 'body', 'status', 'is_public', 'category_id', 'created_at'], 'safe'],
         ];
     }
 

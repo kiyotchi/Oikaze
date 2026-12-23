@@ -39,11 +39,15 @@ final class MessagesController extends Controller
   1 => 'author',
   2 => 'status',
   3 => 'is_public',
+  4 => 'category_id',
+  5 => 'created_at',
 ), '-id');
         $total = (clone $query)->count();
         $pagination = Pagination::fromQuery($params, $total);
 
         $items = (clone $query)
+            // relation カラム表示用の eager load（N+1 回避）
+            ->with(['category'])
             ->orderBy($sort->toQueryOrders())
             ->offset($pagination->offset())
             ->limit($pagination->perPage)
@@ -85,6 +89,11 @@ final class MessagesController extends Controller
             },
         ],        ['attribute' => 'is_public', 'editOnGrid' => true, 'format' => 'boolean',
             'filter' => 'select', 'filterItems' => ['1' => 'はい', '0' => 'いいえ']],
+        //リレーション列(M71): Yii2 流のドットパス 'category.name' で表示。
+        //値は $item->getAttributeValue('category.name')(eager load は actionIndex の with())。
+        //filter は FK 列(attribute)側に付く。旧構文 'relation'/'relationLabel' も引き続き利用可
+        ['attribute' => 'category_id', 'value' => 'category.name', 'filter' => 'select',
+            'filterItems' => \Example\models\Category::dropdown()],
         ['attribute' => 'created_at'],
         ['label' => 'test', 'content' => function( Message $model ): string{ return 'test'; }],
         ['class' => 'actions'],

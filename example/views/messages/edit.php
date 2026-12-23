@@ -19,6 +19,7 @@ use Oikaze\Helpers\Url;
         <?= $form->field($item, 'body')->textarea() ?>
         <?= $form->field($item, 'status')->textInput() ?>
         <?= $form->field($item, 'is_public')->textInput(['type' => 'number']) ?>
+        <?= $form->field($item, 'category_id')->dropDownList(\Example\models\Category::dropdown(), ['prompt' => '— 未選択 —']) ?>
         <div>
             <?= Html::submitButton('保存', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
         </div>
