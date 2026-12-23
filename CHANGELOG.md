@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Db/View: **ドットパス属性(M71)** — ActiveRecord `getAttributeValue('category.name')` が
+  Yii2 流のリレーション連鎖解決に対応(`category.parent.name` 等の 2 段以上も可。
+  中間が hasMany の場合は最初の 1 件、リレーション不存在時は例外でなく null)。
+  GridView は `['attribute' => 'category.name']` / `'value' => 'category.name'`
+  (文字列パス)をサポートし、列見出しは連鎖先モデルの `attributeLabels()` から解決
+  (`getAttributePathLabel()`)。ドットパス列は検索モデル属性ではないためフィルタと
+  セル編集(editOnGrid)の対象外。Soyokaze 生成 CRUD の FK 列は
+  `['attribute' => 'category_id', 'value' => 'category.name', ...]` 形式に変更
+  (旧 `'relation'`/`'relationLabel'` 構文も引き続き利用可)。テスト 12 件追加
+
 ### Fixed
 - Db: `MySqlSchema::loadTableSchema()` が列ループでテーブル名 `$name` を上書きし、後段の FK・索引読み込みに最後の列名が渡っていた問題を修正。MySQL/MariaDB で `TableSchema::foreignKeys`・`indexes` が常に空になり、Soyokaze の relation 生成(FK → belongsTo/hasMany・relation カラム)が効いていなかった。列ループは `$colName` を使い、`OIKAZE_MYSQL_DSN` 付きで実行できる実 DB 回帰テスト(`SchemaOpsTest::testMySqlForeignKeyIndexIntrospection`)を追加(CI はスキップ)
 

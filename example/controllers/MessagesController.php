@@ -89,10 +89,10 @@ final class MessagesController extends Controller
             },
         ],        ['attribute' => 'is_public', 'editOnGrid' => true, 'format' => 'boolean',
             'filter' => 'select', 'filterItems' => ['1' => 'はい', '0' => 'いいえ']],
-        // relation カラム(M10): FK 列は親モデル(Category)の label 値を表示する。
-        // 値の取得は $item->category（hasOne/getCategory）、eager load は actionIndex の with()
-        ['attribute' => 'category_id', 'relation' => 'category', 'relationLabel' => 'name',
-            'format' => 'relation', 'filter' => 'select',
+        //リレーション列(M71): Yii2 流のドットパス 'category.name' で表示。
+        //値は $item->getAttributeValue('category.name')(eager load は actionIndex の with())。
+        //filter は FK 列(attribute)側に付く。旧構文 'relation'/'relationLabel' も引き続き利用可
+        ['attribute' => 'category_id', 'value' => 'category.name', 'filter' => 'select',
             'filterItems' => \Example\models\Category::dropdown()],
         ['attribute' => 'created_at'],
         ['label' => 'test', 'content' => function( Message $model ): string{ return 'test'; }],

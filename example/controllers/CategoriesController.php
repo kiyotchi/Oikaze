@@ -42,6 +42,8 @@ final class CategoriesController extends Controller
         $pagination = Pagination::fromQuery($params, $total);
 
         $items = (clone $query)
+            // hasMany 集計カラム表示用の eager load（N+1 回避）
+            ->with(['messages'])
             ->orderBy($sort->toQueryOrders())
             ->offset($pagination->offset())
             ->limit($pagination->perPage)
@@ -69,6 +71,18 @@ final class CategoriesController extends Controller
         return [
 
         ['attribute' => 'name'],
+        // hasMany リレーションの表示例(M10): 関連メッセージ数のバッジをリンクで表示。
+        // eager load 済みなので count() は追加クエリを発行しない。
+        // クリックで MessageSearch の category_id 絞り込みへ飛ばす
+        // (Html::a は text を encode するため、badge のクラスは <a> 側に付ける)
+        ['label' => 'メッセージ数', 'content' => function (\Example\models\Category $item): string {
+            $n = \count($item->messages);
+            $class = $n > 0
+                ? 'inline-block rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700'
+                : 'inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500';
+
+            return \Oikaze\Helpers\Html::a($n . ' 件', \Oikaze\Helpers\Url::to('/messages', ['MessageSearch' => ['category_id' => (int) $item->id]]), ['class' => $class]);
+        }],
         ['attribute' => 'created_at', 'filter' => 'date-range', 'format' => 'datetime'],
         ['class' => 'actions'],
 

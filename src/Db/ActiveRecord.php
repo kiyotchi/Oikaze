@@ -172,6 +172,13 @@ abstract class ActiveRecord extends Component implements \Oikaze\Validators\Vali
 
     public function getAttributeValue(string $attribute): mixed
     {
+        // Yii2 流ドット記法: 'category.name' / 'category.parent.name' のような
+        // リレーション連鎖経由の値取得(M71)。hasAttribute は列名にドットを含まない
+        // ため 'category.name' と素の列名の衝突は起きない
+        if (str_contains($attribute, '.')) {
+            return $this->resolveAttributePath($attribute);
+        }
+
         if (array_key_exists($attribute, $this->__attributes)) {
             return $this->__attributes[$attribute];
         }
@@ -181,6 +188,72 @@ abstract class ActiveRecord extends Component implements \Oikaze\Validators\Vali
         }
 
         return null;
+    }
+
+    /**
+     * 「リレーション.リレーション.列名」のドットパスを解決する(Yii2 の
+     * DataColumn 'author.name' 相当)。中間の hasMany は最初の 1 件を採用する。
+     * 存在しないリレーション/列は例外ではなく null(表示用途のため)。
+     */
+    private function resolveAttributePath(string $path): mixed
+    {
+        $segments = explode('.', $path);
+        $last = array_pop($segments);
+        $current = $this;
+
+        foreach ($segments as $segment) {
+            if (!$current->hasAttribute($segment) && $current->getRelationQuery($segment) === null) {
+                // 未知のセグメントは例外ではなく null(表示用途のため)
+                return null;
+            }
+            $value = $current->__get($segment);
+            if (is_array($value)) {
+                $value = $value[0] ?? null;
+            }
+            if (!$value instanceof self) {
+                return null;
+            }
+            $current = $value;
+        }
+
+        // 末端: 列 or リレーション末端(hasOne → 実レコード、hasMany → 配列)
+        if ($current->hasAttribute($last)) {
+            return $current->getAttribute($last);
+        }
+        if ($current->getRelationQuery($last) === null) {
+            return null;
+        }
+        $value = $current->__get($last);
+        if ($value instanceof self || is_array($value)) {
+            return $value;
+        }
+
+        return null;
+    }
+
+    /**
+     * ドットパス末端の列ラベルを解決する。'category.name' → Category 型の
+     * attributeLabels()['name']。リレーション連鎖は getRelationQuery() を辿る
+     * (GridView ヘッダ等のラベル用。解決できないパスは '' を返す)。
+     */
+    public function getAttributePathLabel(string $path): string
+    {
+        $segments = explode('.', $path);
+        $last = array_pop($segments);
+        $class = static::class;
+
+        foreach ($segments as $segment) {
+            if (!is_subclass_of($class, self::class)) {
+                return '';
+            }
+            $query = (new $class())->getRelationQuery($segment);
+            if ($query === null || !is_subclass_of($query->modelClass, self::class)) {
+                return '';
+            }
+            $class = $query->modelClass;
+        }
+
+        return (new $class())->getAttributeLabel($last);
     }
 
     public function setAttribute(string $attribute, mixed $value): void

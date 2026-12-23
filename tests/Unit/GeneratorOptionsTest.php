@@ -227,7 +227,8 @@ final class GeneratorOptionsTest extends TestCase
         }
         $controller = self::fileContent($defaultFiles, '/controllers/EventsController.php');
         self::assertStringContainsString("'filter' => 'date-range'", $controller);
-        self::assertStringContainsString("'relation' => 'user'", $controller);
+        // M71: リレーション列はドットパス('user.name')の value 文字列で出力される
+        self::assertStringContainsString("'value' => 'user.name'", $controller);
         $search = self::fileContent($defaultFiles, '/EventSearch.php');
         self::assertStringContainsString('created_at_from', $search);
         $detailView = self::fileContent($defaultFiles, '/views/events/view.php');
@@ -248,7 +249,7 @@ final class GeneratorOptionsTest extends TestCase
         }
         $controller2 = self::fileContent($minimalFiles, '/controllers2/EventsController.php');
         self::assertStringNotContainsString("'filter' => 'date-range'", $controller2);
-        self::assertStringNotContainsString("'relation' =>", $controller2);
+        self::assertStringNotContainsString("'value' => 'user.name'", $controller2);
         self::assertStringContainsString("'format' => 'datetime'", $controller2);
         $search2 = self::fileContent($minimalFiles, '/EventSearch.php');
         self::assertStringNotContainsString('created_at_from', $search2);

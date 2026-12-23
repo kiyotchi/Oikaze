@@ -167,7 +167,8 @@ final class GridView
             return null;
         }
         $attribute = $column['attribute'] ?? null;
-        if (!is_string($attribute) || $attribute === '') {
+        if (!is_string($attribute) || $attribute === '' || str_contains($attribute, '.')) {
+            // ドットパス列はリレーション先の値のためグリッド編集不可(M71)
             return null;
         }
 
@@ -316,6 +317,12 @@ final class GridView
 
                 continue;
             }
+            if (str_contains($attribute, '.')) {
+                // ドットパス列は検索モデルの属性でないためフィルタなし(M71)
+                $row .= '<td class="px-3 py-2"></td>' . "\n";
+
+                continue;
+            }
 
             $filter = (string) ($column['filter'] ?? 'text');
             $name = $formName . '[' . $attribute . ']';
@@ -439,7 +446,8 @@ final class GridView
             return (string) ($column['content'])($item);
         }
 
-        // relation 列: 親モデルの label 値（見つからなければ生 id）
+        // relation 列(旧構文): 親モデルの label 値（見つからなければ生 id）。
+        // 新構文は 'attribute' => 'category.name' / 'value' => 'category.name' (M71)
         if (isset($column['relation']) && is_string($column['relation'])) {
             $related = $item?->{$column['relation']} ?? null;
             $labelAttr = is_string($column['relationLabel'] ?? null) ? $column['relationLabel'] : 'name';
@@ -451,9 +459,12 @@ final class GridView
             return Html::encode(self::attributeValue($item, (string) ($column['attribute'] ?? '')));
         }
 
+        // Yii2 相当: 'value' 文字列はドットパス属性として扱う('category.name')
         $value = isset($column['value']) && is_callable($column['value'])
             ? (string) ($column['value'])($item)
-            : self::attributeValue($item, (string) ($column['attribute'] ?? ''));
+            : self::attributeValue($item, is_string($column['value'] ?? null)
+                ? (string) $column['value']
+                : (string) ($column['attribute'] ?? ''));
 
         return match ($column['format'] ?? 'text') {
             'boolean' => self::formatBoolean($value),
@@ -558,8 +569,11 @@ final class GridView
         if (isset($column['attribute']) && is_string($column['attribute'])) {
             $attribute = $column['attribute'];
             if ($labelSource !== null) {
-                $resolved = $labelSource->getAttributeLabel($attribute);
-                if (is_string($resolved) && $resolved !== '') {
+                // ドットパス('category.name')は連鎖先モデルのラベルを解決(M71)
+                $resolved = str_contains($attribute, '.')
+                    ? $labelSource->getAttributePathLabel($attribute)
+                    : $labelSource->getAttributeLabel($attribute);
+                if ($resolved !== '') {
                     return $resolved;
                 }
             }

@@ -146,7 +146,8 @@ trait GridEditTrait
                 continue;
             }
             $attribute = $column['attribute'] ?? null;
-            if (is_string($attribute) && $attribute !== '') {
+            // ドットパス('category.name')はリレーション先の値なので保存不可(M71)
+            if (is_string($attribute) && $attribute !== '' && !str_contains($attribute, '.')) {
                 $attributes[] = $attribute;
             }
         }

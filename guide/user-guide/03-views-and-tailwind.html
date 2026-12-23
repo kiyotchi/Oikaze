@@ -94,6 +94,30 @@ BLOG:{{ $n }}</code></pre>
 <ul><li><strong>保存前フック</strong>: <code>GridEditTrait::gridEditBeforeSave($item)</code> をオーバーライドし、</li></ul>
 <p> 非 null の Response(例: 403)を返すと保存を中断できる(所有権チェック等に使用)。</p>
 <ul><li>手書きコントローラでも <code>GridEditTrait</code> を use すれば同一の保存 API が使える。</li><li>editOnGrid が無い列・CSRF 無しの描画では script も出ない(従来表示と同一)。</li></ul>
+<h3>リレーション列(ドットパス・M71)</h3>
+<p>Yii2 と同じ<strong>ドットパス記法</strong>でリレーション先の列を一覧に表示できます。 <code>リレーション名.リレーション名.列名</code> の連鎖もそのまま書けます。</p>
+<pre><code>public function columns(): array
+{
+    return [
+        [&#039;attribute&#039; =&gt; &#039;title&#039;],
+        //Yii2 流: &#039;category.name&#039;/連鎖は &#039;category.parent.name&#039; でも OK
+        [&#039;attribute&#039; =&gt; &#039;category.name&#039;],
+        // FK 列のまま検索(セレクト)を付け、表示だけドットパスにする書き方
+        // (Soyokaze 生成 CRUD はこの形式で出力する)
+        [&#039;attribute&#039; =&gt; &#039;category_id&#039;, &#039;value&#039; =&gt; &#039;category.name&#039;,
+         &#039;filter&#039; =&gt; &#039;select&#039;, &#039;filterItems&#039; =&gt; Category::dropdown()],
+    ];
+}</code></pre>
+<ul><li>値の解決は <code>$item-&gt;getAttributeValue('category.name')</code> が担う。リレーション連鎖</li></ul>
+<p>  (2 段以上)も可。中間が hasMany の場合は最初の 1 件を採用する。</p>
+<ul><li><code>with(['category'])</code> 等で eager load していれば追加クエリは出ない。無い場合は</li></ul>
+<p>  遅延ロード(N+1 になり得る)なので一覧では <code>with()</code> を推奨。</p>
+<ul><li>リレーション先が無いセル(FK が NULL 等)は空表示。</li><li>列見出しは連鎖先モデルの <code>attributeLabels()</code> から解決される</li></ul>
+<p>  (<code>'category.name'</code> → Category の <code>name</code> ラベル)。</p>
+<ul><li>ドットパス列(<code>'attribute' =&gt; 'category.name'</code>)は検索モデルの属性ではないため</li></ul>
+<p>  検索・グリッド編集(editOnGrid)の対象にならない。検索は上の例のように FK 列   (attribute)側に <code>filter</code> を付ける。</p>
+<ul><li>旧構文 <code>'relation' =&gt; 'category', 'relationLabel' =&gt; 'name', 'format' =&gt; 'relation'</code></li></ul>
+<p>  も引き続き動作するが、新規はドットパス推奨。</p>
 <h3>HTML ヘルパ</h3>
 <p><code>Html::input()/label()/tag()/csrfField()/firstError()</code> — エスケープは自動、属性は <code>['required' =&gt; true]</code> 形式。</p>
 <p>手書きビューでは Yii2 相当のフルセット <code>Oikaze\Helpers\Html</code>(M66)も使えます: タグ/フォーム要素一式・モデル連動 <code>active*</code> 系・Tailwind クラスプリセット(<code>Html::setTagClasses()</code>)。 <code>Web\Html</code> は内部用のコンパクト版として併存します(一覧は <a href="18-helpers.html">ヘルパー章</a>)。 Soyokaze が生成するビューも <code>Helpers\Html</code> と <code>Helpers\Url</code> ベースです(M66/M70 拡張)。</p>

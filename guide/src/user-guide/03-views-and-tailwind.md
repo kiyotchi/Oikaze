@@ -135,6 +135,39 @@ public function columns(): array
 - 手書きコントローラでも `GridEditTrait` を use すれば同一の保存 API が使える。
 - editOnGrid が無い列・CSRF 無しの描画では script も出ない(従来表示と同一)。
 
+## リレーション列(ドットパス・M71)
+
+Yii2 と同じ**ドットパス記法**でリレーション先の列を一覧に表示できます。
+`リレーション名.リレーション名.列名` の連鎖もそのまま書けます。
+
+```php
+public function columns(): array
+{
+    return [
+        ['attribute' => 'title'],
+        //Yii2 流: 'category.name'/連鎖は 'category.parent.name' でも OK
+        ['attribute' => 'category.name'],
+        // FK 列のまま検索(セレクト)を付け、表示だけドットパスにする書き方
+        // (Soyokaze 生成 CRUD はこの形式で出力する)
+        ['attribute' => 'category_id', 'value' => 'category.name',
+         'filter' => 'select', 'filterItems' => Category::dropdown()],
+    ];
+}
+```
+
+- 値の解決は `$item->getAttributeValue('category.name')` が担う。リレーション連鎖
+  (2 段以上)も可。中間が hasMany の場合は最初の 1 件を採用する。
+- `with(['category'])` 等で eager load していれば追加クエリは出ない。無い場合は
+  遅延ロード(N+1 になり得る)なので一覧では `with()` を推奨。
+- リレーション先が無いセル(FK が NULL 等)は空表示。
+- 列見出しは連鎖先モデルの `attributeLabels()` から解決される
+  (`'category.name'` → Category の `name` ラベル)。
+- ドットパス列(`'attribute' => 'category.name'`)は検索モデルの属性ではないため
+  検索・グリッド編集(editOnGrid)の対象にならない。検索は上の例のように FK 列
+  (attribute)側に `filter` を付ける。
+- 旧構文 `'relation' => 'category', 'relationLabel' => 'name', 'format' => 'relation'`
+  も引き続き動作するが、新規はドットパス推奨。
+
 ## HTML ヘルパ
 `Html::input()/label()/tag()/csrfField()/firstError()` — エスケープは自動、属性は `['required' => true]` 形式。
 

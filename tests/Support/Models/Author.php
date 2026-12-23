@@ -19,6 +19,11 @@ final class Author extends ActiveRecord
         return [];
     }
 
+    public function attributeLabels(): array
+    {
+        return ['name' => '著者名'];
+    }
+
     public function getProfile(): ActiveQuery
     {
         return $this->hasOne(Profile::class, ['author_id' => 'id']);

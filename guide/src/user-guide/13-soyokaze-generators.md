@@ -22,5 +22,9 @@ bin/oikaze soyokaze seed/job/middleware/command --name=...
   (送信先・遷移リンク・削除フォームの URL 構築)を使用(M66/M70 拡張)。テンプレートの
   `%LBL_*%` ラベル置換は置換先の文脈(PHP 式の引数か HTML 本文か)で自動的に
   翻訳ラベルの式/本文が選択される。
+- FK 列はリレーション列として `['attribute' => 'category_id', 'value' => 'category.name',
+  'filter' => 'select', ...]` 形式(ドットパス表示・M71)で出力され、
+  `actionIndex` に対応する `with()` の eager load が同梱される。旧構文
+  (`'relation'`/`'relationLabel'`)からの変更点は利用ガイド 03 章「リレーション列」参照。
 - 生成したクラスは `composer dump-autoload` を実行してから使用。
 - Web UI: `bin/oikaze serve` 後 `/soyokaze`(M12 — dry-run に統一 diff プレビュー、M47)。
