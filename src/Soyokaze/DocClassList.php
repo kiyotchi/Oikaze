@@ -218,7 +218,12 @@ HTML;
                 . '<td>' . self::escape(self::describe($reflection->getShortName(), '$' . $property->getName(), $property->getDocComment())) . '</td></tr>';
         }
 
-        foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+        // trait の使用面は protected を含む — 組み込み先のクラスから呼ぶ
+        // protected メソッドこそその API 例(GridEditTrait など)
+        $methodVisibility = $reflection->isTrait()
+            ? \ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_PROTECTED
+            : \ReflectionMethod::IS_PUBLIC;
+        foreach ($reflection->getMethods($methodVisibility) as $method) {
             $declaring = $method->getDeclaringClass()->getName();
             if ($declaring !== $reflection->getName()) {
                 continue; // 継承メソッドは基底クラスのページに掲載

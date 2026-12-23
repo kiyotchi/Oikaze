@@ -525,3 +525,6 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
   `attributeLabels()` から解決(label > FilterModel/先頭 item の getAttributeLabel >
   attribute 名。生成モデルのラベルは DB コメント由来)。テスト 3 件追加
   (**615 tests / 3019 assertions**・PHPStan 0)、guide/17 号書/CHANGELOG 更新+ビルド再生成。
+  ドキュメント監査(2026-12-23): `doc/class-list` が trait の protected メソッドを掲載
+  (「public メンバーなし」になっていた `GridEditTrait` の 3 メソッドが参照可能に)、
+  guide 03 章にモーダル配信(editJs)/保存前フックの追記、13 章に生成 CRUD 同梱の明記。

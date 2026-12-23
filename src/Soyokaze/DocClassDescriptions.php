@@ -41,6 +41,7 @@ final class DocClassDescriptions
         'AccessControl' => 'コールバック結果が false のリクエストを拒否する RBAC ガード(M20)',
         'GridEditTrait::gridEditUpdate' => 'GridView セル編集モーダルの保存(POST {route}/update)を処理(JSON 契約・属性ホワイトリスト)(M62)',
         'GridEditTrait::gridEditAttributesFromColumns' => 'columns() の editOnGrid 属性から保存許可ホワイトリストを抽出する(M63)',
+        'GridEditTrait::gridEditBeforeSave' => '保存直前の拡張ポイント。非 null(Response)を返すと保存を中断する(M62)',
         'TwoFactorMiddleware' => 'TOTP 2FA の再検証ステップを強制する(M30)',
         'MaintenanceModeMiddleware::process' => 'maintenance ファイルがある間、全リクエストに 503 を返す(M44)',
         'MaintenanceModeMiddleware::setDown' => 'メンテナンスモードに入る(down ファイル生成)',

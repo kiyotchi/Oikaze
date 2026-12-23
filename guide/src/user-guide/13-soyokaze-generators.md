@@ -13,6 +13,10 @@ bin/oikaze soyokaze seed/job/middleware/command --name=...
 ```
 
 - 出力は `@generated` ヘッダ付き。`--force` で上書き、既存は SKIP 表示。
+  再生成すると手書き差分は失われる点に注意(`--force` 指定時のみ上書き)。
+- 生成 CRUD コントローラ(M9 以降)には GridView セル編集モーダルの
+  `actionUpdate`(使用するのは `columns()` に `'editOnGrid' => true` を足した列のみ)と
+  `Oikaze\Web\GridEditTrait` が同梱される(利用ガイド 03 章「GridView セル編集モーダル」参照)。
 - テンプレートは `templates/soyokaze/**/*.tpl`。アプリ側 `templates/` で上書き可能(M11)。
 - 生成したクラスは `composer dump-autoload` を実行してから使用。
 - Web UI: `bin/oikaze serve` 後 `/soyokaze`(M12 — dry-run に統一 diff プレビュー、M47)。

@@ -126,6 +126,12 @@ public function columns(): array
  'editOnGrid' => true を足すだけで有効化**され、ホワイトリスト外の属性は保存されない。
 - バリデーションエラーはモーダル内に表示(422)、CSRF は既存 middleware 契約。
  保存成功で現在 URL のままページが再読込されるためソート/絞込/ページ位置は維持される。
+- **モーダルランタイムの配信**: 生成 CRUD コントローラは
+ `$this->app->assets->ensure([\Oikaze\Assets\GridEditAsset::class])[1]` を
+ `GridView` の `editJs` オプションに渡す(編集可能列が無いと script は出ない)。
+ 手書きのビュー/コントローラも同じ行をそのまま使える。
+- **保存前フック**: `GridEditTrait::gridEditBeforeSave($item)` をオーバーライドし、
+ 非 null の Response(例: 403)を返すと保存を中断できる(所有権チェック等に使用)。
 - 手書きコントローラでも `GridEditTrait` を use すれば同一の保存 API が使える。
 - editOnGrid が無い列・CSRF 無しの描画では script も出ない(従来表示と同一)。
 
