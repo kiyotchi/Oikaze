@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Db: `MySqlSchema::loadTableSchema()` が列ループでテーブル名 `$name` を上書きし、後段の FK・索引読み込みに最後の列名が渡っていた問題を修正。MySQL/MariaDB で `TableSchema::foreignKeys`・`indexes` が常に空になり、Soyokaze の relation 生成(FK → belongsTo/hasMany・relation カラム)が効いていなかった。列ループは `$colName` を使い、`OIKAZE_MYSQL_DSN` 付きで実行できる実 DB 回帰テスト(`SchemaOpsTest::testMySqlForeignKeyIndexIntrospection`)を追加(CI はスキップ)
+
 ## [v1.1.0] - 2026-12-23
 
 ヘルパー群 M64〜M70。主要な追加/修正の全文は本セクションに記載します。

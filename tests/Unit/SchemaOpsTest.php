@@ -109,6 +109,64 @@ final class SchemaOpsTest extends TestCase
         self::assertSame('TRUNCATE TABLE `posts`', $builder->sqlTruncateTable('posts'));
     }
 
+    // ---- live MySQL FK / index introspection (M70+ 回帰: 列ループが $name を
+    // 上書きして loadForeignKeys/loadIndexes に最後の列名が渡るバグ) -------------
+
+    /**
+     * 環境変数 OIKAZE_MYSQL_DSN がある環境のみ実行(CI はスキップ)。
+     */
+    public function testMySqlForeignKeyIndexIntrospection(): void
+    {
+        $dsn = (string) \getenv('OIKAZE_MYSQL_DSN');
+        if ($dsn === '') {
+            self::markTestSkipped('OIKAZE_MYSQL_DSN is not set; live MySQL introspection test skipped.');
+        }
+
+        $connection = new Connection([
+            'dsn' => $dsn,
+            'username' => (string) (\getenv('OIKAZE_MYSQL_USER') ?: ''),
+            'password' => (string) (\getenv('OIKAZE_MYSQL_PASS') ?: ''),
+        ]);
+        $schema = $connection->getSchema();
+        $connection->createCommand()->setSql('DROP TABLE IF EXISTS `oikaze_fk_children`')->execute();
+        $connection->createCommand()->setSql('DROP TABLE IF EXISTS `oikaze_fk_parents`')->execute();
+
+        try {
+            $connection->createCommand()->setSql(
+                'CREATE TABLE `oikaze_fk_parents` (`id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, `name` VARCHAR(80))'
+            )->execute();
+            $connection->createCommand()->setSql(
+                'CREATE TABLE `oikaze_fk_children` ('
+                . ' `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,'
+                . ' `title` VARCHAR(80) NOT NULL,'
+                . ' `parent_id` INT NULL)'
+            )->execute();
+            $connection->createCommand()->setSql(
+                'ALTER TABLE `oikaze_fk_children` ADD COLUMN `created_at` DATETIME NULL'
+            )->execute();
+            $connection->createCommand()->setSql(
+                'ALTER TABLE `oikaze_fk_children` ADD CONSTRAINT `fk_children_parent`'
+                . ' FOREIGN KEY (`parent_id`) REFERENCES `oikaze_fk_parents` (`id`) ON DELETE SET NULL'
+            )->execute();
+            $connection->createCommand()->setSql(
+                'CREATE INDEX `idx_children_title` ON `oikaze_fk_children` (`title`)'
+            )->execute();
+
+            // 列が複数あるテーブルでも FK・索引が列数の影響を受けず取得できること
+            $children = $schema->getTableSchema('oikaze_fk_children');
+            self::assertNotNull($children);
+            self::assertCount(1, $children->foreignKeys);
+            self::assertSame(
+                ['columns' => ['parent_id'], 'refTable' => 'oikaze_fk_parents', 'refColumns' => ['id']],
+                $children->foreignKeys[0],
+            );
+            self::assertContains('idx_children_title', $children->indexes);
+        } finally {
+            $connection->createCommand()->setSql('DROP TABLE IF EXISTS `oikaze_fk_children`')->execute();
+            $connection->createCommand()->setSql('DROP TABLE IF EXISTS `oikaze_fk_parents`')->execute();
+        }
+    }
+
     public function testPgsqlMigrationOpSql(): void
     {
         $builder = new SchemaBuilder(new Connection(['dsn' => 'pgsql:host=localhost']));
