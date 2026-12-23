@@ -26,7 +26,14 @@
 ],</code></pre>
 <p><code>/api/v1/items/2</code> → <code>App\controllers\api\ItemsController</code>(<code>Oikaze\Web\RestController</code> を実装すると GET index/view・POST create・PUT update・DELETE delete の REST 動詞ルーティング)。</p>
 <h3>URL ルール</h3>
-<p><code>rules =&gt; ['GET /docs' =&gt; 'site/docs', 'POST /&lt;id:\d+&gt;' =&gt; ['route' =&gt; 'items/create']]</code>。 URL 生成: <code>$this-&gt;createUrl('items/view', ['id' =&gt; 1])</code> / <code>Oikaze\Web\Url::to(...)</code>。</p>
+<p><code>rules =&gt; ['GET /docs' =&gt; 'site/docs', 'POST /&lt;id:\d+&gt;' =&gt; ['route' =&gt; 'items/create']]</code>。 URL 生成: <code>$this-&gt;createUrl('items/view', ['id' =&gt; 1])</code> / <code>Oikaze\Web\Url::to(...)</code>。 ビュー・ウィジェット向けの薄いファサードは <code>Oikaze\Helpers\Url</code>(M70):</p>
+<pre><code>use Oikaze\Helpers\Url;
+
+Url::to(&#039;items/view&#039;, [&#039;id&#039; =&gt; 1]);       // Web\Url::to 委譲(同一契約)
+Url::current([&#039;page&#039; =&gt; 2]);              // 現在 URL + クエリマージ(null で削除)
+Url::base();                              // scheme://host(リクエスト無しは &#039;&#039;)
+Url::home();                              // /
+Url::isRelative(&#039;//cdn&#039;);                  // false</code></pre>
 <h3>コントローラの基本</h3>
 <pre><code>final class ItemsController extends Controller implements RestController
 {
@@ -38,7 +45,7 @@
 <h3>SPA フォールバック</h3>
 <p><code>'spa' =&gt; [...]</code> 設定で、未解決 GET(HTML)が SPA シェルに答える(詳細は <a href="14-spa.html">SPA</a>)。</p>
 <h3>関連</h3>
-<p>クラス: <code>UrlResolver</code> / <code>UrlRule</code> / <code>Controller</code> / REST 表現は <a href="04-database-and-active-record.html">DB 章</a> の Serializer。</p>
+<p>クラス: <code>UrlResolver</code> / <code>UrlRule</code> / <code>Url</code>(Helpers)/ <code>Controller</code> / REST 表現は <a href="04-database-and-active-record.html">DB 章</a> の Serializer。ヘルパー全一覧は <a href="18-helpers.html">ヘルパー章</a>。</p>
         </article>
         <nav class="guide-pager"><a class="nav-link" href="../user-guide/01-install-and-config.html">← 01-install-and-config</a><a class="nav-link" href="../user-guide/03-views-and-tailwind.html">03-views-and-tailwind →</a></nav>
     </main>

@@ -29,7 +29,9 @@ bin/oikaze soyokaze seed/job/middleware/command --name=...</code></pre>
 <p>  再生成すると手書き差分は失われる点に注意(<code>--force</code> 指定時のみ上書き)。</p>
 <ul><li>生成 CRUD コントローラ(M9 以降)には GridView セル編集モーダルの</li></ul>
 <p>  <code>actionUpdate</code>(使用するのは <code>columns()</code> に <code>'editOnGrid' =&gt; true</code> を足した列のみ)と   <code>Oikaze\Web\GridEditTrait</code> が同梱される(利用ガイド 03 章「GridView セル編集モーダル」参照)。</p>
-<ul><li>テンプレートは <code>templates/soyokaze/*<em>/</em>.tpl</code>。アプリ側 <code>templates/</code> で上書き可能(M11)。</li><li>生成したクラスは <code>composer dump-autoload</code> を実行してから使用。</li><li>Web UI: <code>bin/oikaze serve</code> 後 <code>/soyokaze</code>(M12 — dry-run に統一 diff プレビュー、M47)。</li></ul>
+<ul><li>テンプレートは <code>templates/soyokaze/*<em>/</em>.tpl</code>。アプリ側 <code>templates/</code> で上書き可能(M11)。</li><li>生成ビューは <code>Oikaze\Helpers\Html</code>(タグ/フォーム/エラー表示)と <code>Oikaze\Helpers\Url</code></li></ul>
+<p>  (送信先・遷移リンク・削除フォームの URL 構築)を使用(M66/M70 拡張)。テンプレートの   <code>%LBL_*%</code> ラベル置換は置換先の文脈(PHP 式の引数か HTML 本文か)で自動的に   翻訳ラベルの式/本文が選択される。</p>
+<ul><li>生成したクラスは <code>composer dump-autoload</code> を実行してから使用。</li><li>Web UI: <code>bin/oikaze serve</code> 後 <code>/soyokaze</code>(M12 — dry-run に統一 diff プレビュー、M47)。</li></ul>
         </article>
         <nav class="guide-pager"><a class="nav-link" href="../user-guide/12-cli-commands.html">← 12-cli-commands</a><a class="nav-link" href="../user-guide/14-spa.html">14-spa →</a></nav>
     </main>

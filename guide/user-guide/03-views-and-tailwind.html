@@ -96,6 +96,7 @@ BLOG:{{ $n }}</code></pre>
 <ul><li>手書きコントローラでも <code>GridEditTrait</code> を use すれば同一の保存 API が使える。</li><li>editOnGrid が無い列・CSRF 無しの描画では script も出ない(従来表示と同一)。</li></ul>
 <h3>HTML ヘルパ</h3>
 <p><code>Html::input()/label()/tag()/csrfField()/firstError()</code> — エスケープは自動、属性は <code>['required' =&gt; true]</code> 形式。</p>
+<p>手書きビューでは Yii2 相当のフルセット <code>Oikaze\Helpers\Html</code>(M66)も使えます: タグ/フォーム要素一式・モデル連動 <code>active*</code> 系・Tailwind クラスプリセット(<code>Html::setTagClasses()</code>)。 <code>Web\Html</code> は内部用のコンパクト版として併存します(一覧は <a href="18-helpers.html">ヘルパー章</a>)。 Soyokaze が生成するビューも <code>Helpers\Html</code> と <code>Helpers\Url</code> ベースです(M66/M70 拡張)。</p>
 <h3>関連</h3>
 <p>Bootstrap 相当の部品は持たない(Tailwind プリセットのみ)。</p>
         </article>
