@@ -89,6 +89,10 @@ BLOG:{{ $n }}</code></pre>
 <p> コントローラは <code>use Oikaze\Web\GridEditTrait;</code> を入れ、許可属性を  <code>gridEditAttributesFromColumns($this-&gt;columns())</code> で導出する — <strong><code>columns()</code> に  'editOnGrid' =&gt; true を足すだけで有効化</strong>され、ホワイトリスト外の属性は保存されない。</p>
 <ul><li>バリデーションエラーはモーダル内に表示(422)、CSRF は既存 middleware 契約。</li></ul>
 <p> 保存成功で現在 URL のままページが再読込されるためソート/絞込/ページ位置は維持される。</p>
+<ul><li><strong>モーダルランタイムの配信</strong>: 生成 CRUD コントローラは</li></ul>
+<p> <code>$this-&gt;app-&gt;assets-&gt;ensure([\Oikaze\Assets\GridEditAsset::class])[1]</code> を  <code>GridView</code> の <code>editJs</code> オプションに渡す(編集可能列が無いと script は出ない)。  手書きのビュー/コントローラも同じ行をそのまま使える。</p>
+<ul><li><strong>保存前フック</strong>: <code>GridEditTrait::gridEditBeforeSave($item)</code> をオーバーライドし、</li></ul>
+<p> 非 null の Response(例: 403)を返すと保存を中断できる(所有権チェック等に使用)。</p>
 <ul><li>手書きコントローラでも <code>GridEditTrait</code> を use すれば同一の保存 API が使える。</li><li>editOnGrid が無い列・CSRF 無しの描画では script も出ない(従来表示と同一)。</li></ul>
 <h3>HTML ヘルパ</h3>
 <p><code>Html::input()/label()/tag()/csrfField()/firstError()</code> — エスケープは自動、属性は <code>['required' =&gt; true]</code> 形式。</p>

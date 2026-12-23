@@ -25,7 +25,11 @@ bin/oikaze soyokaze module --id=admin
 bin/oikaze soyokaze spa [--preset=vite]
 bin/oikaze soyokaze migration --name=create_widgets
 bin/oikaze soyokaze seed/job/middleware/command --name=...</code></pre>
-<ul><li>出力は <code>@generated</code> ヘッダ付き。<code>--force</code> で上書き、既存は SKIP 表示。</li><li>テンプレートは <code>templates/soyokaze/*<em>/</em>.tpl</code>。アプリ側 <code>templates/</code> で上書き可能(M11)。</li><li>生成したクラスは <code>composer dump-autoload</code> を実行してから使用。</li><li>Web UI: <code>bin/oikaze serve</code> 後 <code>/soyokaze</code>(M12 — dry-run に統一 diff プレビュー、M47)。</li></ul>
+<ul><li>出力は <code>@generated</code> ヘッダ付き。<code>--force</code> で上書き、既存は SKIP 表示。</li></ul>
+<p>  再生成すると手書き差分は失われる点に注意(<code>--force</code> 指定時のみ上書き)。</p>
+<ul><li>生成 CRUD コントローラ(M9 以降)には GridView セル編集モーダルの</li></ul>
+<p>  <code>actionUpdate</code>(使用するのは <code>columns()</code> に <code>'editOnGrid' =&gt; true</code> を足した列のみ)と   <code>Oikaze\Web\GridEditTrait</code> が同梱される(利用ガイド 03 章「GridView セル編集モーダル」参照)。</p>
+<ul><li>テンプレートは <code>templates/soyokaze/*<em>/</em>.tpl</code>。アプリ側 <code>templates/</code> で上書き可能(M11)。</li><li>生成したクラスは <code>composer dump-autoload</code> を実行してから使用。</li><li>Web UI: <code>bin/oikaze serve</code> 後 <code>/soyokaze</code>(M12 — dry-run に統一 diff プレビュー、M47)。</li></ul>
         </article>
         <nav class="guide-pager"><a class="nav-link" href="../user-guide/12-cli-commands.html">← 12-cli-commands</a><a class="nav-link" href="../user-guide/14-spa.html">14-spa →</a></nav>
     </main>
