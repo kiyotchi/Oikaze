@@ -169,11 +169,17 @@ final class Command
             '/:([a-zA-Z_][a-zA-Z0-9_]*)/',
             static function (array $match) use (&$bound, $params): string {
                 $name = $match[1];
-                if (!array_key_exists($name, $params)) {
+                // accept both bindValues(['id' => v]) and ([':id' => v]) — the
+                // colon-prefixed form must not silently drop the binding
+                if (array_key_exists($name, $params)) {
+                    $value = $params[$name];
+                } elseif (array_key_exists(':' . $name, $params)) {
+                    $value = $params[':' . $name];
+                } else {
                     return $match[0]; // unknown marker, left as-is
                 }
                 $marker = ':p' . (\count($bound) + 1);
-                $bound[$marker] = $params[$name];
+                $bound[$marker] = $value;
 
                 return $marker;
             },

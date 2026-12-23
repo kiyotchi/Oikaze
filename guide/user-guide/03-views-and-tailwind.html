@@ -65,6 +65,31 @@ BLOG:{{ $n }}</code></pre>
 
 \Oikaze\View\GridView / ListView / DetailView / Breadcrumbs / LinkPager / Pjax</code></pre>
 <p>Widget は(Blade 導入時も)生 PHP テンプレートのまま。</p>
+<h3>GridView セル編集モーダル(editOnGrid・M62〜M63)</h3>
+<p>列見出し(とモーダルのタイトル)は、<code>'label'</code> で列に直接指定しない限り <strong>モデルの <code>attributeLabels()</code> から解決</strong>される(生成モデルの attributeLabels は DB コメント由来なので、見出しにも DB のコメント/モデルラベルが使われる)。 <code>attributeLabels</code> に無い属性は従来どおり属性名がそのまま出る。</p>
+<p><code>columns()</code> の各列は <code>'value' =&gt; fn($item) =&gt; ...</code>(文字列として <code>format</code> 経由・ エスケープ付き)のほか、<strong><code>'content' =&gt; fn($item) =&gt; ...</code>(セル HTML 全体の raw 上書き・ Yii2 の DataColumn <code>content</code> 相当)</strong>が使える。<code>content</code> は <code>value</code>/<code>attribute</code>/ <code>format</code> より優先され、エスケープは開発者責任。</p>
+<pre><code>[&#039;label&#039; =&gt; &#039;中身&#039;, &#039;content&#039; =&gt; fn ($item) =&gt; &#039;&lt;strong&gt;&#039; . Html::encode((string) $item-&gt;body) . &#039;&lt;/strong&gt;&#039;],</code></pre>
+<p><code>columns()</code> の指定に <code>'editOnGrid' =&gt; true</code> を付けると、一覧のその列は「クリック → 列に準じた入力部品のモーダル → 保存/キャンセル → 一覧更新」になる。グリッド上に input を置く形ではなくYii2 の editable column とは別物で、モーダルはバニラ JS (<code>GridEditAsset</code> が配信する <code>grid-edit.js</code>)が data 属性契約だけで組み立てる。</p>
+<pre><code>public function columns(): array
+{
+    return [
+        [&#039;attribute&#039; =&gt; &#039;id&#039;],
+        [&#039;attribute&#039; =&gt; &#039;name&#039;,        &#039;editOnGrid&#039; =&gt; true],                    // テキスト
+        [&#039;attribute&#039; =&gt; &#039;status&#039;,      &#039;editOnGrid&#039; =&gt; true,
+         &#039;editItems&#039; =&gt; [&#039;draft&#039; =&gt; &#039;下書き&#039;, &#039;published&#039; =&gt; &#039;公開&#039;]],          // ラジオ
+        [&#039;attribute&#039; =&gt; &#039;body&#039;,        &#039;editOnGrid&#039; =&gt; true, &#039;editInput&#039; =&gt; &#039;textarea&#039;],
+        [&#039;attribute&#039; =&gt; &#039;is_public&#039;,   &#039;editOnGrid&#039; =&gt; true, &#039;format&#039; =&gt; &#039;boolean&#039;], // チェックボックス
+        [&#039;attribute&#039; =&gt; &#039;created_at&#039;,  &#039;format&#039; =&gt; &#039;datetime&#039;],
+        [&#039;class&#039; =&gt; &#039;actions&#039;],
+    ];
+}</code></pre>
+<ul><li><strong>入力部品の自動判定</strong>(<code>editInput</code> で上書可): <code>format: boolean</code> → checkbox /</li></ul>
+<p>  <code>format: date|datetime</code> → 日時 / <code>filter: select</code> → ラジオ(選択肢は <code>editItems</code>  優先・次点で <code>filterItems</code> を流用) / <code>filter: number</code> → 数値 / 既定は text。  選択肢が必要な部品で選択肢が無い列は編集不可セルとして描画される。</p>
+<ul><li><strong>保存</strong>: <code>POST {route}/update</code>(生成 CRUD テンプレートに同梱の <code>actionUpdate</code>)。</li></ul>
+<p> コントローラは <code>use Oikaze\Web\GridEditTrait;</code> を入れ、許可属性を  <code>gridEditAttributesFromColumns($this-&gt;columns())</code> で導出する — <strong><code>columns()</code> に  'editOnGrid' =&gt; true を足すだけで有効化</strong>され、ホワイトリスト外の属性は保存されない。</p>
+<ul><li>バリデーションエラーはモーダル内に表示(422)、CSRF は既存 middleware 契約。</li></ul>
+<p> 保存成功で現在 URL のままページが再読込されるためソート/絞込/ページ位置は維持される。</p>
+<ul><li>手書きコントローラでも <code>GridEditTrait</code> を use すれば同一の保存 API が使える。</li><li>editOnGrid が無い列・CSRF 無しの描画では script も出ない(従来表示と同一)。</li></ul>
 <h3>HTML ヘルパ</h3>
 <p><code>Html::input()/label()/tag()/csrfField()/firstError()</code> — エスケープは自動、属性は <code>['required' =&gt; true]</code> 形式。</p>
 <h3>関連</h3>

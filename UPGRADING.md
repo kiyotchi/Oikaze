@@ -29,3 +29,16 @@
   `composer require illuminate/view` のうえ、`viewEngine => 'blade'`（アプリ）・
   `Controller::$viewEngine = 'blade'`（コントローラー）・`render($view, $params, 'blade')`（メソッド）のいずれかで選択。
   未導入・未選択のアプリは従来どおり生 PHP テンプレートで動作します。
+
+## 1.0 → 開発版（GridView セル編集モーダル editOnGrid）
+
+- 破壊的変更なし。追加 API は `soyokaze crud` 生成コントローラ（`use
+  GridEditTrait` + `actionUpdate`）と `columns()` の `'editOnGrid' => true` 列のみで、
+  指定が無いグリッドの表示・振る舞いは不変です。
+- 生成コントローラを手書き改変している場合、再生成（`--force`）すると新テンプレート
+  の trait/actionUpdate/`editJs` が入ります。旧テンプレートのままでも、手動で
+  `use Oikaze\Web\GridEditTrait;` + `actionUpdate()` を足せば同等です。
+- DB 層の既存バグ修正: `Command::bindValues([':名前' => ...])`（コロン付きキー）が
+  無視されなくなります（旧挙動は「静かに 0 行マッチ」）。また SQLite の
+  `isAutoIncrement` が正しい単一列 PK 判定になります。外部への影響は既存コードが
+  コロン付きキーを期待しない限りありません。

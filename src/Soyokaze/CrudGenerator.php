@@ -526,6 +526,21 @@ final class %SEARCH_CLASS% extends \%MODEL_USE%
     }
 
     /**
+     * 空文字は「条件なし」として読み込まない。ActiveRecord::setAttribute は列の
+     * phpType に合わせてキャストするため、数値列へ '' を読まされると 0 になり、
+     * 「--(全件)」を選択したのに 0 条件(=真偽選択肢の いいえ 等)が適用されてしまう。
+     * ModelSearchFilter は ''/null をスキップするので、読み込み段階で空を捨てる。
+     */
+    public function setAttribute(string $attribute, mixed $value): void
+    {
+        if (\is_string($value) && trim($value) === '') {
+            return;
+        }
+
+        parent::setAttribute($attribute, $value);
+    }
+
+    /**
      * @param array<string, mixed> $params raw query params (flat or ['%SEARCH_CLASS%' => [...]])
      */
     public function search(array $params = []): \Oikaze\Db\ActiveQuery

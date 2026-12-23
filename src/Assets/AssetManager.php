@@ -128,7 +128,9 @@ final class AssetManager
         }
 
         $inputHash = substr(sha1_file($entry) ?: '0', 0, 10);
-        $bundleHash = substr(sha1($class), 0, 8);
+        // bundle hash covers the scan configuration too — changing sourceDirs
+        // must invalidate the previously compiled output (stale-cache fix, M63)
+        $bundleHash = substr(sha1($class . '|' . implode(',', $bundle->sourceDirs)), 0, 8);
         $target = $this->basePath . '/' . $bundleHash . '-' . $inputHash . '.css';
 
         if (!is_file($target)) {

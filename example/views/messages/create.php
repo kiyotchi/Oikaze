@@ -6,28 +6,20 @@
  * @var string $route
  * @var string $csrf
  */
-use Oikaze\Web\Html;
 
-$firstError = static fn (string $attribute): ?string => $item->getFirstErrors()[$attribute] ?? null;
+use Oikaze\Web\Html;
 
 ?>
 <div class="max-w-xl mx-auto">
     <h1 class="text-xl font-bold mb-6">新規作成</h1>
 
-    <form method="post" action="/<?= Html::encode(ltrim($route, '/')) ?>/create" class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
-        <?= Html::csrfField($csrf) ?>
-        <div>
-            <label for="author" class="block text-sm font-medium text-slate-700 mb-1">author</label>
-            <input type="text" name="author" value="<?= Html::encode((string) $item?->author) ?>" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
-            <?= Html::firstError($item, 'author') ?>
-        </div>
-        <div>
-            <label for="body" class="block text-sm font-medium text-slate-700 mb-1">body</label>
-            <?= Html::textarea('body', (string) $item?->body, ['rows' => 4, 'class' => 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500']) ?>
-            <?= Html::firstError($item, 'body') ?>
-        </div>
+    <?php $form = \Oikaze\View\ActiveForm::begin('/' . ltrim($route, '/') . '/create', ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
+        <?= $form->field($item, 'author')->textInput() ?>
+        <?= $form->field($item, 'body')->textarea() ?>
+        <?= $form->field($item, 'status')->textInput() ?>
+        <?= $form->field($item, 'is_public')->textInput(['type' => 'number']) ?>
         <div>
             <?= Html::button('保存', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
         </div>
-    </form>
+    <?= \Oikaze\View\ActiveForm::end() ?>
 </div>

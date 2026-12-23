@@ -202,6 +202,120 @@ final class SoyokazeGeneratorsTest extends TestCase
     }
 
     /**
+     * M63: 生成 CRUD がセル編集モーダル(M62)の保存先・trait・editJs を含み、
+     * ホワイトリストが columns() の editOnGrid から導出されること。
+     */
+    public function testGeneratedCrudIncludesGridEditEndpoint(): void
+    {
+        \Oikaze\Db\ActiveRecord::setDb($this->db);
+
+        (new \Oikaze\Soyokaze\ModelGenerator(
+            $this->db,
+            $this->namespace . '\\models',
+            $this->tmpDir . '/models',
+        ))->generate('messages')->write();
+        $messageClass = $this->require('models/Message.php');
+
+        $crud = new \Oikaze\Soyokaze\CrudGenerator(
+            $this->db,
+            $this->tmpDir . '/controllers',
+            $this->tmpDir . '/views',
+            $this->namespace . '\\controllers',
+        );
+        $controllerSource = null;
+        foreach ($crud->generate($messageClass) as $file) {
+            $file->write();
+            if (str_ends_with($file->path, 'Search.php')
+                || str_ends_with($file->path, 'MessagesController.php')
+            ) {
+                if (str_ends_with($file->path, 'MessagesController.php')) {
+                    $controllerSource = (string) file_get_contents($file->path);
+                }
+                require_once $file->path;
+            }
+        }
+        self::assertNotNull($controllerSource);
+        self::assertStringContainsString('use Oikaze\Web\GridEditTrait;', $controllerSource);
+        self::assertStringContainsString('public function actionUpdate(', $controllerSource);
+        self::assertStringContainsString('gridEditAttributesFromColumns($this->columns())', $controllerSource);
+        self::assertStringContainsString('GridEditAsset::class', $controllerSource);
+
+        // generated controller boots and serves the index (editJs wiring runs)
+        $app = new \Oikaze\Web\Application(
+            controllerNamespace: $this->namespace . '\\controllers',
+            config: [
+                'viewPath' => $this->tmpDir . '/views',
+                'components' => [\Oikaze\Db\Connection::class => $this->db],
+            ],
+        );
+        $caught = null;
+        $app->events->listen(\Oikaze\Events\ExceptionEvent::class, static function (\Oikaze\Events\ExceptionEvent $event) use (&$caught): void {
+            $caught = $event->exception;
+        });
+        $body = (string) $app->handle(\Oikaze\Web\RequestFactory::create('GET', '/messages'))->getBody();
+        if ($caught !== null) { // 例外は 500 変換前の原因を出すため捕捉表示
+            self::fail('GET /messages threw: ' . $caught::class . ': ' . $caught->getMessage());
+        }
+        self::assertStringContainsString('data-grid="/messages"', $body);
+        self::assertStringNotContainsString('data-edit-', $body); // no editOnGrid column yet
+    }
+
+    /**
+     * M63+: SearchModel は空文字を「条件なし」にする(数値列の '' → 0 キャスト防止)。
+     * これがないと select の -- (空)で検索したのに 0 条件が適用されてしまう。
+     */
+    public function testGeneratedSearchSkipsEmptyStrings(): void
+    {
+        \Oikaze\Db\ActiveRecord::setDb($this->db);
+
+        (new \Oikaze\Soyokaze\ModelGenerator(
+            $this->db,
+            $this->namespace . '\\models',
+            $this->tmpDir . '/models',
+        ))->generate('messages')->write();
+        $messageClass = $this->require('models/Message.php');
+
+        $crud = new \Oikaze\Soyokaze\CrudGenerator(
+            $this->db,
+            $this->tmpDir . '/controllers',
+            $this->tmpDir . '/views',
+            $this->namespace . '\\controllers',
+        );
+        $searchSource = null;
+        foreach ($crud->generate($messageClass) as $file) {
+            $file->write();
+            if (str_ends_with($file->path, 'Search.php')
+                || str_ends_with($file->path, 'MessagesController.php')
+            ) {
+                if (str_ends_with($file->path, 'Search.php')) {
+                    $searchSource = (string) file_get_contents($file->path);
+                }
+                require_once $file->path;
+            }
+        }
+        self::assertNotNull($searchSource);
+        self::assertStringContainsString('public function setAttribute(', $searchSource);
+
+        $app = new \Oikaze\Web\Application(
+            controllerNamespace: $this->namespace . '\\controllers',
+            config: [
+                'viewPath' => $this->tmpDir . '/views',
+                'components' => [\Oikaze\Db\Connection::class => $this->db],
+            ],
+        );
+        for ($i = 1; $i <= 3; $i++) {
+            $row = new $messageClass();
+            $row->load(['author' => 'a' . $i, 'body' => 'b']);
+            $row->save();
+        }
+
+        $get = static fn (string $path): string => (string) $app->handle(\Oikaze\Web\RequestFactory::create('GET', $path))->getBody();
+
+        $body = $get('/messages?MessageSearch%5Bid%5D=&MessageSearch%5Bauthor%5D=');
+        self::assertStringContainsString('全 3 件', $body, '空文字の数値/文字列パラメータは条件にならない');
+    }
+
+    /**
      * M16: 生成 CRUD の Ajax バリデーション（早期分岐・JSON 契約・未保存）。
      */
     public function testGeneratedCrudAjaxValidationContract(): void

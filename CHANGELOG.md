@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- View: GridView の列見出しとセル編集モーダルのタイトルをモデルの `attributeLabels()` から解決(Yii2 `getAttributeLabel` 相当)。ラベル源は FilterModel(SearchModel はモデルのラベルを継承)または先頭 item、`'label'` 指定は最優先。生成モデルの attributeLabels は DB コメント由来なので、一覧の見出しにも DB のラベルが使われる(M63 拡張)
+- View: GridView カラムに `'content' => fn($model) => HTML` を追加(Yii2 DataColumn `content` 相当)。セル HTML 全体を callable で raw 上書きし、`value`/`attribute`/`format` より優先。エスケープは開発者責任(M63 拡張)
+- View: GridView セル編集モーダル(`editOnGrid`)を追加(M62〜M63)。`columns()` の列に `'editOnGrid' => true` を付けると、一覧のセルクリックで列に準じた入力部品(checkbox / radio / text / number / date 等、`editInput` で上書可)のモーダルが開き、保存/キャンセルができる。保存は `POST {route}/update`(生成 CRUD コントローラに同梱の `actionUpdate`・`Oikaze\Web\GridEditTrait`)が処理し、許可属性は `columns()` の editOnGrid から導出されるホワイトリストで絞る(マスアサインメント対策)。バリデーションエラーはモーダル内 422 表示、保存成功で現在 URL のまま再読込(ソート/絞込/ページ位置維持)。モーダルは依存・eval 無しの CSP 安全 JS(`assets/grid/grid-edit.js`・`GridEditAsset`)。手書きコントローラも trait を use すれば同一契約で使用可
 - Mail: Symfony Mailer をコア依存に含め、`Oikaze\Mail\SymfonyMailer`(M54)を追加。config の `components['mailer']` に `class` + `dsn`(例: `smtp://localhost:1025`、`sendmail://default`、`failover(smtp://mx1 smtp://mx2)`) を書けば既定の LogMailer から差し替わる。`MailerInterface`/`Message` 契約は不変(Auth/Notification は無変更)。Transport は lazy 構築、配信失敗(不正 DSN・到達不能等)は例外でなく `false` + error ログ、From 空は `false`。SMTP/Sendmail/null は同梱のみで動作(SES/Postmark 等は symfony/http-client が別途必要)
 - View: Blade テンプレートエンジンをオプションとして選択可能(illuminate/view を `composer require` した場合のみ)。選択の単位は メソッド(`render($view, $params, 'blade')` / `renderBlade()`) > コントローラー(`Controller::$viewEngine`) > アプリ(`viewEngine` 設定) > 既定(php)。blade エンジン時は `.blade.php` をビュー/レイアウト共に先に探索(無ければ従来の `.php`)。生 PHP テンプレートとの混在を許容し、Soyokaze 生成ビューは常に PHP のまま。コンパイル済みテンプレートは `runtime/cache/blade/` に 0755 で配置
 
@@ -35,6 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ai: `/ai/chat` 認可なし利用の注意を生成 CLI に警告表示、Soyokaze `--with-two-factor` にミドルウェア配線の注記
 
 ### Fixed
+- View: GridView の select フィルタで選択肢の value とラベルが入れ替わる問題。`array_merge` が数値キーを再採番するため `['1' => 'はい', '0' => 'いいえ']` が `0=はい/1=いいえ` に化けていた。配列和(`+`)で空選択肢を前置する(M63 拡張)
+- Soyokaze: 生成 SearchModel が空文字を数値列に読み込むと `(int)'' = 0` にキャストされ、select の 「--(全件)」 送信で 0 条件(いいえ 等)が掛かってしまう問題。SearchModel は `setAttribute` で空文字を読み飛ばす(ModelSearchFilter は ''/null をスキップ)(M63 拡張)
+- Assets: Tailwind ビルドのキャッシュキーが entry ファイルのハッシュのみで、`sourceDirs` を変えても古いコンパイル結果が再利用される問題(AppAsset に `src/View` を足したのに GridView 系クラスが CSS 反映されない例)。bundle ハッシュに sourceDirs を含めて無効化されるように(M63 拡張)
+- View: GridView の削除フォームをテーブル内にネストさせない(HTML 不正 — 内側 `<form>` タグはパーサが破棄され、削除ボタンが外側 GET form に属していた)。削除ボタンは `form="grid-delete-{id}"` 属性でテーブル直後の hidden POST フォーム群を参照、"grid-search" 形式の検索フォームに変更
+- Db: `Command::bindValues([':名前' => 値])` のコロン付きキーが `rewriteNamedParams` の照会漏れで黙って無視されていた(SQLite では未バインド=NULL → 静かに 0 行マッチ)。裸キー・コロン付きキーの両方を受け付け、重複出現する同名プレースホルダも安全に処理(M62)
+- Db: SQLite `Schema` の `isAutoIncrement` 判定が CREATE 文全体の正規表現で全列に真を与える問題(上記 `:t` バインド漏れが createSql を常に空にして隠れていた)。単一列 INTEGER PK の rowid 別名判定に修正 — 全列 autoincrement で ModelGenerator の rules() が空になる副作用も解消(M62)
 - Db: 2つ以上の BETWEEN 条件でパラメータ名が衝突し結果が静かに壊れる問題(一意パラメータ名)
 - Db: MySQL ネストトランザクション内 DDL で SAVEPOINT エラーが元の例外を置き換える問題+暗黙コミット後のレベル同期
 - Db: 自然キー PK モデルの insert で lastInsertId を無条件適用し PK が 0 化する問題(`isAutoIncrement` ガード、SQLite の rowid 別名検知も修正)

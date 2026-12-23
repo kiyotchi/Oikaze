@@ -42,19 +42,16 @@ final class SqliteSchema extends Schema
             $primaryKey[] = (string) $row['name'];
         }
 
-        // PRAGMA table_info carries no CREATE statement — read sqlite_master for
-        // auto-increment detection (explicit AUTOINCREMENT or a single-column
-        // INTEGER PRIMARY KEY, which SQLite treats as a rowid alias)
-        $createSql = (string) $this->connection->createCommand()
-            ->setSql("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = :t")
-            ->bindValue(':t', $name)
-            ->queryScalar();
-
         foreach ($info as $row) {
             $dbType = (string) $row['type'];
             $isSingleIntPk = count($primaryKey) === 1
                 && in_array((string) $row['name'], $primaryKey, true)
                 && stripos($dbType, 'int') !== false;
+            // SQLite treats a single-column INTEGER PRIMARY KEY as a rowid alias
+            // (autoincrement-like). The AUTOINCREMENT keyword / whole-statement
+            // regex must NOT leak onto every column (M62: the broken :t binding
+            // below had masked this by always yielding an empty $createSql).
+            $isAutoIncrement = $isSingleIntPk;
             $columns[(string) $row['name']] = new ColumnSchema(
                 name: (string) $row['name'],
                 dbType: $dbType,
@@ -62,8 +59,7 @@ final class SqliteSchema extends Schema
                 isPrimaryKey: in_array((string) $row['name'], $primaryKey, true),
                 isNullable: !((bool) $row['notnull']),
                 defaultValue: $row['dflt_value'],
-                isAutoIncrement: (bool) preg_match('/AUTOINCREMENT/i', $createSql)
-                    || $isSingleIntPk,
+                isAutoIncrement: $isAutoIncrement,
             );
         }
 
