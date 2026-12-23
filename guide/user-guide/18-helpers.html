@@ -84,6 +84,7 @@ Html::error($model, &#039;title&#039;);        // data-error 属性付き(FormAj
 Html::errorSummary($model);</code></pre>
 <p>リンク等の URL は <code>Web\Html::safeUrl()</code> と同一の規約で <code>javascript:</code>/<code>data:</code> スキームを無効化します。</p>
 <p><code>button()</code> は <code>type</code> を強制しません(HTML 既定=submit。フォーム内の保存ボタンはそのままで送信可、キャンセル等には <code>['type' =&gt; 'button']</code> を指定)。<strong>Soyokaze が生成する CRUD 一式と <code>example/</code> アプリのビューも本ヘルパーを使用します</strong>(M66 拡張)。</p>
+<p>生成ビュー・コントローラの URL 構築も <strong><code>Helpers\Url</code> を使用</strong>します(M70 拡張): フォーム送信先(<code>Url::to($route . '/create')</code> 等)、一覧リンク(<code>Url::to($route . '/view/' . id)</code>)。ルーティング変更は UrlResolver の設定に寄せられるため、生成コード側の URL ハードコードを減らせます。</p>
 <h3>FileHelper / Ip</h3>
 <pre><code>FileHelper::normalizePath(&#039;/a\\b//c&#039;);         // &#039;/a/b/c&#039;
 FileHelper::findFiles($dir, [&#039;only&#039; =&gt; [&#039;*.php&#039;], &#039;recursive&#039; =&gt; false]);

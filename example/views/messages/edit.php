@@ -8,12 +8,13 @@
  */
 
 use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 ?>
 <div class="max-w-xl mx-auto">
     <h1 class="text-xl font-bold mb-6">編集 #<?= (int) $item?->id ?></h1>
 
-    <?php $form = \Oikaze\View\ActiveForm::begin('/' . ltrim($route, '/') . '/edit/' . (int) $item?->id, ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
+    <?php $form = \Oikaze\View\ActiveForm::begin(Url::to($route . '/edit/' . (int) $item?->id), ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
         <?= $form->field($item, 'author')->textInput() ?>
         <?= $form->field($item, 'body')->textarea() ?>
         <?= $form->field($item, 'status')->textInput() ?>

@@ -114,6 +114,8 @@ Html::errorSummary($model);
 
 `button()` は `type` を強制しません(HTML 既定=submit。フォーム内の保存ボタンはそのままで送信可、キャンセル等には `['type' => 'button']` を指定)。**Soyokaze が生成する CRUD 一式と `example/` アプリのビューも本ヘルパーを使用します**(M66 拡張)。
 
+生成ビュー・コントローラの URL 構築も **`Helpers\Url` を使用**します(M70 拡張): フォーム送信先(`Url::to($route . '/create')` 等)、一覧リンク(`Url::to($route . '/view/' . id)`)。ルーティング変更は UrlResolver の設定に寄せられるため、生成コード側の URL ハードコードを減らせます。
+
 ## FileHelper / Ip
 
 ```php

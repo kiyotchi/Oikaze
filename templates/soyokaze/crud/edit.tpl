@@ -1,6 +1,7 @@
 <?php
 // @generated Oikaze — safe to regenerate
 use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 /**
 
  * Edit form for %MODEL%
@@ -27,7 +28,7 @@ $firstError = static fn (string $attribute): ?string => $item->getFirstErrors()[
 
 
 
-    <?php $form = \Oikaze\View\ActiveForm::begin('/' . ltrim($route, '/') . '/edit/' . (int) $item?->%PK%, ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
+    <?php $form = \Oikaze\View\ActiveForm::begin(Url::to($route . '/edit/' . (int) $item?->%PK%), ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
 
 %INPUTS%
 

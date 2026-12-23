@@ -544,7 +544,7 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M67** | FileHelper + Ip | ✅ 完了（2026-12-23）: 10 tests 追加・計 693 tests / 3280 assertions・PHPStan 0 |
 | **M68** | Markdown + HtmlPurifier(composer 依存同梱) | ✅ 完了（2026-12-23）: 6 tests 追加・`cebe/markdown ^1.2` + `ezyang/htmlpurifier ^4.18` を require に同梱・計 699 tests / 3294 assertions・PHPStan 0 |
 | **M69** | Console + FormatConverter | ✅ 完了（2026-12-23）: 7 tests 追加・最終 706 tests / 3321 assertions・PHPStan 0。guide 18 章(ヘルパー)追加・DocClassDescriptions 76 エントリ追記・`doc/build-guide --strict`(20 ページ)+`doc/class-list`(28 名前空間)再ビルド |
-| **M70** | Url ヘルパー(`Helpers\Url`: to/toRoute委譲 + current/base/home/isRelative) | ✅ 完了(2026-12-23) : 9 tests 追加・計 715 tests / 3343 assertions・PHPStan 0(M66 拡張+ Docker 実機検証込み) |
+| **M70** | Url ヘルパー(`Helpers\Url`: to/toRoute委譲 + current/base/home/isRelative) | ✅ 完了(2026-12-23) : 9 tests 追加・計 715 tests / 3343 assertions・PHPStan 0(M66 拡張+ Docker 実機検証込み) |。**拡張(2026-12-23)**: 生成 CRUD/auth/form テンプレートと example の URL 構築を Helpers\Url に移行(生成コード側のパス ハードコードを解消)
 
 - 推奨着手順: **M64 → M65 → M66 → M67 → M68 → M69**。品質基準は既存と同一(全テスト緑 + PHPStan level 8 ゼロ)。
 - 完了時はこの表の状態を「✅ 完了(日付・テスト数)」へ更新し、`document/28-helpers-plan.md` のタスクも更新する。

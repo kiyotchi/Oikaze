@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 /**
  * Login form.
@@ -20,7 +21,7 @@ use Oikaze\Helpers\Html;
         </div>
     <?php endif; ?>
 
-    <form method="post" action="/auth/login" class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+    <form method="post" action="<?= Url::to('/auth/login') ?>" class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
         <?= Html::csrfField($csrf) ?>
         <div>
             <?= Html::label('メールアドレス', 'email', ['class' => 'block text-sm font-medium text-slate-700 mb-1']) ?>

@@ -107,12 +107,13 @@ $controller = $this->loader->render('crud', 'controller', [
  * @var string $csrf
  */
 use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 ?>
 <div class="max-w-4xl mx-auto">
     <div class="flex items-center justify-between mb-6">
         <h1 class="text-2xl font-bold">%LBL_LIST%</h1>
-        <?= Html::a(%LBL_CREATE%, '/' . ltrim($route, '/') . '/create', ['class' => 'rounded-lg bg-sky-600 px-4 py-2 text-white text-sm hover:bg-sky-500']) ?>
+        <?= Html::a(%LBL_CREATE%, Url::to($route . '/create'), ['class' => 'rounded-lg bg-sky-600 px-4 py-2 text-white text-sm hover:bg-sky-500']) ?>
     </div>
 
     <?php if ($items === []): ?>
@@ -122,10 +123,10 @@ use Oikaze\Helpers\Html;
     <?php foreach ($items as $item): ?>
         <li class="bg-white rounded-xl border border-slate-200 p-4 flex items-center justify-between gap-4">
             <div>
-                <a href="/<?= Html::encode(ltrim($route, '/')) ?>/view/<?= (int) $item?->%PK% ?>" class="text-sky-700 font-semibold hover:underline">#<?= (int) $item?->%PK% ?></a>
+                <?= Html::a('#' . (int) $item?->%PK%, Url::to($route . '/view/' . (int) $item?->%PK%), ['class' => 'text-sky-700 font-semibold hover:underline']) ?>
                 <span class="text-sm text-slate-600"><?= Html::encode($item?->%FIRST_ATTR% ?? '') ?></span>
             </div>
-            <?= Html::beginForm('/' . ltrim($route, '/') . '/delete', 'post', ['csrfToken' => $csrf]) ?>
+            <?= Html::beginForm(Url::to($route . '/delete'), 'post', ['csrfToken' => $csrf]) ?>
                 <input type="hidden" name="id" value="<?= (int) $item?->%PK% ?>">
                 <?= Html::button(%LBL_DELETE%, ['class' => 'text-xs text-red-500 hover:text-red-700']) ?>
             <?= Html::endForm() ?>
@@ -152,6 +153,7 @@ VIEW, [
  * @var string $route
  */
 use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 ?>
 <div class="max-w-2xl mx-auto">
@@ -159,7 +161,7 @@ use Oikaze\Helpers\Html;
     <dl class="bg-white rounded-xl border border-slate-200 p-6 mb-6 space-y-3">
 %ROWS%
     </dl>
-    <?= Html::a(%LBL_BACK%, '/' . ltrim($route, '/'), ['class' => 'text-sky-600 hover:underline']) ?>
+    <?= Html::a(%LBL_BACK%, Url::to($route), ['class' => 'text-sky-600 hover:underline']) ?>
 </div>
 VIEW, [
             '%MODEL%' => $modelFq,
@@ -178,12 +180,13 @@ VIEW, [
  */
 
 use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 ?>
 <div class="max-w-xl mx-auto">
     <h1 class="text-xl font-bold mb-6">%LBL_CREATE%</h1>
 
-    <?php $form = \Oikaze\View\ActiveForm::begin('/' . ltrim($route, '/') . '/create', ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
+    <?php $form = \Oikaze\View\ActiveForm::begin(Url::to($route . '/create'), ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
 %INPUTS%
         <div>
             <?= Html::submitButton(%LBL_SAVE%, ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
@@ -231,12 +234,13 @@ VIEW, [
  */
 
 use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 ?>
 <div class="max-w-xl mx-auto">
     <h1 class="text-xl font-bold mb-6">%LBL_EDIT% #<?= (int) $item?->%PK% ?></h1>
 
-    <?php $form = \Oikaze\View\ActiveForm::begin('/' . ltrim($route, '/') . '/edit/' . (int) $item?->%PK%, ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
+    <?php $form = \Oikaze\View\ActiveForm::begin(Url::to($route . '/edit/' . (int) $item?->%PK%), ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
 %INPUTS%
         <div>
             <?= Html::submitButton(%LBL_SAVE%, ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
