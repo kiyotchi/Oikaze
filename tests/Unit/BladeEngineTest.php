@@ -180,7 +180,10 @@ final class BladeEngineTest extends TestCase
         $compiled = (array) glob($cachePath . '/*.php');
         self::assertNotSame([], $compiled);
         foreach ($compiled as $file) {
-            self::assertSame(0755, fileperms((string) $file) & 0777);
+            // コンパイル済みテンプレートは同環境ユーザー以外から書き換え可能であっては
+            // ならない(グループ/他者書込禁止)。illuminate/view のバージョンにより
+            // ファイルモードは 0755 / 0644 と異なるため、書込権ビットで検証する。
+            self::assertSame(0, fileperms((string) $file) & 0022);
         }
     }
 
