@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 
 /**
  * Example home page (rendered into the main layout).

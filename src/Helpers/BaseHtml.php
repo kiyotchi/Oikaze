@@ -231,8 +231,12 @@ class BaseHtml
             return static::tag($tag, static::encode($text), $attributes);
         }
         static::applyPreset($attributes, 'button');
+        // type は強制しない(HTML 既定 = submit。Yii2 と同じく呼び出し側が決める)
+        if (!isset($attributes['type'])) {
+            return static::tag('button', static::encode($text), $attributes);
+        }
 
-        return static::tag('button', static::encode($text), ['type' => 'button'] + $attributes);
+        return static::tag('button', static::encode($text), ['type' => $attributes['type']] + $attributes);
     }
 
     /**
@@ -481,6 +485,17 @@ class BaseHtml
         }
 
         return static::tag($tag, implode($separator, $lines), $attributes);
+    }
+
+    /**
+     * Hidden CSRF token field (name `_csrf`, matched by CsrfMiddleware) —
+     * same contract as {@see \Oikaze\Web\Html::csrfField()}.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    protected static function csrfField(string $token, array $attributes = []): string
+    {
+        return static::hiddenInput('_csrf', $token, $attributes);
     }
 
     /**

@@ -74,6 +74,7 @@ Html::setTagClasses([
     &#039;button&#039; =&gt; &#039;rounded-lg bg-sky-600 px-3 py-2 text-white&#039;,
 ]);
 Html::textInput(&#039;q&#039;, $value);        // プリセット class が付く(class 指定時はそちら優先)
+Html::csrfField($csrf);              // name=_csrf の hidden(Web\\Html::csrfField と同一契約)
 
 // モデル連動
 Html::activeLabel($model, &#039;title&#039;);
@@ -82,6 +83,7 @@ Html::activeDropDownList($model, &#039;status&#039;, $items, [&#039;prompt&#039;
 Html::error($model, &#039;title&#039;);        // data-error 属性付き(FormAjax と同一契約)
 Html::errorSummary($model);</code></pre>
 <p>リンク等の URL は <code>Web\Html::safeUrl()</code> と同一の規約で <code>javascript:</code>/<code>data:</code> スキームを無効化します。</p>
+<p><code>button()</code> は <code>type</code> を強制しません(HTML 既定=submit。フォーム内の保存ボタンはそのままで送信可、キャンセル等には <code>['type' =&gt; 'button']</code> を指定)。<strong>Soyokaze が生成する CRUD 一式と <code>example/</code> アプリのビューも本ヘルパーを使用します</strong>(M66 拡張)。</p>
 <h3>FileHelper / Ip</h3>
 <pre><code>FileHelper::normalizePath(&#039;/a\\b//c&#039;);         // &#039;/a/b/c&#039;
 FileHelper::findFiles($dir, [&#039;only&#039; =&gt; [&#039;*.php&#039;], &#039;recursive&#039; =&gt; false]);

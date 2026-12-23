@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 
 /**
  * Login form.
@@ -41,7 +41,7 @@ use Oikaze\Web\Html;
             ログインを保持する（14日）
         </label>
         <div class="flex gap-3 items-center">
-            <?= Html::button('ログイン', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+            <?= Html::submitButton('ログイン', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
             <span class="text-xs text-slate-400">demo@oikaze.dev / password123</span>
         </div>
     </form>

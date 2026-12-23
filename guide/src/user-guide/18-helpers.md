@@ -99,6 +99,7 @@ Html::setTagClasses([
     'button' => 'rounded-lg bg-sky-600 px-3 py-2 text-white',
 ]);
 Html::textInput('q', $value);        // プリセット class が付く(class 指定時はそちら優先)
+Html::csrfField($csrf);              // name=_csrf の hidden(Web\\Html::csrfField と同一契約)
 
 // モデル連動
 Html::activeLabel($model, 'title');
@@ -109,6 +110,8 @@ Html::errorSummary($model);
 ```
 
 リンク等の URL は `Web\Html::safeUrl()` と同一の規約で `javascript:`/`data:` スキームを無効化します。
+
+`button()` は `type` を強制しません(HTML 既定=submit。フォーム内の保存ボタンはそのままで送信可、キャンセル等には `['type' => 'button']` を指定)。**Soyokaze が生成する CRUD 一式と `example/` アプリのビューも本ヘルパーを使用します**(M66 拡張)。
 
 ## FileHelper / Ip
 

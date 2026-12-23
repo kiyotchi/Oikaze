@@ -229,7 +229,7 @@ PHP, [
         $loginView = self::header() . <<<'VIEW'
 <?php
 /** Login form. @var string|null $error @var string $csrf */
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 
 ?>
 <div class="max-w-sm mx-auto py-10">
@@ -255,7 +255,7 @@ use Oikaze\Web\Html;
             <?= Html::input('checkbox', 'rememberMe', '1') ?>
             %T_REMEMBER%
         </label>
-        <?= Html::button('%T_LOGIN%', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+        <?= Html::submitButton('%T_LOGIN%', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
     </form>
 </div>
 VIEW;
@@ -442,7 +442,7 @@ ACTION);
         $viewContent = self::header() . <<<'VIEW'
 <?php
 /** Password reset request. @var bool $sent @var string $csrf */
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 
 ?>
 <div class="max-w-sm mx-auto py-10">
@@ -458,7 +458,7 @@ use Oikaze\Web\Html;
         <?= Html::csrfField($csrf) ?>
         <?= Html::label('%T_EMAIL%', 'email', ['class' => 'block text-sm font-medium text-slate-700 mb-1']) ?>
         <?= Html::input('email', 'email', '', ['id' => 'email', 'class' => 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm']) ?>
-        <?= Html::button('%T_RESET_REQUEST_SUBMIT%', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+        <?= Html::submitButton('%T_RESET_REQUEST_SUBMIT%', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
     </form>
 </div>
 VIEW;
@@ -471,7 +471,7 @@ VIEW;
         $viewContent = self::header() . <<<'VIEW'
 <?php
 /** New password form. @var bool $done @var string|null $error @var string $token @var string $csrf */
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 
 ?>
 <div class="max-w-sm mx-auto py-10">
@@ -492,7 +492,7 @@ use Oikaze\Web\Html;
         <?= Html::input('hidden', 'token', $token) ?>
         <?= Html::label('%T_NEW_PASSWORD_TITLE%', 'password', ['class' => 'block text-sm font-medium text-slate-700 mb-1']) ?>
         <?= Html::input('password', 'password', '', ['id' => 'password', 'class' => 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm']) ?>
-        <?= Html::button('%T_UPDATE%', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+        <?= Html::submitButton('%T_UPDATE%', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
     </form>
     <?php endif; ?>
 </div>
@@ -506,7 +506,7 @@ VIEW;
         $viewContent = self::header() . <<<'VIEW'
 <?php
 /** 2FA code check. @var string|null $error @var string $csrf */
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 
 ?>
 <div class="max-w-sm mx-auto py-10">
@@ -520,7 +520,7 @@ use Oikaze\Web\Html;
         <?= Html::csrfField($csrf) ?>
         <?= Html::label('%T_TWO_FACTOR_CODE%', 'code', ['class' => 'block text-sm font-medium text-slate-700 mb-1']) ?>
         <?= Html::input('text', 'code', '', ['id' => 'code', 'class' => 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm', 'inputmode' => 'numeric']) ?>
-        <?= Html::button('%T_VERIFY%', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+        <?= Html::submitButton('%T_VERIFY%', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
     </form>
 </div>
 VIEW;

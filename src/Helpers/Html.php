@@ -264,6 +264,16 @@ final class Html extends BaseHtml
     }
 
     /**
+     * See {@see BaseHtml::csrfField}().
+     *
+     * @param array<string, mixed> $attributes
+     */
+    public static function csrfField(string $token, array $attributes = []): string
+    {
+        return parent::csrfField($token, $attributes);
+    }
+
+    /**
      * See {@see BaseHtml::beginForm}().
      * @param array<string, mixed> $attributes
      */

@@ -1,6 +1,6 @@
 <?php
 // @generated Oikaze — safe to regenerate
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 /**
 
  * Edit form for %MODEL%
@@ -33,7 +33,7 @@ $firstError = static fn (string $attribute): ?string => $item->getFirstErrors()[
 
         <div>
 
-            <?= Html::button('保存', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+            <?= Html::submitButton('保存', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
 
         </div>
 

@@ -2,7 +2,7 @@
 
 /** Login form. @var string|null $error @var string $csrf */
 
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 
 
 

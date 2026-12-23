@@ -540,7 +540,7 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 |---|---|---|
 | **M64** | ArrayHelper + Json | ✅ 完了（2026-12-23）: 31 tests 新規(ArrayHelper 22/Json 9)・計 646 tests / 3102 assertions・PHPStan 0 |
 | **M65** | StringHelper + VarDumper | ✅ 完了（2026-12-23）: 15 tests 追加・計 661 tests / 3166 assertions・PHPStan 0 |
-| **M66** | Html(Tailwind クラスプリセット含む) | ✅ 完了（2026-12-23）: 22 tests 追加(active* 系/プリセット/エラー表示含む)・計 683 tests / 3234 assertions・PHPStan 0 |
+| **M66** | Html(Tailwind クラスプリセット含む) | ✅ 完了（2026-12-23）: 22 tests 追加(active* 系/プリセット/エラー表示含む)・計 683 tests / 3234 assertions・PHPStan 0。**拡張(2026-12-23)**: 生成 CRUD 一式・example ビューを Helpers\Html 移行・`Html::csrfField()` 追加・`Html::button()` の type 強制を撤去(HTML 既定=submit)。ラベル置換の式/本文使い分け修正。最終 706 tests / 3322 assertions(全ヘルパー完了後の Docker 実機検証込み) |
 | **M67** | FileHelper + Ip | ✅ 完了（2026-12-23）: 10 tests 追加・計 693 tests / 3280 assertions・PHPStan 0 |
 | **M68** | Markdown + HtmlPurifier(composer 依存同梱) | ✅ 完了（2026-12-23）: 6 tests 追加・`cebe/markdown ^1.2` + `ezyang/htmlpurifier ^4.18` を require に同梱・計 699 tests / 3294 assertions・PHPStan 0 |
 | **M69** | Console + FormatConverter | ✅ 完了（2026-12-23）: 7 tests 追加・最終 706 tests / 3321 assertions・PHPStan 0。guide 18 章(ヘルパー)追加・DocClassDescriptions 76 エントリ追記・`doc/build-guide --strict`(20 ページ)+`doc/class-list`(28 名前空間)再ビルド |

@@ -7,7 +7,7 @@
  * @var string $csrf
  */
 
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 
 ?>
 <div class="max-w-xl mx-auto">
@@ -19,7 +19,7 @@ use Oikaze\Web\Html;
         <?= $form->field($item, 'status')->textInput() ?>
         <?= $form->field($item, 'is_public')->textInput(['type' => 'number']) ?>
         <div>
-            <?= Html::button('保存', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+            <?= Html::submitButton('保存', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
         </div>
     <?= \Oikaze\View\ActiveForm::end() ?>
 </div>

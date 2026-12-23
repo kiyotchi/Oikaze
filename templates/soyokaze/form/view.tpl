@@ -1,6 +1,6 @@
 <?php
 // @generated Oikaze — safe to regenerate
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 use Oikaze\Soyokaze\GeneratedCode;
 
 /**

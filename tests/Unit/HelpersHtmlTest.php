@@ -104,7 +104,8 @@ final class HelpersHtmlTest extends TestCase
 
     public function testButtonsAndInputs(): void
     {
-        self::assertSame('<button type="button">Go</button>', Html::button('Go'));
+        self::assertSame('<button>Go</button>', Html::button('Go')); // 既定は submit(HTML 標準)
+        self::assertSame('<button type="button">Cancel</button>', Html::button('Cancel', ['type' => 'button']));
         self::assertSame('<button type="submit">Submit</button>', Html::submitButton());
         self::assertSame('<button type="reset">Reset</button>', Html::resetButton());
         self::assertSame('<input type="text" name="q" value="a">', Html::textInput('q', 'a'));
@@ -177,7 +178,7 @@ final class HelpersHtmlTest extends TestCase
         ]);
 
         self::assertSame('<input type="text" name="q" class="w-full border">', Html::textInput('q'));
-        self::assertSame('<button type="button" class="rounded">Go</button>', Html::button('Go'));
+        self::assertSame('<button class="rounded">Go</button>', Html::button('Go'));
         // caller class wins over preset
         self::assertSame('<input type="text" name="q" class="custom">', Html::textInput('q', null, ['class' => 'custom']));
     }
