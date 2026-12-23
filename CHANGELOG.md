@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.1.0] - 2026-12-23
+
+ヘルパー群 M64〜M70。主要な追加/修正の全文は本セクションに記載します。
+
 ### Added
 - Helpers/生成物: Soyokaze 生成コードの URL 構築を `Helpers\Url` ベースに移行(M70 拡張)。生成ビュー(create/edit の送信先・一覧遷移リンク・basic index の view/delete リンク、auth の各フォーム action・login リンク)と `example/` のビューが `Url::to()` 経由になる。ルート接頭辞等は UrlResolver 設定に寄せられる
 - Helpers: `Oikaze\Helpers\Url` を追加(M70)。M21 の `Web\Url`(`to`/`toRoute`)を委譲し、Yii2 相当の `current()`(現在 URL へのクエリマージ・`null` でパラメータ削除・`absolute` で scheme://host から生成)、`base()`、`home()`、`isRelative()` を追加。クエリは `Request::current()` の queryParams(正本)を優先し URI クエリにフォールバック
