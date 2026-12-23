@@ -17,7 +17,7 @@
         <article>
 <h2>ヘルパー</h2>
 <p>Yii2 相当のヘルパークラス群(<code>Oikaze\Helpers\</code>、M64〜M69)。すべて静的メソッドで、 <code>BaseXxx</code> + <code>Xxx extends BaseXxx</code> の二層構造のため、<code>ArrayHelper</code> などを継承した自前クラスへ差し替えて挙動をカスタマイズできます。</p>
-<table><thead><tr><th>ヘルパー</th><th>用途</th></tr></thead><tbody><tr><td><code>ArrayHelper</code></td><td>配列操作(ドット記法パス・index/map/merge/multisort/filter)</td></tr><tr><td><code>Json</code></td><td>HTML セーフな JSON encode/decode</td></tr><tr><td><code>StringHelper</code></td><td>マルチバイト文字列ユーティリティ</td></tr><tr><td><code>VarDumper</code></td><td>可読 dump / eval 可能な export</td></tr><tr><td><code>Html</code></td><td>タグ生成・フォーム要素・モデル連動 active* 系</td></tr><tr><td><code>FileHelper</code></td><td>パス正規化・再帰コピー/削除/MIME 判定</td></tr><tr><td><code>Ip</code></td><td>IPv4/IPv6 CIDR・ワイルドカードマッチ</td></tr><tr><td><code>Markdown</code></td><td>Markdown → HTML(cebe/markdown)</td></tr><tr><td><code>HtmlPurifier</code></td><td>HTML サニタイズ(ezyang/htmlpurifier)</td></tr><tr><td><code>Console</code></td><td>CLI 向け ANSI 色・対話プロンプト</td></tr><tr><td><code>FormatConverter</code></td><td>ICU ↔ PHP 日付フォーマット変換</td></tr><tr><td>`Inflector`(`Oikaze\Base`)</td><td>キャメル/スネーク・単数複数・モデルクラス名</td></tr></tbody></table>
+<table><thead><tr><th>ヘルパー</th><th>用途</th></tr></thead><tbody><tr><td><code>ArrayHelper</code></td><td>配列操作(ドット記法パス・index/map/merge/multisort/filter)</td></tr><tr><td><code>Json</code></td><td>HTML セーフな JSON encode/decode</td></tr><tr><td><code>StringHelper</code></td><td>マルチバイト文字列ユーティリティ</td></tr><tr><td><code>VarDumper</code></td><td>可読 dump / eval 可能な export</td></tr><tr><td><code>Html</code></td><td>タグ生成・フォーム要素・モデル連動 active* 系</td></tr><tr><td><code>FileHelper</code></td><td>パス正規化・再帰コピー/削除/MIME 判定</td></tr><tr><td><code>Ip</code></td><td>IPv4/IPv6 CIDR・ワイルドカードマッチ</td></tr><tr><td><code>Markdown</code></td><td>Markdown → HTML(cebe/markdown)</td></tr><tr><td><code>HtmlPurifier</code></td><td>HTML サニタイズ(ezyang/htmlpurifier)</td></tr><tr><td><code>Console</code></td><td>CLI 向け ANSI 色・対話プロンプト</td></tr><tr><td><code>Url</code></td><td>URL 生成(`Web\Url` 委譲 + current/base/home/isRelative)</td></tr><tr><td><code>FormatConverter</code></td><td>ICU ↔ PHP 日付フォーマット変換</td></tr><tr><td>`Inflector`(`Oikaze\Base`)</td><td>キャメル/スネーク・単数複数・モデルクラス名</td></tr></tbody></table>
 <pre><code>use Oikaze\Helpers\{ArrayHelper, Json, StringHelper, VarDumper};
 use Oikaze\Helpers\{Html, FileHelper, Ip, Markdown, HtmlPurifier};
 use Oikaze\Helpers\{Console, FormatConverter};</code></pre>
@@ -108,6 +108,15 @@ HtmlPurifier::process($userHtml);    // script 等を除去(既定は安全な�
 HtmlPurifier::process($userHtml, [&#039;HTML.Allowed&#039; =&gt; &#039;b,p&#039;]);
 HtmlPurifier::setDefaults([...]);    // 框架全体の既定オプション(null で解除)</code></pre>
 <p>Markdown の出力は<strong>入力を信頼</strong>します。ユーザー入力を表示するときは <code>HtmlPurifier::process()</code> を通してください。</p>
+<h3>Url</h3>
+<p>M21 の <code>Oikaze\Web\Url</code>(<code>to()</code>/<code>toRoute()</code>)を委譲しつつ、Yii2 相当の便利メソッドを追加。</p>
+<pre><code>Url::to(&#039;post/view&#039;, [&#039;id&#039; =&gt; 42]);   // ルート/配列/相対パス/外部 URL(Web\Url::to と同一契約)
+Url::current([&#039;page&#039; =&gt; 2]);          // 現在 URL にパラメータをマージ(null で削除)
+Url::current();                       // 現在の path?query
+Url::current([], absolute: true);     // scheme://host から生成
+Url::base();                          // 現在リクエストの scheme://host(なしは &#039;&#039;)
+Url::home();                          // &#039;/&#039;(resolver 経由)
+Url::isRelative(&#039;/messages&#039;);         // スキーム・// なし = true</code></pre>
 <h3>Console</h3>
 <p>CLI コマンド(既存 <code>src/Console</code> の Command と併用)で使える ANSI/対話ユーティリティ。</p>
 <pre><code>Console::ansiFormat(&#039;Error&#039;, [Console::FG_RED, Console::BOLD]);

@@ -27,6 +27,7 @@ Yii2 の `yii\helpers` 以下に相当するヘルパークラス群を `Oikaze\
 | **M67** | FileHelper + Ip(完成 2026-12-23) | `FileHelper`（normalizePath/copyDirectory/removeDirectory/createDirectory/findFiles/getMimeType 系/localize）、`Ip`（inRange/expandIPv6/toLong/getUserIP） | — | M |
 | **M68** | Markdown + HtmlPurifier(完成 2026-12-23) | `Markdown`（process/processParagraph/processToc など cebe/markdown ラッパ）、`HtmlPurifier`（purify/process） | composer 同梱 | M |
 | **M69** | Console + FormatConverter(完成 2026-12-23) | `Console`（ANSI 色/ansiFormat/confirm/select/input・既存 ProgressBar と連携）、`FormatConverter`（ICU↔PHP 日付フォーマット。`Formatter` と連携） | — | M |
+| **M70** | Url ヘルパー(完成 2026-12-23) | `Url`(to/toRoute 委譲 + current/base/home/isRelative。`Web\Url` を正本として委譲)  | — | S |
 
 ## 推奨実装順序
 

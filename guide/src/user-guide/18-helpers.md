@@ -15,6 +15,7 @@ Yii2 相当のヘルパークラス群(`Oikaze\Helpers\`、M64〜M69)。すべ�
 | `Markdown` | Markdown → HTML(cebe/markdown) |
 | `HtmlPurifier` | HTML サニタイズ(ezyang/htmlpurifier) |
 | `Console` | CLI 向け ANSI 色・対話プロンプト |
+| `Url` | URL 生成(`Web\Url` 委譲 + current/base/home/isRelative) |
 | `FormatConverter` | ICU ↔ PHP 日付フォーマット変換 |
 | `Inflector`(`Oikaze\Base`) | キャメル/スネーク・単数複数・モデルクラス名 |
 
@@ -146,6 +147,20 @@ HtmlPurifier::setDefaults([...]);    // 框架全体の既定オプション(nul
 ```
 
 Markdown の出力は**入力を信頼**します。ユーザー入力を表示するときは `HtmlPurifier::process()` を通してください。
+
+## Url
+
+M21 の `Oikaze\Web\Url`(`to()`/`toRoute()`)を委譲しつつ、Yii2 相当の便利メソッドを追加。
+
+```php
+Url::to('post/view', ['id' => 42]);   // ルート/配列/相対パス/外部 URL(Web\Url::to と同一契約)
+Url::current(['page' => 2]);          // 現在 URL にパラメータをマージ(null で削除)
+Url::current();                       // 現在の path?query
+Url::current([], absolute: true);     // scheme://host から生成
+Url::base();                          // 現在リクエストの scheme://host(なしは '')
+Url::home();                          // '/'(resolver 経由)
+Url::isRelative('/messages');         // スキーム・// なし = true
+```
 
 ## Console
 
