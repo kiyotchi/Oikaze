@@ -12,7 +12,7 @@
  * @var list<string> $styles / $scripts / $runtime / $preloads (URL lists)
  * @var string $styleTags / $preloadTags / $scriptTags (ready HTML)
  */
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
 ?>
 <!DOCTYPE html>
 <html lang="<?= Html::encode((string) $boot['locale']) ?>">

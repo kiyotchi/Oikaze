@@ -1,6 +1,7 @@
 <?php
 // @generated Oikaze — safe to regenerate
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 /**
 
  * Create form for %MODEL%
@@ -27,13 +28,13 @@ $firstError = static fn (string $attribute): ?string => $item->getFirstErrors()[
 
 
 
-    <?php $form = \Oikaze\View\ActiveForm::begin('/' . ltrim($route, '/') . '/create', ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
+    <?php $form = \Oikaze\View\ActiveForm::begin(Url::to($route . '/create'), ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
 
 %INPUTS%
 
         <div>
 
-            <?= Html::button('保存', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+            <?= Html::submitButton('保存', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
 
         </div>
 

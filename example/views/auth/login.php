@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 /**
  * Login form.
@@ -20,7 +21,7 @@ use Oikaze\Web\Html;
         </div>
     <?php endif; ?>
 
-    <form method="post" action="/auth/login" class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+    <form method="post" action="<?= Url::to('/auth/login') ?>" class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
         <?= Html::csrfField($csrf) ?>
         <div>
             <?= Html::label('メールアドレス', 'email', ['class' => 'block text-sm font-medium text-slate-700 mb-1']) ?>
@@ -41,7 +42,7 @@ use Oikaze\Web\Html;
             ログインを保持する（14日）
         </label>
         <div class="flex gap-3 items-center">
-            <?= Html::button('ログイン', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+            <?= Html::submitButton('ログイン', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
             <span class="text-xs text-slate-400">demo@oikaze.dev / password123</span>
         </div>
     </form>

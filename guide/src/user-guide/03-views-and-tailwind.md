@@ -138,5 +138,10 @@ public function columns(): array
 ## HTML ヘルパ
 `Html::input()/label()/tag()/csrfField()/firstError()` — エスケープは自動、属性は `['required' => true]` 形式。
 
+手書きビューでは Yii2 相当のフルセット `Oikaze\Helpers\Html`(M66)も使えます:
+タグ/フォーム要素一式・モデル連動 `active*` 系・Tailwind クラスプリセット(`Html::setTagClasses()`)。
+`Web\Html` は内部用のコンパクト版として併存します(一覧は [ヘルパー章](18-helpers.md))。
+Soyokaze が生成するビューも `Helpers\Html` と `Helpers\Url` ベースです(M66/M70 拡張)。
+
 ## 関連
 Bootstrap 相当の部品は持たない(Tailwind プリセットのみ)。

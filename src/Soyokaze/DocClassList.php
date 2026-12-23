@@ -195,13 +195,37 @@ HTML;
     }
 
     /**
+     * Renormalises a reflected type string: PHP バージョン差異(self 系の解決有無)を
+     * 一定に保つため、メソッドの宣言クラス自身を指す型は `self` に統一する。
+     */
+    private static function typeString(\ReflectionType $type, string $declaringClass): string
+    {
+        $name = (string) $type;
+        $nullable = str_starts_with($name, '?');
+        $core = trim($name, '?');
+
+        // PHP 8.5 では self/static/parent が Reflection で FQCN に解決される。
+        // バージョン差分を吸収し、宣言クラス自身を指す型は常に `self` 表記に統一する。
+        if (in_array($core, ['self', 'static', 'parent'], true)
+            || $core === $declaringClass
+            || $core === '\\' . $declaringClass) {
+            return ($nullable ? '?' : '') . 'self';
+        }
+
+        return $name;
+    }
+
+    /**
      * @param ReflectionClass<object> $reflection
      */
     private static function membersHtml(ReflectionClass $reflection): string
     {
         $rows = '';
 
-        foreach ($reflection->getReflectionConstants() as $constant) {
+        $constants = $reflection->getReflectionConstants();
+        usort($constants, static fn (\ReflectionClassConstant $a, \ReflectionClassConstant $b): int =>
+            strcmp($a->getName(), $b->getName()));
+        foreach ($constants as $constant) {
             if (!$constant->isPublic() || self::internalDoc($constant->getDocComment())) {
                 continue;
             }
@@ -209,11 +233,16 @@ HTML;
                 . '<td>' . self::escape(self::describe($reflection->getShortName(), self::escape($constant->getName()), $constant->getDocComment())) . '</td></tr>';
         }
 
-        foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+        $properties = $reflection->getProperties(\ReflectionProperty::IS_PUBLIC);
+        usort($properties, static fn (\ReflectionProperty $a, \ReflectionProperty $b): int =>
+            strcmp($a->getName(), $b->getName()));
+        foreach ($properties as $property) {
             if ($property->getDeclaringClass()->getName() !== $reflection->getName() || self::internalDoc($property->getDocComment())) {
                 continue;
             }
-            $type = $property->hasType() ? (string) $property->getType() : '';
+            $declaring = $property->getDeclaringClass()->getName();
+            $propertyType = $property->getType();
+            $type = $propertyType !== null ? self::typeString($propertyType, $declaring) : '';
             $rows .= '<tr><td class="k">prop</td><td><code>' . self::escape('$' . $property->getName() . ($type !== '' ? ': ' . $type : '')) . '</code></td>'
                 . '<td>' . self::escape(self::describe($reflection->getShortName(), '$' . $property->getName(), $property->getDocComment())) . '</td></tr>';
         }
@@ -223,7 +252,12 @@ HTML;
         $methodVisibility = $reflection->isTrait()
             ? \ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_PROTECTED
             : \ReflectionMethod::IS_PUBLIC;
-        foreach ($reflection->getMethods($methodVisibility) as $method) {
+        $methods = $reflection->getMethods($methodVisibility);
+        // リフレクションの列挙順は PHP バージョンで異なることがある(trait mixin 等)。
+        // 生成物の再ビルド差分ゼロ規約のため、メンバー名順に確定的ソートする。
+        usort($methods, static fn (\ReflectionMethod $a, \ReflectionMethod $b): int =>
+            strcmp($a->getName(), $b->getName()));
+        foreach ($methods as $method) {
             $declaring = $method->getDeclaringClass()->getName();
             if ($declaring !== $reflection->getName()) {
                 continue; // 継承メソッドは基底クラスのページに掲載
@@ -233,13 +267,13 @@ HTML;
             }
             $signature = $method->getName() . '(' . implode(', ', array_map(
                 static fn (\ReflectionParameter $parameter): string =>
-                    ($parameter->getType() !== null ? (string) $parameter->getType() . ' ' : '')
+                    ($parameter->getType() !== null ? self::typeString($parameter->getType(), $method->getDeclaringClass()->getName()) . ' ' : '')
                     . '$' . $parameter->getName()
                     . ($parameter->isDefaultValueAvailable() ? ' = ' . self::renderDefault($parameter) : ''),
                 $method->getParameters(),
             )) . ')';
 
-            $returnType = $method->getReturnType() !== null ? ' : ' . (string) $method->getReturnType() : '';
+            $returnType = $method->getReturnType() !== null ? ' : ' . self::typeString($method->getReturnType(), $method->getDeclaringClass()->getName()) : '';
             $rows .= '<tr><td class="k">method</td><td><code>' . self::escape($signature) . $returnType . '</code></td>'
                 . '<td>' . self::escape(self::describe($reflection->getShortName(), $method->getName(), $method->getDocComment())) . '</td></tr>';
         }

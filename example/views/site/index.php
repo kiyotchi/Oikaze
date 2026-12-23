@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 /**
  * Example home page (rendered into the main layout).
@@ -18,7 +19,7 @@ use Oikaze\Web\Html;
         View + AssetBundle + Tailwind が動作中（PHP <?= Html::encode(PHP_VERSION) ?>）
     </p>
     <div class="flex gap-4 justify-center">
-        <?= Html::a('Messages CRUD →', '/messages', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white hover:bg-sky-500']) ?>
-        <?= Html::a('JSON API', '/site/info', ['class' => 'rounded-lg border border-slate-300 px-5 py-2.5 hover:bg-slate-100']) ?>
+        <?= Html::a('Messages CRUD →', Url::to('/messages'), ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white hover:bg-sky-500']) ?>
+        <?= Html::a('JSON API', Url::to('/site/info'), ['class' => 'rounded-lg border border-slate-300 px-5 py-2.5 hover:bg-slate-100']) ?>
     </div>
 </section>

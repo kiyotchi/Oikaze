@@ -26,7 +26,7 @@ $view->setTitle('Oikaze Example');
             <?php if ($user->isGuest()): ?>
                 <a href="/auth/login" class="text-slate-600 hover:text-slate-900">ログイン</a>
             <?php else: ?>
-                <span class="text-slate-500 text-xs">Logged in: <?= \Oikaze\Web\Html::encode((string) $user->getIdentity()?->name) ?></span>
+                <span class="text-slate-500 text-xs">Logged in: <?= \Oikaze\Helpers\Html::encode((string) $user->getIdentity()?->name) ?></span>
                 <a href="/auth/logout" class="text-slate-400 hover:text-slate-800 text-xs">ログアウト</a>
             <?php endif; ?>
         </nav>

@@ -2,7 +2,8 @@
 
 /** Login form. @var string|null $error @var string $csrf */
 
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 
 
 
@@ -26,7 +27,7 @@ use Oikaze\Web\Html;
 
 
 
-    <form method="post" action="/auth/login" class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+    <form method="post" action="<?= Url::to('/auth/login') ?>" class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
 
         <?= Html::csrfField($csrf) ?>
 
@@ -54,7 +55,7 @@ use Oikaze\Web\Html;
 
         </label>
 
-        <?= Html::button('ログイン', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
+        <?= Html::submitButton('ログイン', ['class' => 'rounded-lg bg-sky-600 px-5 py-2.5 text-white text-sm hover:bg-sky-500']) ?>
 
     </form>
 

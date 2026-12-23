@@ -1,6 +1,7 @@
 <?php
 // @generated Oikaze — safe to regenerate
-use Oikaze\Web\Html;
+use Oikaze\Helpers\Html;
+use Oikaze\Helpers\Url;
 /**
 
  * Detail view for %MODEL%
@@ -25,7 +26,7 @@ use Oikaze\Web\Html;
 
     </dl>
 
-    <a href="/<?= Html::encode(ltrim($route, '/')) ?>" class="text-sky-600 hover:underline">← 一覧へ</a>
+    <?= Html::a('← 一覧へ', Url::to($route), ['class' => 'text-sky-600 hover:underline']) ?>
 
 </div>
 

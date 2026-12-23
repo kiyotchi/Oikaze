@@ -69,8 +69,13 @@ final class Connection extends Component
             ];
             if ($this->getDriverName() === 'mysql') {
                 // one statement per query() call — stacked-injection hardening for
-                // every query path, not only the AI/agent tools
-                $options[\PDO::MYSQL_ATTR_MULTI_STATEMENTS] = false;
+                // every query path, not only the AI/agent tools.
+                // PHP 8.5 deprecates the PDO::MYSQL_ATTR_* aliases; Pdo\Mysql
+                // exists since 8.4, and on 8.2/8.3 the old alias is the only option.
+                $multiStatements = defined('\\Pdo\\Mysql::ATTR_MULTI_STATEMENTS')
+                    ? constant('\\Pdo\\Mysql::ATTR_MULTI_STATEMENTS')
+                    : \PDO::MYSQL_ATTR_MULTI_STATEMENTS;
+                $options[$multiStatements] = false;
             }
             foreach ($this->pdoAttributes as $attribute => $value) {
                 $options[$attribute] = $value;
