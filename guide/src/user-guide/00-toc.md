@@ -22,5 +22,6 @@
 | [AI 連携](15-ai-integration.md) | NeuronAI・SSE チャット |
 | [テスティング](16-testing.md) | TestCase・Fake・swap |
 | [Cookbook](17-cookbook.md) | 実務レシピ集 |
+| [ヘルパー](18-helpers.md) | ArrayHelper/Html/Json 等 Yii2 相当ヘルパー |
 
 [← スタートアップガイドに戻る](../startup.html)

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ヘルパー — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li><li><a href="../../user-guide/18-helpers.html">ヘルパー</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">ヘルパー</nav>
+        <article>
+<h2>ヘルパー</h2>
+<p>Yii2 相当のヘルパークラス群(<code>Oikaze\Helpers\</code>、M64〜M69)。すべて静的メソッドで、 <code>BaseXxx</code> + <code>Xxx extends BaseXxx</code> の二層構造のため、<code>ArrayHelper</code> などを継承した自前クラスへ差し替えて挙動をカスタマイズできます。</p>
+<table><thead><tr><th>ヘルパー</th><th>用途</th></tr></thead><tbody><tr><td><code>ArrayHelper</code></td><td>配列操作(ドット記法パス・index/map/merge/multisort/filter)</td></tr><tr><td><code>Json</code></td><td>HTML セーフな JSON encode/decode</td></tr><tr><td><code>StringHelper</code></td><td>マルチバイト文字列ユーティリティ</td></tr><tr><td><code>VarDumper</code></td><td>可読 dump / eval 可能な export</td></tr><tr><td><code>Html</code></td><td>タグ生成・フォーム要素・モデル連動 active* 系</td></tr><tr><td><code>FileHelper</code></td><td>パス正規化・再帰コピー/削除/MIME 判定</td></tr><tr><td><code>Ip</code></td><td>IPv4/IPv6 CIDR・ワイルドカードマッチ</td></tr><tr><td><code>Markdown</code></td><td>Markdown → HTML(cebe/markdown)</td></tr><tr><td><code>HtmlPurifier</code></td><td>HTML サニタイズ(ezyang/htmlpurifier)</td></tr><tr><td><code>Console</code></td><td>CLI 向け ANSI 色・対話プロンプト</td></tr><tr><td><code>FormatConverter</code></td><td>ICU ↔ PHP 日付フォーマット変換</td></tr><tr><td>`Inflector`(`Oikaze\Base`)</td><td>キャメル/スネーク・単数複数・モデルクラス名</td></tr></tbody></table>
+<pre><code>use Oikaze\Helpers\{ArrayHelper, Json, StringHelper, VarDumper};
+use Oikaze\Helpers\{Html, FileHelper, Ip, Markdown, HtmlPurifier};
+use Oikaze\Helpers\{Console, FormatConverter};</code></pre>
+<h3>ArrayHelper</h3>
+<pre><code>ArrayHelper::getValue($row, &#039;profile.name&#039;, &#039;不明&#039;);     // ドット記法の入れ子取得
+ArrayHelper::getValue($rows, [&#039;a&#039;, &#039;b.c&#039;]);              // 配列パス(ドットを含むキーも安全)
+ArrayHelper::setValue($arr, &#039;options.debug&#039;, true);
+ArrayHelper::remove($arr, &#039;options.debug&#039;);
+ArrayHelper::exists($arr, &#039;options.debug&#039;);
+
+ArrayHelper::index($posts, &#039;id&#039;);                 // [1 =&gt; row, ...]
+ArrayHelper::map($users, &#039;id&#039;, &#039;name&#039;);           // [1 =&gt; &#039;Ada&#039;, ...]
+ArrayHelper::getColumn($rows, &#039;u.name&#039;, false);   // [&#039;Ada&#039;, ...]
+
+ArrayHelper::merge($defaults, $user);             // 数値キーは追記・文字列キーは再帰マージ
+ArrayHelper::multisort($rows, [&#039;age&#039;, &#039;name&#039;], [SORT_DESC, SORT_ASC]); // 破壊的
+ArrayHelper::multisortCopy($rows, &#039;name&#039;);        // 非破壊(キー保持)
+ArrayHelper::group($posts, &#039;category&#039;);           // [&#039;tech&#039; =&gt; [rows...], ...]
+
+ArrayHelper::filter($conf, [&#039;only&#039; =&gt; [&#039;app.params.*&#039;]]);  // ワイルドカード対応
+ArrayHelper::in($needle, $haystack);
+ArrayHelper::isAssociative($arr);                 // 全キーが文字列
+ArrayHelper::isIndexed($arr);                     // 0..n-1 の連番キー
+ArrayHelper::toArray($traversableOrObject);</code></pre>
+<h3>Json</h3>
+<p>既定で <code>&lt; &gt; ' " &amp;</code> を 16 進ユニコードエスケープ(HTML インジェクション防止)、 <code>/</code> とマルチバイト文字はエスケープしません。</p>
+<pre><code>Json::encode($data);                         // HTML セーフな JSON
+Json::encode($data, JSON_FORCE_OBJECT);
+Json::decode($json);                         // 無効入力 -&gt; null(第 3 引数 true で例外)
+Json::encode([&#039;data&#039; =&gt; new JsonExpression($raw)]);  // 生値の埋め込み</code></pre>
+<h3>StringHelper</h3>
+<pre><code>StringHelper::truncate(&#039;あいうえお&#039;, 4);        // &#039;あいう…&#039;(文字数・マルチバイト対応)
+StringHelper::truncateWords(&#039;one two three&#039;, 2); // &#039;one two…&#039;
+StringHelper::basename(&#039;C:\dir\ファイル.jpg&#039;);   // &#039;ファイル.jpg&#039;
+StringHelper::startsWith($s, &#039;post&#039;);           // endsWith / contains もあり
+StringHelper::countWords($text);
+StringHelper::ordinalize(21);                   // &#039;21st&#039;
+StringHelper::uuid();                           // RFC 4122 v4
+StringHelper::split(&#039;a, b;c&#039;, [&#039;,&#039;, &#039;;&#039;]);      // [&#039;a&#039;, &#039;b&#039;, &#039;c&#039;]</code></pre>
+<h3>VarDumper</h3>
+<pre><code>VarDumper::dump($var);            // &#039;key =&gt; value&#039; 形式の文字列
+VarDumper::dump($var, 10, true);  // &lt;pre&gt; + HTML エスケープ付き
+VarDumper::export($var);          // eval 可能な形式(スカラー/配列/__set_state)</code></pre>
+<h3>Html</h3>
+<p>タグ生成・フォーム要素に加え、モデル連動 (<code>active*</code>) 系を備えます。入力名はモデルの <code>formName()</code> があれば <code>Form[attribute]</code>、無ければ属性名そのまま(id は属性名)。値・ラベル・エラーは <code>getAttributeValue()</code> / <code>getAttributeLabel()</code> / <code>getFirstErrors()</code> から取得します。</p>
+<p>Tailwind クラスプリセット: <code>Html::setTagClasses(...)</code> で要素種別ごとの既定 class を設定すると、オプションに <code>class</code> がない場合に自動付与されます(呼び出し側指定が優先)。</p>
+<pre><code>Html::encode($value);
+Html::tag(&#039;span&#039;, &#039;内容&#039;, [&#039;class&#039; =&gt; &#039;text-sm&#039;]);
+Html::a(&#039;詳細&#039;, &#039;post/view&#039;);                      // 配列 URL は Web Url ヘルパー経由
+Html::checkbox(&#039;is_public&#039;, true, [&#039;label&#039; =&gt; &#039;公開&#039;]);  // hidden(uncheck) + label 付き
+
+Html::setTagClasses([
+    &#039;input&#039; =&gt; &#039;w-full rounded-lg border border-slate-300 px-3 py-2 text-sm&#039;,
+    &#039;button&#039; =&gt; &#039;rounded-lg bg-sky-600 px-3 py-2 text-white&#039;,
+]);
+Html::textInput(&#039;q&#039;, $value);        // プリセット class が付く(class 指定時はそちら優先)
+
+// モデル連動
+Html::activeLabel($model, &#039;title&#039;);
+Html::activeTextInput($model, &#039;title&#039;);
+Html::activeDropDownList($model, &#039;status&#039;, $items, [&#039;prompt&#039; =&gt; &#039;--&#039;]);
+Html::error($model, &#039;title&#039;);        // data-error 属性付き(FormAjax と同一契約)
+Html::errorSummary($model);</code></pre>
+<p>リンク等の URL は <code>Web\Html::safeUrl()</code> と同一の規約で <code>javascript:</code>/<code>data:</code> スキームを無効化します。</p>
+<h3>FileHelper / Ip</h3>
+<pre><code>FileHelper::normalizePath(&#039;/a\\b//c&#039;);         // &#039;/a/b/c&#039;
+FileHelper::findFiles($dir, [&#039;only&#039; =&gt; [&#039;*.php&#039;], &#039;recursive&#039; =&gt; false]);
+FileHelper::copyDirectory($src, $dst, [&#039;only&#039; =&gt; [&#039;*.php&#039;]]);
+FileHelper::createDirectory(&#039;/deep/path&#039;, 0775);
+FileHelper::getMimeType($file, null, true);    // finfo + 拡張子フォールバック
+FileHelper::localize($messagePath, &#039;fr&#039;);      // messages-fr.php があればそちら
+
+Ip::inRange(&#039;192.168.1.10&#039;, &#039;192.168.1.*&#039;);    // ワイルドカード
+Ip::inRange(&#039;10.0.0.1&#039;, [&#039;10.0.0.0/8&#039;, &#039;192.168.1.1&#039;]);  // any-of
+Ip::inRange(&#039;2001:db8::1&#039;, &#039;2001:db8::/32&#039;);   // IPv6 CIDR
+Ip::expandIPv6(&#039;2001:db8::1&#039;);                 // 完全展開
+Ip::toLong(&#039;192.168.1.2&#039;);                     // 符号なし long(IPv4)
+Ip::getUserIP($_SERVER);</code></pre>
+<h3>Markdown / HtmlPurifier</h3>
+<p><code>composer.json</code> に <code>cebe/markdown</code> と <code>ezyang/htmlpurifier</code> を同梱するため、追加インストールは不要です。</p>
+<pre><code>Markdown::process($text);            // gfm(既定)
+Markdown::process($text, &#039;extra&#039;);   // markdown(gfm/extra/markdown)
+Markdown::processParagraph($text);
+
+HtmlPurifier::process($userHtml);    // script 等を除去(既定は安全な要素のみ許可)
+HtmlPurifier::process($userHtml, [&#039;HTML.Allowed&#039; =&gt; &#039;b,p&#039;]);
+HtmlPurifier::setDefaults([...]);    // 框架全体の既定オプション(null で解除)</code></pre>
+<p>Markdown の出力は<strong>入力を信頼</strong>します。ユーザー入力を表示するときは <code>HtmlPurifier::process()</code> を通してください。</p>
+<h3>Console</h3>
+<p>CLI コマンド(既存 <code>src/Console</code> の Command と併用)で使える ANSI/対話ユーティリティ。</p>
+<pre><code>Console::ansiFormat(&#039;Error&#039;, [Console::FG_RED, Console::BOLD]);
+Console::output(&#039;done&#039;);
+Console::error(&#039;failed&#039;);
+
+Console::prompt(&#039;名前?&#039;, &#039;anonymous&#039;);   // 空入力時に既定値
+Console::confirm(&#039;続けますか?&#039;, true);
+Console::select(&#039;選択&#039;, [&#039;a&#039; =&gt; &#039;Apple&#039;, &#039;b&#039; =&gt; &#039;Banana&#039;], &#039;a&#039;);</code></pre>
+<p>テストでは <code>Console::setStreams($stdin, $stdout, $stderr)</code> / <code>Console::resetStreams()</code> でストリームを差し替えられます。</p>
+<h3>FormatConverter</h3>
+<p><code>Formatter</code> での日付書式指定(ICU ⇔ PHP)の相互変換。</p>
+<pre><code>FormatConverter::convertDatePhpToIcu(&#039;Y-m-d H:i:s&#039;);   // &#039;yyyy-MM-dd HH:mm:ss&#039;
+FormatConverter::convertDateIcuToPhp(&#039;yyyy-MM-dd&#039;);    // &#039;Y-m-d&#039;</code></pre>
+<h3>カスタマイズ</h3>
+<p>Yii2 流の <code>BaseXxx</code> 継承パターンです。<code>BaseArrayHelper</code> 等の protected メソッドを オーバーライドしたクラスを作り、アプリ内ではそのサブクラスを使ってください。</p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/17-cookbook.html">← 17-cookbook</a><span class="nav-link muted">次のページ →</span></nav>
+    </main>
+</div>
+</body>
+</html>

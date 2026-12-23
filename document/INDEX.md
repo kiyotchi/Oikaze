@@ -50,6 +50,7 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `25-blade-plan.md` | Blade 任意エンジン・M51〜M53 | ✅ 完了（2026-12-21） |
 | `26-mailer-plan.md` | Symfony Mailer 同梱・M54〜M55 | ✅ 完了（2026-12-21） |
 | `27-grid-edit-plan.md` | GridView セル編集モーダル(`editOnGrid`)・M62〜M63 | ✅ 完了（2026-12-23） |
+| `28-helpers-plan.md` | Yii2 ヘルパー群(`Oikaze\Helpers\`)・M64〜M69 | ✅ 完了（2026-12-23・706 tests） |
 
 ## その他
 

@@ -528,3 +528,22 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
   ドキュメント監査(2026-12-23): `doc/class-list` が trait の protected メソッドを掲載
   (「public メンバーなし」になっていた `GridEditTrait` の 3 メソッドが参照可能に)、
   guide 03 章にモーダル配信(editJs)/保存前フックの追記、13 章に生成 CRUD 同梱の明記。
+
+---
+
+## Yii2 ヘルパー（M64〜M69）— **document/28-helpers-plan.md**
+
+`Oikaze\Helpers\` 名前空間に Yii2 相当のヘルパークラス群を実装する。
+詳細設計・テスト計画・受け入れ条件は `document/28-helpers-plan.md` を参照。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M64** | ArrayHelper + Json | ✅ 完了（2026-12-23）: 31 tests 新規(ArrayHelper 22/Json 9)・計 646 tests / 3102 assertions・PHPStan 0 |
+| **M65** | StringHelper + VarDumper | ✅ 完了（2026-12-23）: 15 tests 追加・計 661 tests / 3166 assertions・PHPStan 0 |
+| **M66** | Html(Tailwind クラスプリセット含む) | ✅ 完了（2026-12-23）: 22 tests 追加(active* 系/プリセット/エラー表示含む)・計 683 tests / 3234 assertions・PHPStan 0 |
+| **M67** | FileHelper + Ip | ✅ 完了（2026-12-23）: 10 tests 追加・計 693 tests / 3280 assertions・PHPStan 0 |
+| **M68** | Markdown + HtmlPurifier(composer 依存同梱) | ✅ 完了（2026-12-23）: 6 tests 追加・`cebe/markdown ^1.2` + `ezyang/htmlpurifier ^4.18` を require に同梱・計 699 tests / 3294 assertions・PHPStan 0 |
+| **M69** | Console + FormatConverter | ✅ 完了（2026-12-23）: 7 tests 追加・最終 706 tests / 3321 assertions・PHPStan 0。guide 18 章(ヘルパー)追加・DocClassDescriptions 76 エントリ追記・`doc/build-guide --strict`(20 ページ)+`doc/class-list`(28 名前空間)再ビルド |
+
+- 推奨着手順: **M64 → M65 → M66 → M67 → M68 → M69**。品質基準は既存と同一(全テスト緑 + PHPStan level 8 ゼロ)。
+- 完了時はこの表の状態を「✅ 完了(日付・テスト数)」へ更新し、`document/28-helpers-plan.md` のタスクも更新する。

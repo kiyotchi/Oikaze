@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Helpers: Yii2 相当のヘルパー群 `Oikaze\Helpers\` を追加(M64〜M69)。`ArrayHelper`(ドット記法 getValue/setValue/remove/exists、index/map/getColumn/merge/multisort(複数キー・安定・キー保持)/group/filter(ワイルドカード)、`Json`(HTML セーフ encode/decode + `JsonExpression`)、`StringHelper`(truncate/truncateWords/basename マルチバイト・startsWith/endsWith/contains・ordinalize/uuid/split)、`VarDumper`(dump/export)、`Html`(タグ/フォーム要素 + モデル連動 active* 系 + Tailwind クラスプリセット `Html::setTagClasses`)、`FileHelper`(normalizePath/findFiles/copyDirectory/MIME/localize)、`Ip`(CIDR・ワイルドカード・IPv6)、`Markdown`(cebe/markdown の gfm/extra/markdown)・`HtmlPurifier`(ezyang/htmlpurifier、既定は安全要素のみ許可)・`Console`(ANSI 色 + 対話プロンプト、ストリーム差し替え可)・`FormatConverter`(ICU ↔ PHP 日付フォーマット)。`composer.json` に `cebe/markdown ^1.2` と `ezyang/htmlpurifier ^4.18` を同梱(M64〜M69)
 - View: GridView の列見出しとセル編集モーダルのタイトルをモデルの `attributeLabels()` から解決(Yii2 `getAttributeLabel` 相当)。ラベル源は FilterModel(SearchModel はモデルのラベルを継承)または先頭 item、`'label'` 指定は最優先。生成モデルの attributeLabels は DB コメント由来なので、一覧の見出しにも DB のラベルが使われる(M63 拡張)
 - CLI: `doc/class-list` が trait の protected メソッドも API として掲載するよう修正(組み込み先から呼ぶ protected メソッド = trait の使用面。`GridEditTrait` などが「public メンバーなし」になっていた)(M63 拡張)
 - View: GridView カラムに `'content' => fn($model) => HTML` を追加(Yii2 DataColumn `content` 相当)。セル HTML 全体を callable で raw 上書きし、`value`/`attribute`/`format` より優先。エスケープは開発者責任(M63 拡張)

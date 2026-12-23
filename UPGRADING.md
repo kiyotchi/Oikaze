@@ -8,6 +8,11 @@
 - `composer require oikaze/oikaze:^1.0`
 - アプリ側は `bin/oikaze new <App>` による生成と、`vendor/bin/oikaze` での CLI 実行が標準です
 
+## 1.0 → 開発版（ヘルパー / Markdown / HtmlPurifier 同梱）
+
+- 破壊的変更なし。`composer.json` の `require` に `cebe/markdown ^1.2` と `ezyang/htmlpurifier ^4.18` が増えます(Yii2 と同一の依存)。`Oikaze\Helpers\` 名前空間のヘルパー群は常に利用可能です
+- Markdown は入力を信頼するため、ユーザー入力の HTML は `HtmlPurifier::process()` を経由してください
+
 ## 1.0 → 開発版（Symfony Mailer 同梱）
 
 - `composer.json` の `require` に `symfony/mailer ^7.4`(PHP 8.2+ 対応の 7.x 系を指定)が増えます。コードの破壊的変更はありません
