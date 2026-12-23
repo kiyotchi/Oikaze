@@ -52,6 +52,8 @@ Yii2の機能性をそのまま実装したい方針。
 - **570 tests / 2884 assertions 全緑**（別途 Node `--test` 16 件）・**PHPStan level 8 エラーゼロ**
 - Packagist `oikaze/oikaze` **v1.0.0 公開済み**(2026-12-20)
 - 保留中: **LowCode**(Phase 7 相当・M56〜M61 提案)は**計画のまま保持**し実装しない(2026-12-21 決定)
+- 計画済み・未着手: **セキュリティ強化 M72〜M79**(`document/29-security-plan.md`、2026-12-24 承認)。
+  実装着手はユーザーの指示時のみ。着手時は M72(Security コンポーネント)から順に実施
 
 ヘルパー群の設計は `document/28-helpers-plan.md`、利用方法は guide 利用ガイド 18 章を参照。
 

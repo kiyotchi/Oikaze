@@ -549,3 +549,21 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 
 - 推奨着手順: **M64 → M65 → M66 → M67 → M68 → M69**。品質基準は既存と同一(全テスト緑 + PHPStan level 8 ゼロ)。
 - 完了時はこの表の状態を「✅ 完了(日付・テスト数)」へ更新し、`document/28-helpers-plan.md` のタスクも更新する。
+
+## セキュリティ強化（M72〜M79）— **document/29-security-plan.md**
+
+基準状態: v1.2.0(728 tests / 3382 assertions・PHPStan 0)。着手はユーザーの指示による。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M72** | `Security` コンポーネント(AES-256-GCM/HMAC/pbkdf2/hkdf/password_hash + `key:generate` + `APP_KEY` 管理) | 📝 計画(未着手) |
+| **M73** | 署名付き URL(`Web\Url::signed()` + `ValidateSignatureMiddleware`) | 📝 計画(未着手) |
+| **M74** | API トークン管理(PersonalAccessToken・sha256 保存・期限・abilities) | 📝 計画(未着手) |
+| **M75** | ログインスロットリング・セキュリティイベント(LoginThrottler・AuthEvent 拡張・`auth:unlock`) | 📝 計画(未着手) |
+| **M76** | 監査ログ(AuditLog・AuditableBehavior・ハッシュチェーン) | 📝 計画(未着手) |
+| **M77** | セキュリティ通知(SecurityNotifier・新規デバイス検知・既定 off) | 📝 計画(未着手) |
+| **M78** | CSP nonce・ヘッダ強化(nonce モード・Permissions-Policy 等) | 📝 計画(未着手) |
+| **M79** | 2FA・パスワード強化(リカバリーコード・ロール別強制・HIBP 任意) | 📝 計画(未着手) |
+
+- 推奨着手順: **M72 → M73 → M74 → M75 → M76 → M77 → M78 → M79**。品質基準は既存と同一。
+- 完了時はこの表と `document/29-security-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
