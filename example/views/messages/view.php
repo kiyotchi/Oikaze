@@ -17,6 +17,7 @@ use Oikaze\Helpers\Url;
         <div class="py-2 border-b border-slate-100 last:border-0"><dt class="text-xs text-slate-400">body</dt><dd class="text-sm text-slate-800"><?= Html::encode((string) $item?->body) ?></dd></div>
         <div class="py-2 border-b border-slate-100 last:border-0"><dt class="text-xs text-slate-400">status</dt><dd class="text-sm text-slate-800"><?= Html::encode((string) $item?->status) ?></dd></div>
         <div class="py-2 border-b border-slate-100 last:border-0"><dt class="text-xs text-slate-400">is_public</dt><dd class="text-sm text-slate-800"><?= Html::encode((string) $item?->is_public) ?></dd></div>
+        <div class="py-2 border-b border-slate-100 last:border-0"><dt class="text-xs text-slate-400">カテゴリ</dt><dd class="text-sm text-slate-800"><?= Html::encode((string) ($item?->category?->getAttributeValue('name') ?? '—')) ?></dd></div>
         <div class="py-2 border-b border-slate-100 last:border-0"><dt class="text-xs text-slate-400">created_at</dt><dd class="text-sm text-slate-800"><?= Html::encode((string) $item?->created_at) ?></dd></div>
     </dl>
     <?= Html::a('← 一覧へ', Url::to($route), ['class' => 'text-sky-600 hover:underline']) ?>
