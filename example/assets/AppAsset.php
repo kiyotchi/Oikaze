@@ -12,7 +12,7 @@ final class AppAsset extends AssetBundle
 
     public ?string $tailwindEntry = 'css/app.css';
 
-    public array $sourceDirs = ['../controllers', '../views', '../models', '../../src/Web'];
+    public array $sourceDirs = ['../controllers', '../views', '../models', '../../src/Web', '../../src/View'];
 
     public array $js = [];
 }

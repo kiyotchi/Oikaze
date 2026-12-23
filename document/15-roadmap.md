@@ -482,3 +482,46 @@ Phase 1〜3 完了後の開発者体験・実運用機能。Phase 4(Composer 配
 
 - 推奨着手順: **M48 → M50 → M49**(ビルド基盤→クラスリスト→利用ガイドの順で API を引けつつ執筆)。
 - 完了時はこの表の状態を「✅ 完了(日付)」へ更新する。
+
+---
+
+## Phase 6 完了後の追加計画
+
+### LowCode(M56〜M61)— **保留中(実装しない・2026-12-21 決定)**
+
+台帳上、M56〜M61 は LowCode 用の欠番として確保。実装再開の判断があるまで本表への記載は行わない。
+
+### GridView セル編集モーダル（M62〜M63）— **document/27-grid-edit-plan.md**
+
+GridView カラム `editOnGrid => true` で、セルクリック → 列に準じた自動フォーム
+(checkbox/radio/text/…)付きモーダル → 保存/キャンセル → 一覧更新を実装する。
+詳細設計・テスト計画・受け入れ条件は `document/27-grid-edit-plan.md` を参照。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M62** | GridView editOnGrid ランタイム(GridView 改修・GridEditTrait・GridEditAsset + grid-edit.js モーダル・テスト) | ✅ 完了（2026-12-23）: 600 tests / 2977 assertions ＋ Node --test 13 件・PHPStan 0。副次修正: `Command::rewriteNamedParams` がコロン付きキー(`:id`)を黙って無視するバグ修正・`SqliteSchema` の isAutoIncrement 判定が CREATE文全体の正規表現で全列に漏れていたバグ修正(旧 `:t` バインド漏れが隠していた) |
+| **M63** | 生成テンプレート追記 + ドキュメント整備(guide/README/CHANGELOG/UPGRADING/生成物再ビルド) | ✅ 完了（2026-12-23）: 602 tests / 2986 assertions ＋ Node --test 13 件・PHPStan 0。controller.tpl に `GridEditTrait`+`actionUpdate`+editJs 同梱、許可属性は `gridEditAttributesFromColumns(columns())` で導出(util 者拡張は columns() への 1 行追記のみ)・生成物テスト追加・guide 03 章に新節/README/CHANGELOG(Added+Fixed)/UPGRADING/`DocClassDescriptions` 更新、`doc/build-guide --strict`+`doc/class-list` 再ビルド(19 ページ/27 名前空間) |
+
+- 推奨着手順: **M62 → M63**。品質基準は既存と同一(全テスト緑 + PHPStan level 8 ゼロ)。
+- 完了時はこの表の状態を「✅ 完了(日付・テスト数)」へ更新し、`document/27-grid-edit-plan.md` のタスクも更新する。
+- **→ M62/M63 完了(2026-12-23)**。GridView と DB 層(`Command` バインド・SQLite autoincrement)の副次バグ修正も含む。
+- 追加対応(2026-12-23): GridView カラムに Yii2 DataColumn 相当の `'content' => fn($model) => HTML`
+  (セル HTML 全体の raw 上書き・value/attribute/format より優先)を実装。テスト 4 件追加
+  (**606 tests / 2995 assertions**・PHPStan 0)、guide/17 号書/CHANGELOG 更新+ビルド再生成。
+  実機バグ修正: モーダルのスタイルをランタイム注入 CSS 化(`@tailwindcss/browser` CDN が
+  JS 追加ノードのクラスをコンパイルしないため)。さらに実機検証で判明・修正:
+  **AssetManager の Tailwind キャッシュキーが entry ハッシュのみで sourceDirs 変更が
+  反映されない**(bundle ハッシュに sourceDirs を含める修正)・**GridView の削除
+  `<form>` がフィルタ GET form 内にネストして HTML 不正**(削除ボタンを
+  `form="grid-delete-{id}"` 属性参照 + テーブル直後の hidden form 群に変更)。
+  example は AppAsset sourceDirs に `src/View` 追加 + CSS 再ビルド済み。
+  更に実機検証(フィルタ select)で判明・修正: **select 選択肢の value/ラベル入れ替え**
+  (`array_merge` の数値キー再採番 — 配列和 `+` 前置へ。`['1' => はい, '0' => いいえ]`
+  が 0=はい と表示されていた)と**生成 SearchModel の空文字が数値列で 0 キャストされ、
+  「--(全件)」送信でも 0 条件が適用される**(SearchModel テンプレートに
+  `setAttribute` の空文字スキップ override を追加)。実機で はい/いいえ・-- の
+  検索と選択状態が正しくなることを確認(2026-12-23)。
+  追加対応(2026-12-23): GridView の列見出し/モーダルタイトルをモデルの
+  `attributeLabels()` から解決(label > FilterModel/先頭 item の getAttributeLabel >
+  attribute 名。生成モデルのラベルは DB コメント由来)。テスト 3 件追加
+  (**615 tests / 3019 assertions**・PHPStan 0)、guide/17 号書/CHANGELOG 更新+ビルド再生成。

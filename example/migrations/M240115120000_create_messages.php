@@ -13,6 +13,8 @@ final class M240115120000_create_messages extends \Oikaze\Db\Migration
             'id' => $this->primaryKey(),
             'author' => $this->string(120)->notNull(),
             'body' => $this->text(),
+            'status' => $this->string(20)->notNull()->defaultValue('draft'),
+            'is_public' => $this->integer()->notNull()->defaultValue(0),
             'created_at' => $this->dateTime(),
         ]);
     }

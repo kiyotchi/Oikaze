@@ -7,13 +7,18 @@ namespace %CONTROLLER_NS%;
 use Oikaze\Base\HttpException;
 use Oikaze\Data\Pagination;
 use Oikaze\Data\Sort;
+use Oikaze\Assets\GridEditAsset;
 use Oikaze\View\GridView;
 use Oikaze\Web\Application;
 use Oikaze\Web\Controller;
+use Oikaze\Web\GridEditTrait;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 final class %CONTROLLER_CLASS%Controller extends Controller
 {
+    use GridEditTrait;
+
     private const MODEL = '%MODEL%';
     private const PK = '%PK%';
     private const ROUTE = '%ROUTE%';
@@ -44,7 +49,12 @@ final class %CONTROLLER_CLASS%Controller extends Controller
                 $items, $this->columns(), $sort, $pagination,
                 filterModel: $search,
                 baseUrl: self::ROUTE,
-                options: ['csrf' => (string) ($request?->getAttribute('csrf_token') ?? '')],
+                options: [
+                    'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
+                    // セル編集モーダルのランタイム(JS)。編集可能列(editOnGrid)が
+                    // 無い場合は GridView 側で script が出ないため常に渡してよい
+                    'editJs' => $this->app->assets->ensure([GridEditAsset::class])[1],
+                ],
             ),
         ]);
     }
@@ -119,6 +129,23 @@ final class %CONTROLLER_CLASS%Controller extends Controller
             'route' => self::ROUTE,
             'csrf' => (string) ($request?->getAttribute('csrf_token') ?? ''),
         ]);
+    }
+
+    /**
+     * セル編集モーダル(M62)の保存先。`columns()` の editOnGrid 属性だけが
+     * 保存許可になる（利用者の拡張は columns() への 'editOnGrid' => true 追記のみ）。
+     */
+    public function actionUpdate(?ServerRequestInterface $request = null): ResponseInterface
+    {
+        $response = $this->gridEditUpdate($request, self::MODEL, $this->gridEditAttributes());
+
+        return $response ?? $this->redirect(self::ROUTE);
+    }
+
+    /** @return list<string> 保存許可属性（columns() の editOnGrid から導出） */
+    protected function gridEditAttributes(): array
+    {
+        return $this->gridEditAttributesFromColumns($this->columns());
     }
 
     public function actionDelete(int $id = 0): \Psr\Http\Message\ResponseInterface

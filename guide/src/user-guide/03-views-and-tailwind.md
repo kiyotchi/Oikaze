@@ -79,6 +79,56 @@ BLOG:{{ $n }}
 ```
 Widget は(Blade 導入時も)生 PHP テンプレートのまま。
 
+## GridView セル編集モーダル(editOnGrid・M62〜M63)
+
+列見出し(とモーダルのタイトル)は、`'label'` で列に直接指定しない限り
+**モデルの `attributeLabels()` から解決**される(生成モデルの attributeLabels は
+DB コメント由来なので、見出しにも DB のコメント/モデルラベルが使われる)。
+`attributeLabels` に無い属性は従来どおり属性名がそのまま出る。
+
+`columns()` の各列は `'value' => fn($item) => ...`(文字列として `format` 経由・
+エスケープ付き)のほか、**`'content' => fn($item) => ...`(セル HTML 全体の raw 上書き・
+Yii2 の DataColumn `content` 相当)**が使える。`content` は `value`/`attribute`/
+`format` より優先され、エスケープは開発者責任。
+
+```php
+['label' => '中身', 'content' => fn ($item) => '<strong>' . Html::encode((string) $item->body) . '</strong>'],
+```
+
+`columns()` の指定に `'editOnGrid' => true` を付けると、一覧のその列は「クリック →
+列に準じた入力部品のモーダル → 保存/キャンセル → 一覧更新」になる。グリッド上に
+input を置く形ではなくYii2 の editable column とは別物で、モーダルはバニラ JS
+(`GridEditAsset` が配信する `grid-edit.js`)が data 属性契約だけで組み立てる。
+
+```php
+public function columns(): array
+{
+    return [
+        ['attribute' => 'id'],
+        ['attribute' => 'name',        'editOnGrid' => true],                    // テキスト
+        ['attribute' => 'status',      'editOnGrid' => true,
+         'editItems' => ['draft' => '下書き', 'published' => '公開']],          // ラジオ
+        ['attribute' => 'body',        'editOnGrid' => true, 'editInput' => 'textarea'],
+        ['attribute' => 'is_public',   'editOnGrid' => true, 'format' => 'boolean'], // チェックボックス
+        ['attribute' => 'created_at',  'format' => 'datetime'],
+        ['class' => 'actions'],
+    ];
+}
+```
+
+- **入力部品の自動判定**(`editInput` で上書可): `format: boolean` → checkbox /
+  `format: date|datetime` → 日時 / `filter: select` → ラジオ(選択肢は `editItems`
+ 優先・次点で `filterItems` を流用) / `filter: number` → 数値 / 既定は text。
+ 選択肢が必要な部品で選択肢が無い列は編集不可セルとして描画される。
+- **保存**: `POST {route}/update`(生成 CRUD テンプレートに同梱の `actionUpdate`)。
+ コントローラは `use Oikaze\Web\GridEditTrait;` を入れ、許可属性を
+ `gridEditAttributesFromColumns($this->columns())` で導出する — **`columns()` に
+ 'editOnGrid' => true を足すだけで有効化**され、ホワイトリスト外の属性は保存されない。
+- バリデーションエラーはモーダル内に表示(422)、CSRF は既存 middleware 契約。
+ 保存成功で現在 URL のままページが再読込されるためソート/絞込/ページ位置は維持される。
+- 手書きコントローラでも `GridEditTrait` を use すれば同一の保存 API が使える。
+- editOnGrid が無い列・CSRF 無しの描画では script も出ない(従来表示と同一)。
+
 ## HTML ヘルパ
 `Html::input()/label()/tag()/csrfField()/firstError()` — エスケープは自動、属性は `['required' => true]` 形式。
 

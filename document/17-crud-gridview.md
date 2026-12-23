@@ -63,8 +63,14 @@ final class GridView
      * @param list<ActiveRecord> $items
      * @param list<array<string, mixed>> $columns 以下のキーのみ:
      *   attribute      => 連想カラム（ラベル=attributeLabels、値は encode 出力）
-     *   'label'        => 見出し上書き
+     *   'label'        => 見出し上書き。省略時はモデル(FilterModel 或いは先頭 item)
+     *                     の getAttributeLabel(attribute) を使用 — 生成モデルの
+     *                     attributeLabels は DB コメント由来なので、見出しも
+     *                     DB のコメント/モデルラベルが使われる(M63 拡張)
      *   'value'        => callable(ActiveRecord): string（カスタムセル。raw 是非は 'raw' => true）
+     *   'content'      => callable(ActiveRecord): string（セル HTML 全体の raw 上書き。
+     *                     YII2 DataColumn 'content' 相当(M63+)。value/attribute/format より優先、
+     *                     エスケープは開発者責任)
      *   'filter'       => 'text'|'number'|'select'|'date-range'|false
      *   'filterItems'  => select の選択肢 [value => text]
      *   'format'       => 'text'|'boolean'|'datetime'|'date'|'enum'
@@ -221,3 +227,29 @@ public function actionEdit(int $id, ?ServerRequestInterface $request = null): st
 4. `?MessageSearch[author]=ai` で部分一致に絞り込まれ、空条件は全体と同じ件数
 5. `edit` から値変更→保存で dirty UPDATE が走り、一覧に反映される
 6. 列追加（例：ユーザー名列 via `value: fn`）が `columns()` の 1 行追加で済む
+
+## 8. セル編集モーダル(editOnGrid・M62〜M63)
+
+`soyokaze crud` 生成コントローラは `use Oikaze\Web\GridEditTrait;` と
+`actionUpdate()`(セル編集保存先・`{route}/update`)を同梱する。
+`columns()` の任意の列に `'editOnGrid' => true` を足すだけで、そのセルが
+クリック編集可能になり、列に準じた入力部品(checkbox / radio / text / number /
+date など)のモーダルが開いて単一属性を保存できる。保存許可属性は
+`gridEditAttributesFromColumns($this->columns())` が columns() から導出する。
+
+- 詳細設計・data-* 契約・テスト計画: **`27-grid-edit-plan.md`**(M62 完了: 2026-12-23)
+- 生成テンプレート: `templates/soyokaze/crud/controller.tpl`(editJs は
+  `AssetManager::ensure([GridEditAsset::class])` 経由、編集可能列が無ければ
+  script は出ない)
+- 利用者ガイド: `guide/src/user-guide/03-views-and-tailwind.md` の
+  「GridView セル編集モーダル」節
+
+## 9. 実装タスク(M62〜M63 分)
+
+- [x] `Oikaze\Web\GridEditTrait`(`gridEditUpdate`・`gridEditBeforeSave` フック・
+      `gridEditAttributesFromColumns`)＋ 単体テスト(M62)
+- [x] `assets/grid/grid-edit.js` + `GridEditAsset`(data-* 契約でモーダル組立・
+      POST/422/409/200・CSP 安全)＋ Node --test(M62)
+- [x] `GridView` の editOnGrid カラム処理(data-*・wrapper script タグ)＋ 単体テスト(M62)
+- [x] `templates/soyokaze/crud/controller.tpl` に trait・actionUpdate・editJs 同梱(M63)
+- [x] 機能テスト: HTTP+CSRF 経由の一覧→モーダル保存→一覧反映(M62)
