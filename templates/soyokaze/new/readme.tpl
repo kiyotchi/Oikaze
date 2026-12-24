@@ -1,0 +1,62 @@
+# %NS% — Oikaze アプリケーション雛形
+
+<!-- @generated Oikaze — safe to regenerate -->
+
+## クイックスタート
+
+```bash
+composer dump-autoload        # PSR-4 マッピングの反映(new 実行直後に 1 度だけ)
+
+# 起動(どちらか)
+php -S 127.0.0.1:8080 router.php    # PHP ビルトインサーバー
+docker compose up -d                # 開発環境一式(SQLite + mailpit。MariaDB はコメント欄)
+
+# DB マイグレーション
+vendor/bin/oikaze migrate --path=migrations
+```
+
+- アプリ: http://localhost:8080/
+- メール受信 UI(Mailpit): http://localhost:8025/ (docker compose 利用時)
+
+## コード生成(Soyokaze)
+
+DB 接続は `.env` の `OIKAZE_DB_DSN` から読み込まれます。
+
+```bash
+# 生成元テーブルを用意したら(手書きの migration か soyokaze migration で)
+vendor/bin/oikaze soyokaze model --table=users --out=%OUT% --namespace=%NS%
+vendor/bin/oikaze soyokaze crud  --table=users --out=%OUT% --namespace=%NS%
+vendor/bin/oikaze soyokaze api   --model=%NS%\models\User --out=%OUT% --namespace=%NS% --prefix=/api/v1
+vendor/bin/oikaze soyokaze auth  --out=%OUT% --namespace=%NS%
+
+# 生成クラスの読み込みは composer dump-autoload で反映
+```
+
+他のジェネレータ: `form / view / controller / module / migration / spa / job / middleware / command / seed`
+(`--spa` プリセット付きの雛形で spa は最初から入っています)
+
+## 主な CLI コマンド
+
+```bash
+vendor/bin/oikaze list              # コマンド一覧
+vendor/bin/oikaze route/list        # ルーティング確認
+vendor/bin/oikaze queue/listen      # キューワーカー
+vendor/bin/oikaze schedule/run      # cron 式スケジューラ
+```
+
+## 生成物の構成
+
+| パス | 内容 |
+|---|---|
+| `public/index.php` | DocumentRoot 用の 1 行ラッパ(Apache/Nginx はこのディレクトリを指す) |
+| `index.php` | フロントコントローラ(.env 読み込み・Application 起動) |
+| `router.php` | `php -S` 用ルータ(静的ファイルは public/ から配信) |
+| `.env` | 環境値(DEBUG / DB DSN / ロケール / アプリ名) |
+| `docker-compose.yml` | 開発環境サンプル(PHP・Mailpit・MariaDB はコメント欄) |
+| `controllers/`, `views/`, `assets/` | SiteController と Tailwind エントリ |
+| `models/`, `migrations/`, `jobs/` | 空ディレクトリ(.gitkeep) |
+
+## 次に読むもの
+
+- スタートアップガイド: https://github.com/kiyotchi/Oikaze/tree/main/guide (startup.html)
+- 利用ガイド: 同ディレクトリの user-guide/

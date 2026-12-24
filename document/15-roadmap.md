@@ -567,3 +567,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 
 - 推奨着手順: **M72 → M73 → M74 → M75 → M76 → M77 → M78 → M79**。品質基準は既存と同一。
 - 完了時はこの表と `document/29-security-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## `new` 雛形の充実（M80）— **document/30-skeleton-enhancements-plan.md**
+
+基準状態: v1.2.0(728 tests / 3382 assertions・PHPStan 0)。create-project パッケージ化(PR #16)は 2026-12-24 ロールバック済み、当面は `new` 生成物を充実させる。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M80** | README/.gitignore/docker-compose.yml 生成 + `.env` 充実(mail・cookie secret 例) | 📝 計画(未着手) |
+
+- 品質基準は既存と同一。完了時はこの表と `document/30-skeleton-enhancements-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

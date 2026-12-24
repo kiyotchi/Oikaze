@@ -58,6 +58,9 @@ final class NewCommandTest extends TestCase
             'router.php',
             'index.php',
             '.env',
+            'README.md',
+            '.gitignore',
+            'docker-compose.yml',
             'controllers/SiteController.php',
             'views/site/index.php',
             'views/layouts/main.php',
@@ -87,6 +90,33 @@ final class NewCommandTest extends TestCase
         // M17: router.php serves static assets directly but routes .php through the front controller
         $router = (string) file_get_contents($appDir . '/router.php');
         self::assertStringContainsString("str_ends_with(\\strtolower(\$path), '.php')", $router);
+
+        // M80: README (quickstart + Soyokaze, %NS%/%OUT% substituted) / .gitignore / docker-compose
+        $readme = (string) file_get_contents($appDir . '/README.md');
+        self::assertStringContainsString('## クイックスタート', $readme);
+        self::assertStringContainsString('soyokaze model --table=users --out=', $readme);
+        self::assertStringContainsString('--namespace=TestApp', $readme);
+        self::assertStringContainsString('migrate --path=migrations', $readme);
+        self::assertStringNotContainsString('%NS%', $readme);
+        self::assertStringNotContainsString('%OUT%', $readme);
+        self::assertStringNotContainsString('%APP_NAME%', $readme);
+
+        $gitignore = (string) file_get_contents($appDir . '/.gitignore');
+        foreach (['/vendor/', '/node_modules/', '/runtime/', '.env', '.DS_Store', '.idea/', '.vscode/', '*.swp'] as $need) {
+            self::assertStringContainsString($need, $gitignore);
+        }
+
+        $compose = (string) file_get_contents($appDir . '/docker-compose.yml');
+        foreach (['services:', 'php:8.4-cli', 'php -S 0.0.0.0:8080 router.php', 'mailpit', 'migrate --path=migrations'] as $need) {
+            self::assertStringContainsString($need, $compose);
+        }
+        // MariaDB ブロックはコメント付きで同梱
+        self::assertStringContainsString('# db:', $compose);
+
+        $env = (string) file_get_contents($appDir . '/.env');
+        self::assertStringContainsString('OIKAZE_MAIL_FROM', $env);
+        self::assertStringContainsString('OIKAZE_COOKIE_SECRET', $env);
+        self::assertStringContainsString('OIKAZE_DB_DSN=mysql:host=127.0.0.1;dbname=myapp', $env);
 
         // generated PHP は文法的に有効
         foreach (['index.php', 'public/index.php', 'router.php', 'controllers/SiteController.php', 'assets/AppAsset.php'] as $relative) {

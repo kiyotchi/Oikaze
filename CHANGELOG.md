@@ -5,6 +5,16 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Console: **`new` 雛形の充実(M80)** — 生成物に `README.md`(クイックスタート + Soyokaze の
+  `model/crud/api/auth` 実行例。`--out`/`--namespace` は生成時の値で展開)・`.gitignore`
+  (vendor/node_modules/runtime/.env + OS・主要 IDE の設定ファイル/フォルダ除外)・
+  `docker-compose.yml`(開発環境サンプル: `php:8.4-cli` で `php -S` + Mailpit。MariaDB は
+  コメント欄で差し替え案内)を追加。`.env` も `OIKAZE_MAIL_FROM`・`OIKAZE_COOKIE_SECRET`
+  のコメント例と MySQL DSN の明示例で充実。テスト拡充(NewCommandTest)
+
 ## [v1.2.0] - 2026-12-24
 
 **M71 ドットパス属性(リレーション列表示)と MySQL FK イントロスペクション修正。**
@@ -117,6 +127,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.2.0...HEAD
 [v1.2.0]: https://github.com/kiyotchi/Oikaze/compare/v1.1.0...v1.2.0
 [v1.1.0]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0
