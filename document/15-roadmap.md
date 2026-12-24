@@ -574,6 +574,6 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 
 | ID | テーマ | 状態 |
 |---|---|---|
-| **M80** | README/.gitignore/docker-compose.yml 生成 + `.env` 充実(mail・cookie secret 例) | 📝 計画(未着手) |
+| **M80** | README/.gitignore/docker-compose.yml 生成 + `.env` 充実(mail・cookie secret 例) | ✅ 完了(2026-12-24): templates/soyokaze/new に readme/gitignore/docker-compose tpl 追加・NewCommand 生成物 3 件追加 + env 充実。テスト拡充(NewCommandTest)。実生成確認(/tmp)+ guide スタートアップ・CHANGELOG 更新。計 **728 tests / 3409 assertions**・PHPStan 0・`doc/build-guide --strict` 差分 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/30-skeleton-enhancements-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

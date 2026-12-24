@@ -55,6 +55,6 @@
 
 | ID | 内容 | 状態 |
 |---|---|---|
-| **M80** | `new` 生成物に README/.gitignore/docker-compose を追加・`.env` 充実 + テスト + guide/CHANGELOG | 📝 計画(未着手 → 実装中) |
+| **M80** | `new` 生成物に README/.gitignore/docker-compose を追加・`.env` 充実 + テスト + guide/CHANGELOG | ✅ 完了(2026-12-24・PR #17): 728 tests / 3409 assertions・PHPStan 0 |
 
 品質基準: 全テスト緑 + PHPStan level 8 ゼロ。完了時はロードマップ表・本書・INDEX.md を更新。

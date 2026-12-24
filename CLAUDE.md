@@ -47,9 +47,9 @@ Yii2の機能性をそのまま実装したい方針。
 
 # 現在の実装状態（エージェント向け現状マップ）
 
-**2026-12-23 時点**。マイルストーン M1〜M55 + M62〜M63(GridView 編集モーダル) + M64〜M69(Yii2 ヘルパー群 `Oikaze\Helpers\`) 完了:
+**2026-12-24 時点**。マイルストーン M1〜M55 + M62〜M71(GridView 編集モーダル・ヘルパー群・ドットパス属性) + M80(`new` 雛形充実) 完了:
 
-- **570 tests / 2884 assertions 全緑**（別途 Node `--test` 16 件）・**PHPStan level 8 エラーゼロ**
+- **728 tests / 3409 assertions 全緑**（別途 Node `--test` 16 件）・**PHPStan level 8 エラーゼロ**
 - Packagist `oikaze/oikaze` **v1.0.0 公開済み**(2026-12-20)
 - 保留中: **LowCode**(Phase 7 相当・M56〜M61 提案)は**計画のまま保持**し実装しない(2026-12-21 決定)
 - 計画済み・未着手: **セキュリティ強化 M72〜M79**(`document/29-security-plan.md`、2026-12-24 承認)。
