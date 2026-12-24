@@ -18,6 +18,9 @@ use Oikaze\Soyokaze\TemplateLoader;
  *   ├─ router.php           ← for `php -S` (statics are served from public/)
  *   ├─ index.php            ← front controller (loads .env, boots Application)
  *   ├─ .env
+ *   ├─ README.md            ← quickstart + Soyokaze guides
+ *   ├─ .gitignore           ← vendor/runtime/.env + OS/IDE entries
+ *   ├─ docker-compose.yml   ← dev stack sample (PHP + Mailpit; MariaDB commented out)
  *   ├─ controllers/SiteController.php
  *   ├─ views/site/index.php + layouts/main.php
  *   ├─ assets/AppAsset.php + css/app.css
@@ -186,6 +189,13 @@ final class NewCommand extends Command
                 '%SPA_CONFIG%' => $spaConfig,
             ])),
             new GeneratedFile($dir . '/.env', $this->templateLoaderTemplate('new', 'env')),
+            // M80: README / .gitignore / docker-compose.yml (dev stack sample)
+            new GeneratedFile($dir . '/README.md', $this->templateLoaderTemplate('new', 'readme', [
+                '%NS%' => $namespace,
+                '%OUT%' => basename($dir),
+            ])),
+            new GeneratedFile($dir . '/.gitignore', $this->templateLoaderTemplate('new', 'gitignore')),
+            new GeneratedFile($dir . '/docker-compose.yml', $this->templateLoaderTemplate('new', 'docker-compose')),
             new GeneratedFile($dir . '/controllers/SiteController.php', $this->templateLoaderTemplate('new', 'site-controller', ['%NS%' => $namespace])),
             new GeneratedFile($dir . '/views/site/index.php', $this->templateLoaderTemplate('new', 'home', ['%NAME%' => \Oikaze\Base\I18N::appName()])),
             new GeneratedFile($dir . '/views/layouts/main.php', $this->templateLoaderTemplate('new', 'layout', ['%NS%' => $namespace, '%TITLE%' => \Oikaze\Base\I18N::appName()])),
