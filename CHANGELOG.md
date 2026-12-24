@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Console: **`new` 雛形の docker compose 改訂(M82)** — MariaDB を既定構成にして
+  データをホストに永続化(`./db/data:/var/lib/mysql`・`./db/conf:/etc/mysql/conf.d`・
+  `./db/init:/docker-entrypoint-initdb.d`)。web は `build: ./docker/php` の
+  pdo_mysql 有効化イメージ(Dockerfile を生成)、DSN は
+  `mysql:host=db;dbname=oikaze`。SQLite 切替手順・`3306` ポート公開はコメントで案内。
+  `.gitignore` に `/db/data/` 追加。README の Docker 手順(`up -d --build`・
+  `docker compose exec web ... migrate --path=migrations`)を更新
 - Console/Soyokaze: **Soyokaze Web UI の雛形配線 + ドキュメント(M81)** — `oikaze new` 生成の
   フロントコントローラに `classMap`(`'soyokaze' => UiController::class`)・`UiAccess`
   ミドルウェア・`Connection` コンポーネント(`OIKAZE_DB_DSN` 系の環境変数から構築)を
@@ -17,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `UiAccess` ミドルウェアの実 E2E(Packagist から実インストールした雛形で動作確認)を追加
 
 ### Fixed
+- Console: **`new` 雛形の vendor パス(M82)** — アプリルートが composer プロジェクト
+  ルート自身のとき(composer プロジェクト直下への `new .` 等)、フロントコントローラが
+  誤った `'../vendor'` を参照して `require(/app/../vendor/autoload.php)` で
+  Fatal error になっていた。vendor がアプリ内にある場合は相対パス(`'vendor'`)を返すよう
+  修正。`patchComposerJson()` もアプリ基点で最寄り composer.json を探し、ルート配置の
+  PSR-4 は `'./'` で登録。docker compose 併用時の起動不能を解消
 - Soyokaze: **`UiAccess` をパススコープ化(M81)** — `process()` が無効時に
   `/soyokaze` 以外のすべてのリクエスト(ホームページ含む)を 403 にしていたため、
   ミドルウェアをグローバル配線した雛形が丸ごと死ぬ問題を修正。ガード対象は
