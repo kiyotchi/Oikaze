@@ -19,8 +19,9 @@ use Oikaze\Soyokaze\TemplateLoader;
  *   ├─ index.php            ← front controller (loads .env, boots Application)
  *   ├─ .env
  *   ├─ README.md            ← quickstart + Soyokaze guides
- *   ├─ .gitignore           ← vendor/runtime/.env + OS/IDE entries
- *   ├─ docker-compose.yml   ← dev stack sample (PHP + Mailpit; MariaDB commented out)
+ *   ├─ .gitignore           ← vendor/runtime/.env/db data + OS/IDE entries
+ *   ├─ docker-compose.yml   ← dev stack (PHP + MariaDB@./db/data + Mailpit)
+ *   ├─ docker/php/Dockerfile  (pdo_mysql enabled dev image)
  *   ├─ controllers/SiteController.php
  *   ├─ views/site/index.php + layouts/main.php
  *   ├─ assets/AppAsset.php + css/app.css
@@ -157,7 +158,7 @@ final class NewCommand extends Command
             $this->report($file, $force);
         }
 
-        $this->patchComposerJson($dir, $namespace, basename($dir));
+        $this->patchComposerJson($dir, $namespace);
 
         echo "\n" . \Oikaze\Base\I18N::translate('cli', 'newNextSteps') . "\n";
         echo \Oikaze\Base\I18N::translate('cli', 'newStepDumpAutoload') . "\n";
@@ -196,6 +197,8 @@ final class NewCommand extends Command
             ])),
             new GeneratedFile($dir . '/.gitignore', $this->templateLoaderTemplate('new', 'gitignore')),
             new GeneratedFile($dir . '/docker-compose.yml', $this->templateLoaderTemplate('new', 'docker-compose')),
+            // pdo_mysql 有効化の開発イメージ(M82: MariaDB をそのまま使えるように)
+            new GeneratedFile($dir . '/docker/php/Dockerfile', $this->templateLoaderTemplate('new', 'docker-php-dockerfile')),
             new GeneratedFile($dir . '/controllers/SiteController.php', $this->templateLoaderTemplate('new', 'site-controller', ['%NS%' => $namespace])),
             new GeneratedFile($dir . '/views/site/index.php', $this->templateLoaderTemplate('new', 'home', ['%NAME%' => \Oikaze\Base\I18N::appName()])),
             new GeneratedFile($dir . '/views/layouts/main.php', $this->templateLoaderTemplate('new', 'layout', ['%NS%' => $namespace, '%TITLE%' => \Oikaze\Base\I18N::appName()])),
@@ -209,15 +212,27 @@ final class NewCommand extends Command
 
     /**
      * Registers "Namespace\ => dir/" in the nearest composer.json (best effort).
+     *
+     * M82: アプリがプロジェクトルート自身(composer.json と同階層)の場合は
+     * PSR-4 パス './' で登録する(従来は basename を付けて壊れることがあった)。
      */
-    private function patchComposerJson(string $dir, string $namespace, string $appDir): void
+    private function patchComposerJson(string $dir, string $namespace): void
     {
-        $composer = $this->findComposerJson(dirname($dir));
+        // アプリ基点で最寄りを探す(アプリルート自身に composer.json がある場合も拾う)
+        $composer = $this->findComposerJson($dir);
 
         if ($composer === null) {
-            echo \Oikaze\Base\I18N::translate('cli', 'newPsr4NoComposer', ['namespace' => $namespace, 'dir' => $appDir]) . "\n";
+            echo \Oikaze\Base\I18N::translate('cli', 'newPsr4NoComposer', ['namespace' => $namespace, 'dir' => basename($dir)]) . "\n";
 
             return;
+        }
+
+        $composerDir = realpath(dirname($composer)) ?: dirname($composer);
+        $appReal = realpath($dir) ?: $dir;
+        if ($appReal === $composerDir) {
+            $appDir = '.';
+        } else {
+            $appDir = trim(str_replace($composerDir, '', $appReal), '/');
         }
 
         $json = json_decode((string) file_get_contents($composer), true);
@@ -233,7 +248,7 @@ final class NewCommand extends Command
             return;
         }
 
-        $json['autoload']['psr-4'][$namespace . '\\'] = $appDir . '/';
+        $json['autoload']['psr-4'][$namespace . '\\'] = $appDir === '.' ? './' : $appDir . '/';
 
         $encoded = json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         if (!is_string($encoded)) {
@@ -250,8 +265,13 @@ final class NewCommand extends Command
         $appRoot = realpath($dir) ?: $dir;
         $composer = $this->findComposerJson($appRoot);
         $vendorBase = $composer !== null ? dirname($composer) . '/vendor' : null;
-        if ($vendorBase === null || str_starts_with($vendorBase, $appRoot . '/')) {
+        if ($vendorBase === null) {
             return '../vendor';
+        }
+        // M82: アプリがプロジェクトルート自身のときは './vendor'(従来は誤って
+        // '../vendor' を返し、composer インストール直下の雛形が壊れていた)
+        if (str_starts_with($vendorBase, $appRoot . '/')) {
+            return rtrim(ltrim(substr($vendorBase, \strlen($appRoot)), '/'), '/') ?: 'vendor';
         }
         return $this->relativePath($appRoot, $vendorBase);
     }

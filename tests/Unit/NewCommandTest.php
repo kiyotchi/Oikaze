@@ -112,16 +112,28 @@ final class NewCommandTest extends TestCase
         self::assertStringNotContainsString('%APP_NAME%', $readme);
 
         $gitignore = (string) file_get_contents($appDir . '/.gitignore');
-        foreach (['/vendor/', '/node_modules/', '/runtime/', '.env', '.DS_Store', '.idea/', '.vscode/', '*.swp'] as $need) {
+        foreach (['/vendor/', '/node_modules/', '/runtime/', '/db/data/', '.env', '.DS_Store', '.idea/', '.vscode/', '*.swp'] as $need) {
             self::assertStringContainsString($need, $gitignore);
         }
 
+        // M82: MariaDB が既定で有効・DB データはホスト永続化・web イメージはビルド
         $compose = (string) file_get_contents($appDir . '/docker-compose.yml');
-        foreach (['services:', 'php:8.4-cli', 'php -S 0.0.0.0:8080 router.php', 'mailpit', 'migrate --path=migrations'] as $need) {
+        foreach ([
+            'services:',
+            'build: ./docker/php',
+            'php -S 0.0.0.0:8080 router.php',
+            'mailpit',
+            'migrate --path=migrations',
+            './db/data:/var/lib/mysql',
+            './db/conf:/etc/mysql/conf.d',
+            './db/init:/docker-entrypoint-initdb.d',
+            'mysql:host=db;dbname=oikaze',
+        ] as $need) {
             self::assertStringContainsString($need, $compose);
         }
-        // MariaDB ブロックはコメント付きで同梱
-        self::assertStringContainsString('# db:', $compose);
+        $dockerfile = (string) file_get_contents($appDir . '/docker/php/Dockerfile');
+        self::assertStringContainsString('php:8.4-cli', $dockerfile);
+        self::assertStringContainsString('docker-php-ext-install pdo_mysql', $dockerfile);
 
         $env = (string) file_get_contents($appDir . '/.env');
         self::assertStringContainsString('OIKAZE_MAIL_FROM', $env);
@@ -266,5 +278,52 @@ final class NewCommandTest extends TestCase
 
         self::assertSame(2, $exit);
         self::assertFileDoesNotExist($appDir . '/index.php');
+    }
+
+    /**
+     * M82: composer プロジェクトルート自身への生成でも vendor/autoload が解決される。
+     * 従来は vendorRequirePath() が誤って '../vendor' を返し、`/app/../vendor` が
+     * ルート扱いになって Fatal error になっていた。
+     */
+    public function testAppAtComposerProjectRootResolvesVendorPath(): void
+    {
+        // composer.json が tmpDir 直下 = アプリはプロジェクトルート
+        mkdir($this->tmpDir, 0777, true);
+        file_put_contents($this->tmpDir . '/composer.json', "{\"name\":\"vendor/project\",\"require\":{}}\n");
+        $appDir = $this->tmpDir;
+
+        ob_start();
+        $exit = $this->runNew([$this->tmpDir, '--namespace=RootApp']);
+        $out = (string) ob_get_clean();
+        self::assertSame(0, $exit, $out);
+
+        $front = (string) file_get_contents($appDir . '/index.php');
+        self::assertStringContainsString("require __DIR__ . '/vendor/autoload.php';", $front);
+        self::assertStringNotContainsString("'../vendor'", $front);
+
+        // PSR-4 はルートの場合 './' として登録される
+        $composerJson = (string) file_get_contents($appDir . '/composer.json');
+        self::assertStringContainsString('"RootApp\\\\": "./"', $composerJson);
+    }
+
+    /**
+     * M82: サブディレクトリ生成では従来どおり ../vendor・basename/ で登録される。
+     */
+    public function testAppInSubDirectoryOfComposerProjectKeepsRelativeVendorPath(): void
+    {
+        mkdir($this->tmpDir, 0777, true);
+        file_put_contents($this->tmpDir . '/composer.json', "{\"name\":\"vendor/project\",\"require\":{}}\n");
+        $appDir = $this->tmpDir . '/SubApp';
+
+        ob_start();
+        $exit = $this->runNew([$appDir, '--namespace=SubApp']);
+        $out = (string) ob_get_clean();
+        self::assertSame(0, $exit, $out);
+
+        $front = (string) file_get_contents($appDir . '/index.php');
+        self::assertStringContainsString("require __DIR__ . '/../vendor/autoload.php';", $front);
+
+        $composerJson = (string) file_get_contents($this->tmpDir . '/composer.json');
+        self::assertStringContainsString('"SubApp\\\\": "SubApp/"', $composerJson);
     }
 }

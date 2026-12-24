@@ -587,3 +587,12 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M81** | `new` 雛形に Soyokaze Web UI 配線(classMap + UiAccess + Connection)/README・guide 13 章に説明新設。**実装中に判明**: UiAccess が無効時に全リクエストを 403 にする問題 → パススコープ化(`/soyokaze` 配下のみ・pretty URL/`?r=` 両形式)で修正 | 📝 計画(実装中) |
 
 - 品質基準は既存と同一。完了時はこの表と `document/31-soyokaze-ui-wiring-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+## `new` 雛形: docker compose 改訂 + vendor パス修正（M82）— **document/32-skeleton-compose-plan.md**
+
+基準状態: v1.3.0(729 tests / 3422 assertions・PHPStan 0)。ユーザー報告: compose 起動で `/app/../vendor` がルートを指して Fatal error・MariaDB データがコンテナ内に閉じ込められる。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M82** | `vendorRequirePath()`/`patchComposerJson()` 修正(アプリ==プロジェクトルート対応)+ compose 改訂(MariaDB 既定・`./db/data` 等にホスト永続化・pdo_mysql Dockerfile 同梱) | 📝 計画(実装中) |
+
+- 品質基準は既存と同一。完了時はこの表と `document/32-skeleton-compose-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
