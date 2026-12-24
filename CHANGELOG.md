@@ -5,7 +5,9 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v1.3.0] - 2026-12-24
+
+**M80 `new` 雛形の充実(README/.gitignore/docker-compose 生成 + .env)。**
 
 ### Added
 - Console: **`new` 雛形の充実(M80)** — 生成物に `README.md`(クイックスタート + Soyokaze の
@@ -127,7 +129,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.2.0...HEAD
+[v1.3.0]: https://github.com/kiyotchi/Oikaze/compare/v1.2.0...v1.3.0
 [v1.2.0]: https://github.com/kiyotchi/Oikaze/compare/v1.1.0...v1.2.0
 [v1.1.0]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/kiyotchi/Oikaze/releases/tag/v1.0.0
