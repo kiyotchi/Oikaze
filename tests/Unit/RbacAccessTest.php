@@ -639,6 +639,58 @@ final class RbacAccessTest extends TestCase
 
     // ---- UiAccess integration / CLI ----------------------------------------
 
+    /**
+     * M81: UiAccess は /soyokaze 配下のみをガードする。他のパスは UI 無効でも素通し。
+     */
+    public function testUiAccessIgnoresNonSoyokazePaths(): void
+    {
+        Env::reset();
+
+        $middleware = new UiAccess();
+        $handler = $this->terminal();
+
+        // UI 無効でも、Soyokaze UI 以外のパスは素通し(home ページが壊れない)
+        $middleware->process(
+            RequestFactory::create('GET', '/'),
+            $handler,
+        );
+        self::assertSame(1, $handler->calls);
+
+        $middleware->process(
+            RequestFactory::create('GET', '/site/index'),
+            $handler,
+        );
+        self::assertSame(2, $handler->calls);
+
+        $middleware->process(
+            RequestFactory::create('GET', '/index.php?r=site/index'),
+            $handler,
+        );
+        self::assertSame(3, $handler->calls);
+
+        // /soyokaze 配下は UI 無効なら 403(従来どおり)
+        try {
+            $middleware->process(
+                RequestFactory::create('GET', '/soyokaze'),
+                $handler,
+            );
+            self::fail('Expected 403 while UI is disabled');
+        } catch (HttpException $e) {
+            self::assertSame(403, $e->statusCode);
+        }
+
+        // /soyokaze/form/crud も 403 の対象
+        try {
+            $middleware->process(
+                RequestFactory::create('GET', '/soyokaze/form/crud'),
+                $handler,
+            );
+            self::fail('Expected 403 for /soyokaze subpaths while UI is disabled');
+        } catch (HttpException $e) {
+            self::assertSame(403, $e->statusCode);
+        }
+    }
+
     public function testUiAccessHonoursUserCanSoyokazeWhenRbacConfigured(): void
     {
         \putenv('OIKAZE_ENABLE_UI=true');

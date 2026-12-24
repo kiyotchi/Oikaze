@@ -33,7 +33,39 @@ bin/oikaze soyokaze seed/job/middleware/command --name=...</code></pre>
 <p>  (送信先・遷移リンク・削除フォームの URL 構築)を使用(M66/M70 拡張)。テンプレートの   <code>%LBL_*%</code> ラベル置換は置換先の文脈(PHP 式の引数か HTML 本文か)で自動的に   翻訳ラベルの式/本文が選択される。</p>
 <ul><li>FK 列はリレーション列として `['attribute' =&gt; 'category_id', 'value' =&gt; 'category.name',</li></ul>
 <p>  'filter' =&gt; 'select', ...]<code> 形式(ドットパス表示・M71)で出力され、   </code>actionIndex<code> に対応する </code>with()<code> の eager load が同梱される。旧構文   (</code>'relation'<code>/</code>'relationLabel'`)からの変更点は利用ガイド 03 章「リレーション列」参照。</p>
-<ul><li>生成したクラスは <code>composer dump-autoload</code> を実行してから使用。</li><li>Web UI: <code>bin/oikaze serve</code> 後 <code>/soyokaze</code>(M12 — dry-run に統一 diff プレビュー、M47)。</li></ul>
+<ul><li>生成したクラスは <code>composer dump-autoload</code> を実行してから使用。</li></ul>
+<h3>Web UI(/soyokaze)</h3>
+<p>CLI の代わりにブラウザからコード生成できます(Gii 相当。M12・M47: dry-run に統一 diff プレビュー)。</p>
+<h4>有効化(既定は 403)</h4>
+<ol><li><code>.env</code> に次の 2 つを設定(<strong>両方必要</strong>。片方欠けでも 403):</li></ol>
+<pre><code>OIKAZE_DEBUG=true
+OIKAZE_ENABLE_UI=true</code></pre>
+<ol><li><strong>RBAC 付与(SessionMiddleware 配線時は必須)</strong>: <code>SessionMiddleware</code> を配線した構成では</li></ol>
+<p>   <code>User</code> コンポーネントが常に存在(guest を含む)し、RBAC(AuthManager)が無い・    <code>soyokaze</code> パーミッションを持たないユーザーは fail-closed で 403 になります。    RBAC を設定し <code>soyokaze</code> パーミッションをユーザー(または <code>guest</code> ロール)に付与して    ください。RBAC 未設定の簡易環境(SessionMiddleware なし・例: テスト)では    環境変数の 2 条件のみで許可されます。</p>
+<ol><li>本番では必ず <code>OIKAZE_ENABLE_UI</code> を false のままにしてください。</li></ol>
+<p>アクセス制御は <code>Oikaze\Soyokaze\UiAccess</code> ミドルウェアが担い、<strong>/soyokaze 配下のみ</strong> をガードします(他のパスは無効でも素通し。M81 より)。ガードにひっかかり <code>User</code> が存在する場合は RBAC 未設定でも 403(fail-closed)。</p>
+<p><code>oikaze new</code> で生成した雛形は <strong>配線込み</strong> です。<code>index.php</code> に <code>UrlResolver</code> への <code>classMap</code>(<code>'soyokaze' =&gt; Oikaze\Soyokaze\UiController::class</code>)と <code>Oikaze\Soyokaze\UiAccess</code> ミドルウェア、<code>Connection</code> コンポーネント(<code>OIKAZE_DB_DSN</code> 系 環境変数から構築)が最初から入っています。既存アプリはフロントコントローラへ次のように 配線します:</p>
+<pre><code>use Oikaze\Web\UrlResolver;
+
+$config = [
+    &#039;middlewares&#039; =&gt; [\Oikaze\Soyokaze\UiAccess::class],
+    &#039;components&#039; =&gt; [
+        \Oikaze\Web\UrlResolver::class =&gt; [
+            &#039;class&#039; =&gt; UrlResolver::class,
+            &#039;controllerNamespace&#039; =&gt; &#039;App\\controllers&#039;, // components 定義は全体上書きのため必須
+            &#039;classMap&#039; =&gt; [&#039;soyokaze&#039; =&gt; \Oikaze\Soyokaze\UiController::class],
+        ],
+        \Oikaze\Db\Connection::class =&gt; [
+            &#039;class&#039; =&gt; \Oikaze\Db\Connection::class,
+            &#039;dsn&#039; =&gt; \Oikaze\Support\Env::get(&#039;OIKAZE_DB_DSN&#039;),
+            &#039;username&#039; =&gt; \Oikaze\Support\Env::get(&#039;OIKAZE_DB_USER&#039;) ?? &#039;&#039;,
+            &#039;password&#039; =&gt; \Oikaze\Support\Env::get(&#039;OIKAZE_DB_PASS&#039;) ?? &#039;&#039;,
+        ],
+    ],
+];</code></pre>
+<h4>画面の流れ</h4>
+<table><thead><tr><th>URL</th><th>内容</th></tr></thead><tbody><tr><td><code>GET /soyokaze</code></td><td>生成器一覧(model / crud / api / auth / form / view / controller / module / migration / spa / seed / job / middleware / command)</td></tr><tr><td><code>GET /soyokaze/form/{generator}</code></td><td>オプション入力フォーム</td></tr><tr><td><code>POST /soyokaze/preview/{generator}</code></td><td>生成ファイル一覧 + 差分プレビュー(書き込みなし)</td></tr><tr><td><code>POST /soyokaze/apply/{generator}</code></td><td>選択したファイルのみ書き込み</td></tr></tbody></table>
+<p>適用後は <code>composer dump-autoload</code> を実行してください。</p>
         </article>
         <nav class="guide-pager"><a class="nav-link" href="../user-guide/12-cli-commands.html">← 12-cli-commands</a><a class="nav-link" href="../user-guide/14-spa.html">14-spa →</a></nav>
     </main>

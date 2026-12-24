@@ -44,6 +44,21 @@ vendor/bin/oikaze queue/listen      # キューワーカー
 vendor/bin/oikaze schedule/run      # cron 式スケジューラ
 ```
 
+## Soyokaze Web UI(ブラウザでコード生成)
+
+CLI の代わりにブラウザから生成・dry-run diff プレビュー・選択ファイル適用ができます。
+アクセス先: `http://localhost:8080/soyokaze`
+
+1. `.env` に `OIKAZE_ENABLE_UI=true` を追記(`OIKAZE_DEBUG=true` との両立が必須。片方欠けで 403)
+2. **RBAC の付与が必要**: この雛形は `SessionMiddleware` を配線しているため、
+   `User` コンポーネントが常に存在し、RBAC 未設定だと fail-closed(RBAC 優先設定時も
+   `soyokaze` パーミッションを持たないユーザーは 403)。開発用に `guest` ロールへ
+   `soyokaze` 権限を付与すると全員が使えるようになります
+3. 生成器一覧 → `/soyokaze/form/{generator}` で入力 → `preview`(dry-run・差分プレビュー) → `apply`(選択ファイルのみ書き込み)
+4. 適用後に `composer dump-autoload`
+
+- 本番では必ず `OIKAZE_ENABLE_UI` を false のままにしてください(雛形の配線は変更不要)
+
 ## 生成物の構成
 
 | パス | 内容 |

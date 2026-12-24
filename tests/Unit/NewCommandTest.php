@@ -91,12 +91,22 @@ final class NewCommandTest extends TestCase
         $router = (string) file_get_contents($appDir . '/router.php');
         self::assertStringContainsString("str_ends_with(\\strtolower(\$path), '.php')", $router);
 
+        // M81: Soyokaze Web UI wiring (default 403 via UiAccess) in the front controller
+        $front = (string) file_get_contents($appDir . '/index.php');
+        self::assertStringContainsString("\\Oikaze\\Soyokaze\\UiAccess::class", $front);
+        self::assertStringContainsString("'soyokaze' => \\Oikaze\\Soyokaze\\UiController::class", $front);
+        self::assertStringContainsString("'controllerNamespace' => 'TestApp\\controllers'", $front);
+        self::assertStringContainsString("\\Oikaze\\Db\\Connection::class => [", $front);
+
         // M80: README (quickstart + Soyokaze, %NS%/%OUT% substituted) / .gitignore / docker-compose
         $readme = (string) file_get_contents($appDir . '/README.md');
         self::assertStringContainsString('## クイックスタート', $readme);
         self::assertStringContainsString('soyokaze model --table=users --out=', $readme);
         self::assertStringContainsString('--namespace=TestApp', $readme);
         self::assertStringContainsString('migrate --path=migrations', $readme);
+        self::assertStringContainsString('## Soyokaze Web UI', $readme);
+        self::assertStringContainsString('OIKAZE_ENABLE_UI=true', $readme);
+        self::assertStringContainsString('/soyokaze', $readme);
         self::assertStringNotContainsString('%NS%', $readme);
         self::assertStringNotContainsString('%OUT%', $readme);
         self::assertStringNotContainsString('%APP_NAME%', $readme);
@@ -116,6 +126,7 @@ final class NewCommandTest extends TestCase
         $env = (string) file_get_contents($appDir . '/.env');
         self::assertStringContainsString('OIKAZE_MAIL_FROM', $env);
         self::assertStringContainsString('OIKAZE_COOKIE_SECRET', $env);
+        self::assertStringContainsString('OIKAZE_ENABLE_UI', $env);
         self::assertStringContainsString('OIKAZE_DB_DSN=mysql:host=127.0.0.1;dbname=myapp', $env);
 
         // generated PHP は文法的に有効

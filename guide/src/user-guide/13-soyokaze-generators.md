@@ -27,4 +27,67 @@ bin/oikaze soyokaze seed/job/middleware/command --name=...
   `actionIndex` に対応する `with()` の eager load が同梱される。旧構文
   (`'relation'`/`'relationLabel'`)からの変更点は利用ガイド 03 章「リレーション列」参照。
 - 生成したクラスは `composer dump-autoload` を実行してから使用。
-- Web UI: `bin/oikaze serve` 後 `/soyokaze`(M12 — dry-run に統一 diff プレビュー、M47)。
+
+## Web UI(/soyokaze)
+
+CLI の代わりにブラウザからコード生成できます(Gii 相当。M12・M47: dry-run に統一 diff プレビュー)。
+
+### 有効化(既定は 403)
+
+1. `.env` に次の 2 つを設定(**両方必要**。片方欠けでも 403):
+
+```dotenv
+OIKAZE_DEBUG=true
+OIKAZE_ENABLE_UI=true
+```
+
+2. **RBAC 付与(SessionMiddleware 配線時は必須)**: `SessionMiddleware` を配線した構成では
+   `User` コンポーネントが常に存在(guest を含む)し、RBAC(AuthManager)が無い・
+   `soyokaze` パーミッションを持たないユーザーは fail-closed で 403 になります。
+   RBAC を設定し `soyokaze` パーミッションをユーザー(または `guest` ロール)に付与して
+   ください。RBAC 未設定の簡易環境(SessionMiddleware なし・例: テスト)では
+   環境変数の 2 条件のみで許可されます。
+3. 本番では必ず `OIKAZE_ENABLE_UI` を false のままにしてください。
+
+アクセス制御は `Oikaze\Soyokaze\UiAccess` ミドルウェアが担い、**/soyokaze 配下のみ**
+をガードします(他のパスは無効でも素通し。M81 より)。ガードにひっかかり `User`
+が存在する場合は RBAC 未設定でも 403(fail-closed)。
+
+`oikaze new` で生成した雛形は **配線込み** です。`index.php` に
+`UrlResolver` への `classMap`(`'soyokaze' => Oikaze\Soyokaze\UiController::class`)と
+`Oikaze\Soyokaze\UiAccess` ミドルウェア、`Connection` コンポーネント(`OIKAZE_DB_DSN` 系
+環境変数から構築)が最初から入っています。既存アプリはフロントコントローラへ次のように
+配線します:
+
+```php
+use Oikaze\Web\UrlResolver;
+
+$config = [
+    'middlewares' => [\Oikaze\Soyokaze\UiAccess::class],
+    'components' => [
+        \Oikaze\Web\UrlResolver::class => [
+            'class' => UrlResolver::class,
+            'controllerNamespace' => 'App\\controllers', // components 定義は全体上書きのため必須
+            'classMap' => ['soyokaze' => \Oikaze\Soyokaze\UiController::class],
+        ],
+        \Oikaze\Db\Connection::class => [
+            'class' => \Oikaze\Db\Connection::class,
+            'dsn' => \Oikaze\Support\Env::get('OIKAZE_DB_DSN'),
+            'username' => \Oikaze\Support\Env::get('OIKAZE_DB_USER') ?? '',
+            'password' => \Oikaze\Support\Env::get('OIKAZE_DB_PASS') ?? '',
+        ],
+    ],
+];
+```
+
+### 画面の流れ
+
+| URL | 内容 |
+|---|---|
+| `GET /soyokaze` | 生成器一覧(model / crud / api / auth / form / view / controller / module / migration / spa / seed / job / middleware / command) |
+| `GET /soyokaze/form/{generator}` | オプション入力フォーム |
+| `POST /soyokaze/preview/{generator}` | 生成ファイル一覧 + 差分プレビュー(書き込みなし) |
+| `POST /soyokaze/apply/{generator}` | 選択したファイルのみ書き込み |
+
+適用後は `composer dump-autoload` を実行してください。
+

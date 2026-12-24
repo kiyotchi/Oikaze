@@ -21,8 +21,27 @@ $app = new Application(
         'middlewares' => [
             SessionMiddleware::class,
             CsrfMiddleware::class,
+            // Soyokaze Web UI(/soyokaze)のアクセス制御(ガードは /soyokaze 配下のみ)。
+            // 既定は 403。.env の OIKAZE_ENABLE_UI=true + OIKAZE_DEBUG=true で有効化し、
+            // 開発時は RBAC の soyokaze 権限(guest ロール付与で全員)を設定。
+            \Oikaze\Soyokaze\UiAccess::class,
         ],
         'components' => [
+            \Oikaze\Db\Connection::class => [
+                'class' => \Oikaze\Db\Connection::class,
+                'dsn' => \Oikaze\Support\Env::get('OIKAZE_DB_DSN', 'sqlite:' . __DIR__ . '/runtime/app.sqlite'),
+                'username' => \Oikaze\Support\Env::get('OIKAZE_DB_USER') ?? '',
+                'password' => \Oikaze\Support\Env::get('OIKAZE_DB_PASS') ?? '',
+            ],
+            // Soyokaze Web UI(Gii 相当)を /soyokaze に配線。
+            //UrlResolver の components 定義は全体上書きのため controllerNamespace も必須。
+            \Oikaze\Web\UrlResolver::class => [
+                'class' => \Oikaze\Web\UrlResolver::class,
+                'controllerNamespace' => '%NS%\controllers',
+                'classMap' => [
+                    'soyokaze' => \Oikaze\Soyokaze\UiController::class,
+                ],
+            ],
             Session::class => [
                 'class' => Session::class,
                 'name' => '%NS_UPPER%SESSID',

@@ -5,6 +5,24 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Console/Soyokaze: **Soyokaze Web UI の雛形配線 + ドキュメント(M81)** — `oikaze new` 生成の
+  フロントコントローラに `classMap`(`'soyokaze' => UiController::class`)・`UiAccess`
+  ミドルウェア・`Connection` コンポーネント(`OIKAZE_DB_DSN` 系の環境変数から構築)を
+  追加。`UiAccess` は既定 403 のままなので挙動は不変(有効化は `OIKAZE_ENABLE_UI=true`
+  + `OIKAZE_DEBUG=true`)。生成 README に「Soyokaze Web UI」節、利用ガイド 13 章に
+  「Web UI(/soyokaze)」節(有効化条件・配線例・preview/apply の流れ)を新設。
+  `UiAccess` ミドルウェアの実 E2E(Packagist から実インストールした雛形で動作確認)を追加
+
+### Fixed
+- Soyokaze: **`UiAccess` をパススコープ化(M81)** — `process()` が無効時に
+  `/soyokaze` 以外のすべてのリクエスト(ホームページ含む)を 403 にしていたため、
+  ミドルウェアをグローバル配線した雛形が丸ごと死ぬ問題を修正。ガード対象は
+  `/soyokaze` 配下(pretty URL と `?r=` の両形式)のみ。既存の `/soyokaze` ガード挙動・
+  RBAC fail-closed は変更なし。テスト追加(RbacAccessTest::testUiAccessIgnoresNonSoyokazePaths)
+
 ## [v1.3.0] - 2026-12-24
 
 **M80 `new` 雛形の充実(README/.gitignore/docker-compose 生成 + .env)。**
@@ -129,6 +147,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.3.0...HEAD
 [v1.3.0]: https://github.com/kiyotchi/Oikaze/compare/v1.2.0...v1.3.0
 [v1.2.0]: https://github.com/kiyotchi/Oikaze/compare/v1.1.0...v1.2.0
 [v1.1.0]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0...v1.1.0

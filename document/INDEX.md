@@ -53,6 +53,7 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `28-helpers-plan.md` | Yii2 ヘルパー群(`Oikaze\Helpers\`)・M64〜M69 | ✅ 完了（2026-12-23・706 tests） |
 | `29-security-plan.md` | セキュリティ強化(Security コンポーネント・署名 URL・API トークン・監査ログ等)・M72〜M79 | 📝 計画（2026-12-24 承認・実装未着手） |
 | `30-skeleton-enhancements-plan.md` | `new` 雛形充実(README/.gitignore/docker-compose 生成 + .env 充実)・M80 | ✅ 完了（2026-12-24） |
+| `31-soyokaze-ui-wiring-plan.md` | Soyokaze Web UI 雛形配線 + README/guide 13 章説明・M81 | 📝 計画（2026-12-24 承認・実装中） |
 
 ## その他
 

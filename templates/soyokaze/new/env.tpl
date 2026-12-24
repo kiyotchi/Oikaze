@@ -25,3 +25,8 @@ OIKAZE_DEBUG=true
 # Cookie 署名・暗号化キー(本番では必ず変更してください)。
 # フロントコントローラで Session コンポーネントの 'cookieSecret' に設定して使用。
 # OIKAZE_COOKIE_SECRET=change-me-before-production
+
+# --- Soyokaze Web UI(/soyokaze) ---
+# Gii 相当のコード生成 UI。OIKAZE_DEBUG=true との両立が必要(既定は 403=無効)。
+# 本番では必ず false のまま / 有効化する場合は RBAC の soyokaze 権限で制御。
+# OIKAZE_ENABLE_UI=false

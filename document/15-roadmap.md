@@ -577,3 +577,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M80** | README/.gitignore/docker-compose.yml 生成 + `.env` 充実(mail・cookie secret 例) | ✅ 完了(2026-12-24): templates/soyokaze/new に readme/gitignore/docker-compose tpl 追加・NewCommand 生成物 3 件追加 + env 充実。テスト拡充(NewCommandTest)。実生成確認(/tmp)+ guide スタートアップ・CHANGELOG 更新。計 **728 tests / 3409 assertions**・PHPStan 0・`doc/build-guide --strict` 差分 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/30-skeleton-enhancements-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## Soyokaze Web UI 配線 + ドキュメント（M81）— **document/31-soyokaze-ui-wiring-plan.md**
+
+基準状態: v1.3.0(728 tests / 3409 assertions・PHPStan 0)。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M81** | `new` 雛形に Soyokaze Web UI 配線(classMap + UiAccess + Connection)/README・guide 13 章に説明新設。**実装中に判明**: UiAccess が無効時に全リクエストを 403 にする問題 → パススコープ化(`/soyokaze` 配下のみ・pretty URL/`?r=` 両形式)で修正 | 📝 計画(実装中) |
+
+- 品質基準は既存と同一。完了時はこの表と `document/31-soyokaze-ui-wiring-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
