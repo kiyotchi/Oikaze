@@ -567,3 +567,17 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 
 - 推奨着手順: **M72 → M73 → M74 → M75 → M76 → M77 → M78 → M79**。品質基準は既存と同一。
 - 完了時はこの表と `document/29-security-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## create-project 対応（M80〜M83）— **document/30-create-project-plan.md**
+
+基準状態: v1.2.0(728 tests / 3382 assertions・PHPStan 0)。着手はユーザーの指示による。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M80** | `oikaze/oikaze-skeleton` スケルトンパッケージ(type: project・薄型 + post-create-project-cmd) | 📝 計画(未着手) |
+| **M81** | 本体側補助(composer bin proxy・`new .` 正常系テスト整備) | 📝 計画(未着手) |
+| **M82** | (任意) `oikaze/installer` global コマンドパッケージ | 📝 計画(未着手) |
+| **M83** | guide スタートアップ・self-document・CHANGELOG 更新 + 生成物再ビルド | 📝 計画(未着手) |
+
+- 推奨着手順: **M81 → M80 → M82(任意) → M83**。品質基準は既存と同一。
+- 完了時はこの表と `document/30-create-project-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

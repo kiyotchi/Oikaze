@@ -52,6 +52,7 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `27-grid-edit-plan.md` | GridView セル編集モーダル(`editOnGrid`)・M62〜M63 | ✅ 完了（2026-12-23） |
 | `28-helpers-plan.md` | Yii2 ヘルパー群(`Oikaze\Helpers\`)・M64〜M69 | ✅ 完了（2026-12-23・706 tests） |
 | `29-security-plan.md` | セキュリティ強化(Security コンポーネント・署名 URL・API トークン・監査ログ等)・M72〜M79 | 📝 計画（2026-12-24 承認・実装未着手） |
+| `30-create-project-plan.md` | create-project 対応(`oikaze/oikaze-skeleton` 薄型スケルトン + post-create-project-cmd)・M80〜M83 | 📝 計画（2026-12-24 承認・実装未着手） |
 
 ## その他
 
