@@ -139,7 +139,7 @@ final class CrudGenerator
 
         $controller = $this->loader->render('crud', 'controller', [
             '%CONTROLLER_NS%' => $this->controllerNamespaceFor($controllerDirs),
-            '%SINGULAR%' => $singular,
+            '%SINGULAR%' => var_export($singular, true),
             '%LBL_LIST%' => $this->labelExpr('crud.index', '一覧'),
             '%MODEL%' => $modelFq,
             '%PK%' => $pk,
@@ -437,7 +437,7 @@ $controller = $this->loader->render('crud', 'controller', [
             '%MODEL%' => $modelFq,
             '%PK%' => $pk,
             '%ROUTE%' => $routeConst,
-            '%SINGULAR%' => $singular,
+            '%SINGULAR%' => var_export($singular, true),
             '%LBL_LIST%' => $this->labelExpr('crud.list', '一覧'),
             '%SEARCH_CLASS_FULL%' => $searchFull,
             '%SORTABLE%' => var_export($sortable, true),
