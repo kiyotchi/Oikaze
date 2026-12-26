@@ -14,7 +14,7 @@
 
 - `makanai` 指定: `MakanaiController` + `/makanai`(従来 `MakanaisController`)
 - `admin/message` 指定: `Admin/MessageController` + `/admin/message`・view `admin/message/`
-- **753 tests 全緑 + PHPStan 0**
+- **754 tests 全緑 + PHPStan 0**
 
 ## タスク(M97)
 
