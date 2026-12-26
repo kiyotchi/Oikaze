@@ -69,6 +69,15 @@ $config = [
         ],
     ],
 ];</code></pre>
+<h4>事前チェックとモデル指定(M91)</h4>
+<ul><li>crud / api / form は<strong>モデルが未生成だと進められません</strong>。未生成ケースは</li></ul>
+<p>  500 ではなく <strong>400 + ヒント</strong>(実行コマンド例つき)になるため、画面で理由が分かります:</p>
+<pre><code>  Model class &quot;App\models\Users&quot; is not loadable.
+  先にモデルを生成してください: soyokaze model --table=users --out=&lt;out&gt; --namespace=&lt;ns&gt;</code></pre>
+<ul><li><strong>crud フォームには "Model class" フィールド</strong>があります(省略可)。同じテーブルで</li></ul>
+<p>  複数モデルを作る運用では短いクラス名(<code>Message</code>)を入れます — model-namespace 配下で   解決されます。空欄なら table から命名規約で決定</p>
+<ul><li>テーブルのセレクトボックスにはフレームワーク管理テーブル(<code>auth_*</code>・<code>migration</code>・</li></ul>
+<p>  <code>queue_job</code>・<code>session</code>)は出ません</p>
 <h4>画面の流れ</h4>
 <table><thead><tr><th>URL</th><th>内容</th></tr></thead><tbody><tr><td><code>GET /soyokaze</code></td><td>生成器一覧(model / crud / api / auth / form / view / controller / module / migration / spa / seed / job / middleware / command)</td></tr><tr><td><code>GET /soyokaze/form/{generator}</code></td><td>オプション入力フォーム</td></tr><tr><td><code>POST /soyokaze/preview/{generator}</code></td><td>生成ファイル一覧 + 差分プレビュー(書き込みなし)</td></tr><tr><td><code>POST /soyokaze/apply/{generator}</code></td><td>選択したファイルのみ書き込み</td></tr></tbody></table>
 <p>適用後は <code>composer dump-autoload</code> を実行してください。</p>

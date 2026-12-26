@@ -676,3 +676,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M90** | Column に `comment/unsigned/null/append/after` + 型ビルダー(smallInteger/double/money/binary/timestamp/char/int 別名)・comment の DDL 展開(MY inline/PG 別文/SQLite 無視)+ `addColumn`(単数)/`dropIndex` ファサード | ✅ 完了(2026-12-26): 743 tests / 3538 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/40-column-yii2-api-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## Soyokaze UI の事前チェック + モデル明示指定（M91）— **document/41-soyokaze-preflight-model-plan.md**
+
+基準状態: v1.4.3。ユーザー報告: model 生成で `Template not found` 500(`Searched: .`)+ モデル未生成の crud が 500 で分かりづらい + crud でモデル名を指定したい。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M91** | `TemplateLoader` 強化(未指定 = default 解決で `Searched: .` 事故根絶)+ preview/apply 失敗を 400+コマンドヒントに + crud フォームに model フィールド(短名解決)+ セレクトから管理テーブル除外 | ✅ 完了(2026-12-26): 746 tests / 3545 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/41-soyokaze-preflight-model-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

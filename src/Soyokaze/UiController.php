@@ -52,19 +52,15 @@ final class UiController extends Controller
                 ['name' => 'action', 'label' => 'Action id (kebab-case)', 'value' => '', 'type' => 'text'],
                 ['name' => 'out', 'label' => 'out directory', 'value' => "{$this->defaultOut()}", 'type' => 'text'],
             ],
+            // M91: crud はモデルクラス名を明示指定できる(同じテーブルで複数モデル運用向け)。
+            // 空欄なら table → 命名規約で解決。
+            'crud' => [$this->tableField(), ...$this->modelField(), ...$this->outField(), ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox']],
             'controller' => [
                 ['name' => 'name', 'label' => 'Controller name (kebab-case)', 'value' => '', 'type' => 'text'],
                 ['name' => 'actions', 'label' => 'Actions (comma separated kebab-case)', 'value' => 'index, view', 'type' => 'textarea'],
-                ['name' => 'out', 'label' => 'out directory', 'value' => "{$this->defaultOut()}", 'type' => 'text'],
+                ...$this->outField(),
             ],
-            default => [
-                match (true) {
-                    ($tables = $this->dbTables()) === [] => ['name' => 'table', 'label' => 'Table name', 'value' => '', 'type' => 'text'],
-                    default => ['name' => 'table', 'label' => 'Table name (from DB)', 'value' => '', 'type' => 'select', 'options' => $tables],
-                },
-                ['name' => 'out', 'label' => 'out directory', 'value' => "{$this->defaultOut()}", 'type' => 'text'],
-                ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox'],
-            ],
+            default => [$this->tableField(), ...$this->outField(), ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox']],
         };
 
         $html = $this->app->view->renderFile(
@@ -80,6 +76,41 @@ final class UiController extends Controller
     }
 
     /**
+     * M91: table フィールド(DB introspection・取得不可ならテキスト入力)。
+     *
+     * @return array<string, mixed>
+     */
+    private function tableField(): array
+    {
+        $tables = $this->dbTables();
+
+        return $tables === []
+            ? ['name' => 'table', 'label' => 'Table name', 'value' => '', 'type' => 'text']
+            : ['name' => 'table', 'label' => 'Table name (from DB)', 'value' => '', 'type' => 'select', 'options' => $tables];
+    }
+
+    /**
+     * M91: crud 用のモデルクラス指定フィールド(空欄なら命名規約で解決)。
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function modelField(): array
+    {
+        return [['name' => 'model', 'label' => 'Model class (optional; e.g. Message)', 'value' => '', 'type' => 'text']];
+    }
+
+    /**
+     * M91: out フィールド(共通形)。
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function outField(): array
+    {
+        return [['name' => 'out', 'label' => 'out directory', 'value' => $this->defaultOut(), 'type' => 'text']];
+    }
+
+    /**
+     * M89: 出力先ディレクトリの自動判定。    /**
      * M89: 出力先ディレクトリの自動判定。雛形構成(controllerNamespace + viewPath)から
      * アプリルートを推定する(controllerNamespace 'Myapp\controllers' と viewPath の
      * 親ディレクトリの basename('myapp') が一致する場合のみ採用)。一致しない簡易環境
@@ -112,12 +143,31 @@ final class UiController extends Controller
             }
             $connection = $this->app->container->get(\Oikaze\Db\Connection::class);
             $tables = $connection->getSchema()->getTableNames();
+            // RBAC / migration 履歴などのフレームワーク管理テーブルは生成対象から除外(M91)
+            $tables = array_values(array_filter(
+                $tables,
+                static fn (string $table): bool => !str_starts_with($table, 'auth_')
+                    && !in_array($table, ['migration', 'queue_job', 'session'], true),
+            ));
             sort($tables, SORT_NATURAL | SORT_FLAG_CASE);
 
             return $tables;
         } catch (\Throwable) {
             return [];
         }
+    }
+
+    /**
+     * M91: 生成フローの事前チェック失敗(テーブル不在・モデル未生成・テンプレート欠落等)
+     * を、コマンドヒント付きの 400 に変換して 500 を防ぐ。
+     */
+    private function preflight(\Throwable $e): HttpException
+    {
+        if ($e instanceof HttpException) {
+            return $e;
+        }
+
+        return new HttpException(400, $e->getMessage());
     }
 
     private function tpl(string $name, string $generator = ''): string
@@ -139,7 +189,11 @@ final class UiController extends Controller
             (array) ($body['args'] ?? []),
         );
 
-        $files = $hub->dryRun($generator, $args);
+        try {
+            $files = $hub->dryRun($generator, $args);
+        } catch (\Oikaze\Base\InvalidConfigException $e) {
+            throw $this->preflight($e);
+        }
 
         $entries = [];
         foreach (FileDiff::summarize($files) as $summary) {
@@ -196,7 +250,11 @@ final class UiController extends Controller
         $selected = (array) ($body['selected'] ?? []);
 
         $hub = $this->hub();
-        $files = $hub->dryRun($generator, $args);
+        try {
+            $files = $hub->dryRun($generator, $args);
+        } catch (\Oikaze\Base\InvalidConfigException $e) {
+            throw $this->preflight($e);
+        }
         $written = $hub->apply($files, $selected, force: true);
 
         return $this->asJson([
