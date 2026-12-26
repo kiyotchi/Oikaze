@@ -51,7 +51,11 @@ use \Oikaze\Web\Html;
         padding:.7rem .8rem;font-size:14px;transition:border-color .2s;}
     textarea:focus{border-color:var(--ver);outline:none;}
     input[type=checkbox]{accent-color:var(--ver);width:1.05rem;height:1.05rem;}
-    input:focus-visible,textarea:focus-visible{outline:2px solid var(--ver);outline-offset:1px;}
+    select{appearance:none;background:transparent;border:0;border-bottom:1.5px solid var(--line);
+        width:100%;padding:.55rem 1.6rem .35rem 0;font-family:'IBM Plex Mono', ui-monospace, monospace;
+        font-size:14px;color:var(--ink);transition:border-color .2s;}
+    select:focus{border-color:var(--ver);outline:none;}
+    input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--ver);outline-offset:1px;}
 </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -91,6 +95,16 @@ use \Oikaze\Web\Html;
                            <?= $field['value'] !== '' ? 'checked' : '' ?>>
                     <span><?= Html::encode($field['name']) ?><span class="mono text-[10px] text-[var(--ink-soft)]">&nbsp;/&nbsp;=1</span></span>
                 </label>
+<?php elseif ($field['type'] === 'select'): ?>
+                <div class="relative">
+                    <select name="args[<?= Html::encode($field['name']) ?>]">
+<?php foreach ($field['options'] as $option): ?>
+                        <option value="<?= Html::encode($option) ?>"><?= Html::encode($option) ?></option>
+<?php endforeach; ?>
+                    </select>
+                    <span class="pointer-events-none absolute right-1 top-1 text-[11px] text-[var(--ink-soft)]">▾</span>
+                    <p class="mono text-[10px] text-[var(--ink-soft)] mt-1.5">DB&nbsp;のテーブル一覧から選択(<?= count($field['options']) ?>&nbsp;tables)</p>
+                </div>
 <?php elseif ($field['type'] === 'textarea'): ?>
                 <textarea name="args[<?= Html::encode($field['name']) ?>]" rows="3"
                           placeholder="index, view, create"><?= Html::encode($field['value']) ?></textarea>

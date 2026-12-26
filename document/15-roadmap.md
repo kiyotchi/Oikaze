@@ -656,3 +656,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M88** | UI 3 テンプレート(一覧/フォーム/プレビュー)を完全シェル + Tailwind v4 browser にし、製図用紙ブループリント風に刷新(crop mark・mono ラベル・staggered reveal・差分着色・選択数カウンタ) | ✅ 完了(2026-12-26): 740 tests / 3519 assertions・PHPStan 0・Playwright スクリーンショットで実見検証 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/38-soyokaze-ui-redesign-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## Soyokaze UI フォームの introspection（M89）— **document/39-ui-form-introspection-plan.md**
+
+基準状態: main(M85〜M88 スタック)。ユーザー提案: table を DB のセレクトボックス・out を自動判定。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M89** | `table` フィールドを DB テーブル一覧のセレクトボックスに(introspection・未配線時はフォールバック)+ `out` を controllerNamespace/viewPath から自動判定 | ✅ 完了(2026-12-26): 741 tests / 3524 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/39-ui-form-introspection-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
