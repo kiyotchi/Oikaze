@@ -128,6 +128,10 @@ final class NewCommandTest extends TestCase
             './db/conf:/etc/mysql/conf.d',
             './db/init:/docker-entrypoint-initdb.d',
             'mysql:host=db;dbname=oikaze',
+            // M83: standalone 生成(composer.json 無し)でも ../vendor を既定 require パス
+            // と合わせてマウントする
+            '      - ../vendor:/vendor',
+            '      - ../vendor:/app/vendor',
         ] as $need) {
             self::assertStringContainsString($need, $compose);
         }
@@ -304,6 +308,11 @@ final class NewCommandTest extends TestCase
         // PSR-4 はルートの場合 './' として登録される
         $composerJson = (string) file_get_contents($appDir . '/composer.json');
         self::assertStringContainsString('"RootApp\\\\": "./"', $composerJson);
+
+        // M83: ルート配置では vendor がアプリ内(mount 不要)
+        $compose = (string) file_get_contents($appDir . '/docker-compose.yml');
+        self::assertStringNotContainsString(':/vendor', $compose);
+        self::assertStringNotContainsString(':/app/vendor', $compose);
     }
 
     /**
@@ -323,7 +332,51 @@ final class NewCommandTest extends TestCase
         $front = (string) file_get_contents($appDir . '/index.php');
         self::assertStringContainsString("require __DIR__ . '/../vendor/autoload.php';", $front);
 
+        // M83: composer ルートの vendor をコンテナへ見せるマウントが注入される
+        $compose = (string) file_get_contents($appDir . '/docker-compose.yml');
+        self::assertStringContainsString('      - ../vendor:/vendor', $compose);
+        self::assertStringContainsString('      - ../vendor:/app/vendor', $compose);
+        self::assertStringContainsString('サブディレクトリ', $compose); // ヘッダコメントの案内
+
         $composerJson = (string) file_get_contents($this->tmpDir . '/composer.json');
         self::assertStringContainsString('"SubApp\\\\": "SubApp/"', $composerJson);
+    }
+
+    /**
+     * M83: まだ存在しないアプリを相対パスで生成する定番フロー
+     * (`vendor/bin/oikaze new myapp` → `cd myapp` → `docker compose up`)。
+     * 従来は生成時点でディレクトリが無く `realpath()` が失敗するため、
+     * 最寄り composer.json が CWD 相対(`./composer.json`)で発見され
+     * `'.././vendor'` になる(ホスト上は動くが生成物が汚く、コンテナの
+     * マウント解決も読みにくい)。正規化して `'../vendor'` になること。
+     */
+    public function testRelativeAppPathBeforeCreationNormalizesVendorPath(): void
+    {
+        mkdir($this->tmpDir, 0777, true);
+        file_put_contents($this->tmpDir . '/composer.json', "{\"name\":\"vendor/project\",\"require\":{}}\n");
+        $cwd = \getcwd();
+        self::assertNotFalse($cwd);
+        \chdir($this->tmpDir);
+        try {
+            ob_start();
+            $exit = $this->runNew(['myapp', '--namespace=RelApp']);
+            $out = (string) ob_get_clean();
+            self::assertSame(0, $exit, $out);
+
+            $front = (string) file_get_contents($this->tmpDir . '/myapp/index.php');
+            self::assertStringContainsString("require __DIR__ . '/../vendor/autoload.php';", $front);
+            self::assertStringNotContainsString("'.././vendor'", $front);
+
+            // M83: サブディレクトリ構成なので compose に vendor マウントが入る
+            $compose = (string) file_get_contents($this->tmpDir . '/myapp/docker-compose.yml');
+            self::assertStringContainsString('      - ../vendor:/vendor', $compose);
+            self::assertStringContainsString('      - ../vendor:/app/vendor', $compose);
+            self::assertStringNotContainsString(':/.././vendor', $compose);
+
+            $composerJson = (string) file_get_contents($this->tmpDir . '/composer.json');
+            self::assertStringContainsString('"RelApp\\\\": "myapp/"', $composerJson);
+        } finally {
+            \chdir((string) $cwd);
+        }
     }
 }

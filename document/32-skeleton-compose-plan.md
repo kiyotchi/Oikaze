@@ -63,6 +63,6 @@ Warning: require(/app/.././vendor/autoload.php): Failed to open stream: ...
 
 | ID | 内容 | 状態 |
 |---|---|---|
-| **M82** | 雛形 vendor パス修正(ルート配置)+ docker compose 改訂(MariaDB 既定・ホスト永続化・Dockerfile 同梱) | 📝 計画(実装中) |
+| **M82** | 雛形 vendor パス修正(ルート配置)+ docker compose 改訂(MariaDB 既定・ホスト永続化・Dockerfile 同梱) | ✅ 完了(2026-12-26 PR #20) |
 
 品質基準: 全テスト緑 + PHPStan level 8 ゼロ。

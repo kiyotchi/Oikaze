@@ -50,6 +50,6 @@
 
 | ID | 内容 | 状態 |
 |---|---|---|
-| **M81** | Soyokaze Web UI の雛形配線 + README/guide 13 章の説明 | 📝 計画(実装中) |
+| **M81** | Soyokaze Web UI の雛形配線 + README/guide 13 章の説明 | ✅ 完了(2026-12-26 PR #19) |
 
 品質基準: 全テスト緑 + PHPStan level 8 ゼロ。
