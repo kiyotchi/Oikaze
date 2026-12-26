@@ -26,7 +26,10 @@
 # → 作成  migrations/M261226123456_create_posts.php</code></pre>
 <ul><li>名前の不正文字は <code>_</code> に置換されます(<code>create Posts!</code> → <code>create_posts_</code>)。</li><li><strong>クラス名はファイル名と同一</strong>。適用済みのマイグレーションはリネーム不可です。</li><li>同名ファイルが既に存在する場合は上書きせず <code>skip</code> 表示(exit 1)。<code>--force</code> 付き実行で上書き。</li><li><code>soyokaze migration --name=...</code> と同一テンプレート/規約(soyokaze 版はジェネレータ</li></ul>
 <p>  パイプライン用・<code>migrate/create</code> は単発向け)。</p>
-<h3>19.3 書き方(<code>Oikaze\Db\Migration</code>)</h3>
+<h3>19.3 ファイルの書き方(<code>Oikaze\Db\Migration</code>)</h3>
+<h4>ファイルの規約</h4>
+<table><thead><tr><th>規約</th><th>内容</th></tr></thead><tbody><tr><td>配置場所</td><td>`migrations/`(雛形既定。CLI では `--path=` で任意ディレクトリ)</td></tr><tr><td>ファイル名</td><td>`M` + 12 桁の時刻 + `_` + 名前。例: `M261226123456_create_posts.php`</td></tr><tr><td>**クラス名 = ファイル名**</td><td>`M261226123456_create_posts`(拡張子 .php を除いた名前と完全一致)</td></tr><tr><td>名前空間</td><td>**無し**(グローバル空間の `final class`)。`declare(strict_types=1);` 必須</td></tr><tr><td>必須メソッド</td><td>`up()`(適用)と `down()`(巻き戻し)の両方を必ず実装</td></tr><tr><td>順序</td><td>**ファイル名の昇順が適用順**。時刻部分が古いものから適用される</td></tr><tr><td>リネーム</td><td>**未適用の間のみ可**。適用済みのファイルは絶対にリネーム/編集しない(履歴が乖離する)</td></tr><tr><td>編集</td><td>適用済みのものを直したい場合は、変更を書く**新しい migration を追加**する</td></tr><tr><td>依存</td><td>番号順なので後半の migration は先行のテーブルを前提に書ける(履歴順序 = 依存順序)</td></tr></tbody></table>
+<h4>最小テンプレート</h4>
 <pre><code>&lt;?php
 
 declare(strict_types=1);
@@ -60,7 +63,7 @@ final class M261226123456_create_posts extends \Oikaze\Db\Migration
         $this-&gt;dropTable(&#039;posts&#039;);
     }
 }</code></pre>
-<h4>このクラスで使える API</h4>
+<h4>マイグレーションで使える API</h4>
 <table><thead><tr><th>種類</th><th>メソッド</th></tr></thead><tbody><tr><td>テーブル</td><td>`createTable($table, $columns)` / `dropTable($table)`</td></tr><tr><td>列の追加・変更</td><td>`addColumns($table, $columns)` / `renameColumn($table, $old, $new)` / `renameTable($table, $new)`</td></tr><tr><td>インデックス</td><td><code>createIndex($name, $table, $columns, bool $unique = false)</code></td></tr><tr><td>外部キー</td><td>`addForeignKey($name, $table, $columns, $refTable, $refColumns, $onDelete = &#039;CASCADE&#039;)` / `dropForeignKey($name, $table)`</td></tr><tr><td>データ操作</td><td>`execute($sql, $params)` / `insert($table, $row)`</td></tr><tr><td>列ビルダー</td><td>`primaryKey()`・`bigPrimaryKey()`・`stringPrimaryKey()`・`integerPrimaryKey()`・`string($len)`・`text()`・`integer()`・`bigInteger()`・`boolean()`・`decimal($precision, $scale)`・`float()`・`dateTime()`・`date()`・`time()`・`json()`・`softDeletes()`</td></tr><tr><td>ビルダー修飾</td><td>`notNull()` / `defaultValue($v)` / `unique()`</td></tr><tr><td>ソフト削除</td><td>`softDeletes()`(`deleted_at int null` 相当列。モデル側は `SoftDeletes` ビヘイビア)</td></tr></tbody></table>
 <p>MySQL/MariaDB の DDL は暗黙コミットなので、1 migration = 複数 DDL でも <code>Migrator</code> は履歴行をトランザクション外で書き込みます(コンテナ内実行時も同様)。</p>
 <h3>19.4 実行</h3>

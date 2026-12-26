@@ -36,7 +36,23 @@ php ../vendor/bin/oikaze migrate/create --name=create_posts
 - `soyokaze migration --name=...` と同一テンプレート/規約(soyokaze 版はジェネレータ
   パイプライン用・`migrate/create` は単発向け)。
 
-## 19.3 書き方(`Oikaze\Db\Migration`)
+## 19.3 ファイルの書き方(`Oikaze\Db\Migration`)
+
+### ファイルの規約
+
+| 規約 | 内容 |
+|---|---|
+| 配置場所 | `migrations/`(雛形既定。CLI では `--path=` で任意ディレクトリ) |
+| ファイル名 | `M` + 12 桁の時刻 + `_` + 名前。例: `M261226123456_create_posts.php` |
+| **クラス名 = ファイル名** | `M261226123456_create_posts`(拡張子 .php を除いた名前と完全一致) |
+| 名前空間 | **無し**(グローバル空間の `final class`)。`declare(strict_types=1);` 必須 |
+| 必須メソッド | `up()`(適用)と `down()`(巻き戻し)の両方を必ず実装 |
+| 順序 | **ファイル名の昇順が適用順**。時刻部分が古いものから適用される |
+| リネーム | **未適用の間のみ可**。適用済みのファイルは絶対にリネーム/編集しない(履歴が乖離する) |
+| 編集 | 適用済みのものを直したい場合は、変更を書く**新しい migration を追加**する |
+| 依存 | 番号順なので後半の migration は先行のテーブルを前提に書ける(履歴順序 = 依存順序) |
+
+### 最小テンプレート
 
 ```php
 <?php
@@ -74,7 +90,7 @@ final class M261226123456_create_posts extends \Oikaze\Db\Migration
 }
 ```
 
-### このクラスで使える API
+### マイグレーションで使える API
 
 | 種類 | メソッド |
 |---|---|

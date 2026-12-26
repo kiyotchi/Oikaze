@@ -25,7 +25,8 @@
 - **バージョン指定 up は位置引数**(Laravel/Symfony 流)。省略形は discoverMigrations
   の一覧に対する 一致→一意前方一致 で解決し、見つからなければ例外(exit 1)
 - guide 利用ガイドに **19-migrations.md を新設**(コマンド一覧・雛形作成・
-  `Oikaze\Db\Migration` API・実行・モデル/CRUD 連携を 1 ページ完結)。00-toc にも追加
+  **ファイルの規約(命名・クラス名=ファイル名・名前空間なし・リネーム制約)・
+  `Oikaze\Db\Migration` API・実行・モデル/CRUD 連携**を 1 ページ完結)。00-toc にも追加
 
 ## 3. テスト
 

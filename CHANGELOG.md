@@ -39,7 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   適用・省略形は一意な前方一致)と **`--down-to=<バージョン>`**(対象より新しい適用を
   巻き戻し)を追加。従来の `--down=N` は維持。テスト(MigrateCommandTest 5 件)
 - Docs: **マイグレーション専用ガイド(guide 利用ガイド 19 章)を新設(M87)** —
-  コマンド一覧・雛形作成・`Oikaze\Db\Migration` API・実行・モデル/CRUD 連携を
+  コマンド一覧・雛形作成・**ファイルの書き方**(命名規約・クラス名=ファイル名・
+  名前空間なし・リネーム/編集の制約)・API 一覧・実行・モデル/CRUD 連携を
   1 ページに完結化。目次にも追加
 
 ### Fixed
