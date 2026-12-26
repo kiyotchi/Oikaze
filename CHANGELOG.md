@@ -5,6 +5,18 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Soyokaze: **out='.' 時の namespace 推定(`.\models` になる問題)(M99)** —
+  `dryRun()` 側にも残っていた appNamespace のインライン推定(→ basename('.') = '.')
+  を共有リゾルバ(`appNamespaceFromArgs()`)へ統一。`out='.'` では
+  `namespace` 設定を優先し、無い場合は CWD のディレクトリ名から解決する。
+  `UiController::hub()` は**構成なしで autowire された GeneratorHub**
+  (アプリを container 経由で解決した場合にも生じる)を置き換えて
+  アプリ構成(namespace 等)を渡すようにした(M98 の config 引渡しは
+  autowire インスタンスに効いていなかった)
+
 ## [v1.4.8] - 2026-12-26
 
 **M98 生成 out 既定の相対化(myapp/myapp 二重配置の解消)。755 tests / 3573 assertions・PHPStan level 8 ゼロ。**
@@ -373,6 +385,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.8...HEAD
 [v1.4.8]: https://github.com/kiyotchi/Oikaze/compare/v1.4.7...v1.4.8
 [v1.4.7]: https://github.com/kiyotchi/Oikaze/compare/v1.4.6...v1.4.7
 [v1.4.6]: https://github.com/kiyotchi/Oikaze/compare/v1.4.5...v1.4.6
