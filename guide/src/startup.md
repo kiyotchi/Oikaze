@@ -30,6 +30,8 @@ composer dump-autoload
 
 `new` は `public/index.php`・フロントコントローラ・`.env`・SiteController・Tailwind エントリ・SPA 雛形(runtime + pages)を生成し、最寄りの composer.json へ PSR-4 を追記します。あわせて **`README.md`**(クイックスタート + Soyokaze の使い方)・**`.gitignore`**(vendor/runtime/.env/db data + OS/IDE 除け)・**`docker-compose.yml`**(開発環境: PHP + MariaDB(`./db/data` に永続化)+ Mailpit)と **`docker/php/Dockerfile`**(pdo_mysql 有効化)も出力します。
 
+雛形を composer プロジェクト配下のサブディレクトリ(`vendor/bin/oikaze new myapp` → `cd myapp`)に生成した場合、フロントコントローラは composer ルートの `../vendor` を参照します。生成される `docker-compose.yml` はこれに合わせ、その構成のときだけコンテナに composer ルートの vendor を見せるマウント(`../vendor:/vendor` と `../vendor:/app/vendor`)を自動で追加します。アプリをプロジェクトルートに生成した場合は vendor がアプリ内にあるため、この追記は行われません。
+
 ## 4. 起動する
 
 ```bash

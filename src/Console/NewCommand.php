@@ -196,7 +196,9 @@ final class NewCommand extends Command
                 '%OUT%' => basename($dir),
             ])),
             new GeneratedFile($dir . '/.gitignore', $this->templateLoaderTemplate('new', 'gitignore')),
-            new GeneratedFile($dir . '/docker-compose.yml', $this->templateLoaderTemplate('new', 'docker-compose')),
+            new GeneratedFile($dir . '/docker-compose.yml', $this->templateLoaderTemplate('new', 'docker-compose', [
+                '%VENDOR_MOUNT%' => $this->vendorComposeMount($dir),
+            ])),
             // pdo_mysql 有効化の開発イメージ(M82: MariaDB をそのまま使えるように)
             new GeneratedFile($dir . '/docker/php/Dockerfile', $this->templateLoaderTemplate('new', 'docker-php-dockerfile')),
             new GeneratedFile($dir . '/controllers/SiteController.php', $this->templateLoaderTemplate('new', 'site-controller', ['%NS%' => $namespace])),
@@ -228,7 +230,7 @@ final class NewCommand extends Command
         }
 
         $composerDir = realpath(dirname($composer)) ?: dirname($composer);
-        $appReal = realpath($dir) ?: $dir;
+        $appReal = $this->normalizeDir($dir);
         if ($appReal === $composerDir) {
             $appDir = '.';
         } else {
@@ -262,7 +264,7 @@ final class NewCommand extends Command
 
     private function vendorRequirePath(string $dir): string
     {
-        $appRoot = realpath($dir) ?: $dir;
+        $appRoot = $this->normalizeDir($dir);
         $composer = $this->findComposerJson($appRoot);
         $vendorBase = $composer !== null ? dirname($composer) . '/vendor' : null;
         if ($vendorBase === null) {
@@ -275,6 +277,52 @@ final class NewCommand extends Command
         }
         return $this->relativePath($appRoot, $vendorBase);
     }
+
+    /**
+     * M83: 生成直前でアプリディレクトリがまだ存在しないと `realpath()` が失敗し、
+     * `$dir` が相対パスのまま残る。この状態で最寄り composer.json は CWD 相対
+     * (`./composer.json`)で発見され、require パスが `'.././vendor'` のようになる
+     * (機能上は同一だが、生成物のパスが汚く、テストでも実機でも再現が難しい)。
+     * CWD 基点の絶対パスへ正規化してから使う。
+     */
+    private function normalizeDir(string $path): string
+    {
+        $real = realpath($path);
+        if ($real !== false) {
+            return $real;
+        }
+        $cwd = \getcwd();
+        if ($cwd === false) {
+            return $path;
+        }
+        if (str_starts_with($path, '/')) {
+            return rtrim($path, '/');
+        }
+
+        return rtrim($cwd . '/' . ltrim($path, './'), '/');
+    }
+
+    /**
+     * M83: docker-compose.yml の web.volumes への追記行。
+     *
+     * vendor がアプリ配下にないとき(composer プロジェクトのサブディレクトリに
+     * `new myapp` した構成)は、compose がアプリ配下しかマウントしないため
+     * フロントコントローラの `require ../vendor` がコンテナ内で解決しない。
+     * composer ルートの vendor をコンテナの `/vendor`(`/app/../vendor` の解決先。
+     * `..` は `/` で打ち止めになるため相対段数に依存しない)と `/app/vendor`
+     * (README 案内のコンテナ内 CLI `php vendor/bin/oikaze` 用)の両方にマウントする。
+     * アプリ == プロジェクトルート時は vendor がアプリ内にあるので何も追加しない。
+     */
+    private function vendorComposeMount(string $dir): string
+    {
+        $vendorPath = $this->vendorRequirePath($dir);
+        if (!str_starts_with($vendorPath, '..')) {
+            return '';
+        }
+
+        return "\n      - {$vendorPath}:/vendor\n      - {$vendorPath}:/app/vendor";
+    }
+
     private function relativePath(string $fromDir, string $to): string
     {
         $fromParts = explode('/', ltrim($fromDir, '/'));
@@ -288,7 +336,7 @@ final class NewCommand extends Command
     }
     private function findComposerJson(string $searchDir): ?string
     {
-        $current = realpath($searchDir) ?: $searchDir;
+        $current = $this->normalizeDir($searchDir);
 
         while (true) {
             $candidate = $current . '/composer.json';

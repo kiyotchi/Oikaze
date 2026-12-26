@@ -12,6 +12,10 @@
 #     docker compose exec web php vendor/bin/oikaze list
 #     docker compose exec web php vendor/bin/oikaze migrate --path=migrations
 #
+#   ※ composer プロジェクトのサブディレクトリに生成した場合は、web.volumes に
+#     composer ルートの vendor をコンテナへ見せるためのマウント
+#     (../vendor → /vendor と /app/vendor)が自動的に追加されます。
+#
 # SQLite で開発する場合: web.environment の OIKAZE_DB_DSN を
 #   sqlite:/app/runtime/app.sqlite に変更し、db サービスのコメントを解除して
 #   depends_on から db を削除してください。
@@ -25,7 +29,7 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - .:/app
+      - .:/app%VENDOR_MOUNT%
     environment:
       OIKAZE_DEBUG: "true"
       OIKAZE_DB_DSN: mysql:host=db;dbname=oikaze

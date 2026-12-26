@@ -24,6 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `UiAccess` ミドルウェアの実 E2E(Packagist から実インストールした雛形で動作確認)を追加
 
 ### Fixed
+- Console: **`new` 雛形: 生成前の相対パス指定でも vendor パスを正規化(M83)** —
+  `oikaze new myapp`(myapp ディレクトリ生成前)では `realpath()` が失敗して
+  パスが相対のままになり、最寄り composer.json が CWD 相対で発見されるため
+  require パスが `'.././vendor'` になっていた(ホスト上は動作するが生成物が汚く、
+  `require(/app/.././vendor/autoload.php)` として表れる問題の一部)。生成時に絶対パスへ
+  正規化(`normalizeDir()`)し、`'../vendor'` を出す。PSR-4 パッチも同様に正規化
+- Console: **`new` 雛形の docker compose(composer サブディレクトリ配置)(M83)** —
+  composer プロジェクト配下のサブディレクトリに `oikaze new myapp` → `cd myapp` →
+  `docker compose up` すると、コンテナがアプリ配下のみ(`.:/app`)をマウントするため
+  `require(/app/../vendor/autoload.php)` が解決できず Fatal error になっていた。
+  vendor がアプリ配下にない構成(サブディレクトリ生成)のときだけ、生成 compose の
+  `web.volumes` に `../vendor:/vendor`(フロントコントローラの require 用)と
+  `../vendor:/app/vendor`(コンテナ内 CLI `php vendor/bin/oikaze` 用)を自動注入。
+  アプリ == プロジェクトルートでは従来どおり追記なし
 - Console: **`new` 雛形の vendor パス(M82)** — アプリルートが composer プロジェクト
   ルート自身のとき(composer プロジェクト直下への `new .` 等)、フロントコントローラが
   誤った `'../vendor'` を参照して `require(/app/../vendor/autoload.php)` で

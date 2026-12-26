@@ -584,7 +584,7 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 
 | ID | テーマ | 状態 |
 |---|---|---|
-| **M81** | `new` 雛形に Soyokaze Web UI 配線(classMap + UiAccess + Connection)/README・guide 13 章に説明新設。**実装中に判明**: UiAccess が無効時に全リクエストを 403 にする問題 → パススコープ化(`/soyokaze` 配下のみ・pretty URL/`?r=` 両形式)で修正 | 📝 計画(実装中) |
+| **M81** | `new` 雛形に Soyokaze Web UI 配線(classMap + UiAccess + Connection)/README・guide 13 章に説明新設。**実装中に判明**: UiAccess が無効時に全リクエストを 403 にする問題 → パススコープ化(`/soyokaze` 配下のみ・pretty URL/`?r=` 両形式)で修正 | ✅ 完了(2026-12-26 PR #19): 730 tests / PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/31-soyokaze-ui-wiring-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
 ## `new` 雛形: docker compose 改訂 + vendor パス修正（M82）— **document/32-skeleton-compose-plan.md**
@@ -593,6 +593,16 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 
 | ID | テーマ | 状態 |
 |---|---|---|
-| **M82** | `vendorRequirePath()`/`patchComposerJson()` 修正(アプリ==プロジェクトルート対応)+ compose 改訂(MariaDB 既定・`./db/data` 等にホスト永続化・pdo_mysql Dockerfile 同梱) | 📝 計画(実装中) |
+| **M82** | `vendorRequirePath()`/`patchComposerJson()` 修正(アプリ==プロジェクトルート対応)+ compose 改訂(MariaDB 既定・`./db/data` 等にホスト永続化・pdo_mysql Dockerfile 同梱) | ✅ 完了(2026-12-26 PR #20): 730 tests / PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/32-skeleton-compose-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## `new` 雛形: composer サブディレクトリ配置の vendor マウント（M83）— **document/33-skeleton-subdir-vendor-plan.md**
+
+基準状態: main(M81/M82 マージ後・730 tests / PHPStan 0)。ユーザー報告: `vendor/bin/oikaze new myapp` → `cd myapp` → `docker compose up` で `require(/app/../vendor/autoload.php)` が Fatal error。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M83** | `new` 雛形の compose に composer ルート vendor のコンテナマウント(`../vendor:/vendor` + `../vendor:/app/vendor`)を自動注入(subdir 配置のみ・ルート配置は不変)+ **生成前相対パス指定の vendor パス正規化**(`realpath()` 失敗時の `'.././vendor'` 汚染を `normalizeDir()` で解消) | ✅ 完了(2026-12-26): 732 tests / 3450 assertions・PHPStan 0・実検証(/tmp 生成 → php -l + docker compose config)・guide 再ビルド差分 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/33-skeleton-subdir-vendor-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
