@@ -826,3 +826,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M105** | `tools/skeleton-e2e.sh`(実機 E2E・現行ツリーの生成〜実 URL 疎通を自動化)+ CLI crud のモデル解決/`--controller` を UI 同等化 | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0・実機 E2E ALL-PASS |
 
 - 品質基準は既存と同一 + E2E ALL-PASS。完了時はこの表と `document/55-skeleton-e2e-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## クラスリファレンスの Markdown 版（M106）— **document/61-class-reference-md-plan.md**
+
+基準状態: v1.4.14。ユーザー提案: 公式サイト→GitHub の参照リンクは .md 版が読みやすい。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M106** | `doc/class-list` に Markdown 版出力(index + namespace 毎)+ 公式サイトリンクを .md へ | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/61-class-reference-md-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

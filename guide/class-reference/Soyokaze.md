@@ -1,0 +1,28 @@
+# Oikaze\Soyokaze
+
+> 自動生成: `bin/oikaze doc/class-list`
+
+| 名前 | 種類 | 概要 |
+|---|---|---|
+| ApiGenerator | class | Generates a REST API stack for an existing ActiveRecord model: controller (JSON + REST verbs), output resource whitelist, and OpenAPI 3.1 spec + docs endpoint |
+| AuthGenerator | class | Auth scaffolding: users/session migration, identity model, AuthController (login/logout) and the login view |
+| ControllerGenerator | class | `soyokaze controller`: generates a standalone controller with the listed actions. Actions follow the standard CRUD conventions (view/create for existing models are opt-in via --model, else a render stub is emitted) |
+| CrudGenerator | class | Generates a CRUD controller + views for an existing ActiveRecord model: index (list), view, create (form/POST), delete (POST with bound id) |
+| DocClassDescriptions | class | Curated Japanese descriptions for the commonly used public API (M50 拡張). Key: `ClassShort::member` (member = method or $prop) or `ClassShort::` for the class itself. `summary()` resolution order: PHPDoc → curated → '' |
+| DocClassList | class | Class reference generator (M50): reflection scan of the Oikaze namespaces under src/, rendered to HTML per namespace through the guide builder. `@internal` on a class or member hides it |
+| FileDiff | class | Unified diff of GeneratedFile contents against the files on disk (M47): used by the Soyokaze Web UI dry-run preview to show what `apply()` would add or change before anything is written |
+| FormGenerator | class | `soyokaze form`: generates a standalone FormModel `views/{plural}/form.php` for an existing ActiveRecord model (mirrors the model's rules()) |
+| GeneratedCode | trait | Templates carry a generation marker so that files can be overwritten later on |
+| GeneratedFile | class | A file produced by a Soyokaze generator |
+| GeneratorHub | class | Soyokaze UI 用のジェネレータ実行ハブ。 |
+| MakeGenerator | class | `soyokaze seed\|job\|middleware\|command`: small class skeletons (M40, DB-less) |
+| MigrationGenerator | class | `soyokaze migration`: generates a migration skeleton at `migrations/M<12-digit-version>_<name>.php` (M27). Edit the up()/down() bodies; the file can be renamed only before it has been applied |
+| ModelGenerator | class | Generates an ActiveRecord model class from a database table, including rules() derived from the schema |
+| ModuleGenerator | class | `soyokaze module` / `new --module`: generates a Module skeleton (Module class, DefaultController, view, layout) for M25 modules |
+| OpenApiGenerator | class | Produces an OpenAPI 3.1 YAML description for a generated REST API |
+| Relations | class | FK → model resolution shared by the model / CRUD generators (M10) |
+| SpaGenerator | class | `soyokaze spa` / `new --spa`: generates the SPA scaffold that runs on the M32/M33 server + runtime foundation (M34): |
+| TemplateLoader | class | Template resolution + rendering for the Soyokaze generators |
+| UiAccess | class | Soyokaze UI（/soyokaze）へのアクセス制御。 |
+| UiController | class | Soyokaze Web UI（Gii 相当）。classMap で 'soyokaze' → このコントローラを設定して使用する。 |
+| ViewGenerator | class | `soyokaze view`: generates a template file for an existing controller+action. The action need not exist — the view is placed at {viewsDir}/{controllerId}/{viewName}.php so a future action renders it |

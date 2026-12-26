@@ -5,6 +5,14 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Docs/Console: **クラスリファレンスの Markdown 版(M106)** — `doc/class-list` が
+  HTML 版に加えて `guide/class-reference/index.md` と namespace 毎の `.md` も
+  生成(GitHub 上からそのまま読める)。公式サイトのリファレンス リンクを
+  **Markdown 版**へ変更(HTML 版は同フォルダ併存)
+
 ## [v1.4.14] - 2026-12-26
 
 **M104〜M105 生成物の `%SINGULAR%` 未引用バグ修正 + 実機 E2E(tools/skeleton-e2e.sh)整備。758 tests / 3582 assertions・PHPStan level 8 ゼロ・実機 E2E ALL-PASS。**
@@ -476,6 +484,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   alpha.1〜alpha.2 の検証で修正
 
 [Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.12...HEAD
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.14...HEAD
 [v1.4.14]: https://github.com/kiyotchi/Oikaze/compare/v1.4.13...v1.4.14
 [v1.4.13]: https://github.com/kiyotchi/Oikaze/compare/v1.4.12...v1.4.13
 [v1.4.12]: https://github.com/kiyotchi/Oikaze/compare/v1.4.11...v1.4.12
