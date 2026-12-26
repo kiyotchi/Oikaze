@@ -5,6 +5,19 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Console: **`new` 雛形: MariaDB をホスト側に既定公開 + ホストポートの `.env` 変数化
+  (M85)** — 生成 compose では 3306 公開がコメント化されており、生成物をそのまま
+  `docker compose up` してもホスト(DBeaver/TablePlus 等)から DB に接続できなかった。
+  db を `"${OIKAZE_DB_PORT:-3306}:3306"` で既定公開し、web/Mailpit/SMTP も
+  `OIKAZE_WEB_PORT` / `OIKAZE_MAILPIT_PORT` / `OIKAZE_SMTP_PORT` で変更可能に
+  (compose は同ディレクトリの `.env` を自動読込するため衝突時に yaml 編集不要)。
+  `.env` にポート節を追加、README に MariaDB 接続情報(`localhost:3306`)を追記。
+  実機 E2E(v1.4.1 vendor 生成物): `.env` で 4 ポート指定 → マッピング/接続確認・
+  上書きなし時は既定値(`docker compose config`)を確認
+
 ## [v1.4.1] - 2026-12-26
 
 **M84: `new` 雛形の composer サブディレクトリ配置コンテナ修正 + Apache クリーン URL。732 tests / 3463 assertions・PHPStan level 8 ゼロ。**
@@ -202,6 +215,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.1...HEAD
 [v1.4.1]: https://github.com/kiyotchi/Oikaze/compare/v1.4.0...v1.4.1
 [v1.4.0]: https://github.com/kiyotchi/Oikaze/compare/v1.3.0...v1.4.0
 [v1.3.0]: https://github.com/kiyotchi/Oikaze/compare/v1.2.0...v1.3.0

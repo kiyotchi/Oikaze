@@ -616,3 +616,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M84** | compose を composer ルート全体の `/app` ミラーマウント + `working_dir: /app/<アプリ>`へ変更(M83 の vendor 単体マウント廃止・autoload 相対 PSR-4 成立化)・CLI は `../vendor/bin/oikaze`・`container_name` 廃止 + `public/.htaccess`(Apache クリーン URL)追加 | ✅ 完了(2026-12-26): 732 tests / 3463 assertions・PHPStan 0・実機 E2E(v1.4.0 vendor で `/`=200・`/site/index`=200・`/site/info` JSON・未知 404・コンテナ内 CLI 検証)・guide 再ビルド差分 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/34-skeleton-container-clean-urls-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## `new` 雛形: MariaDB ホスト公開既定化 + ポートの .env 変数化（M85）— **document/35-skeleton-db-host-port-plan.md**
+
+基準状態: v1.4.1(732 tests / 3463 assertions・PHPStan 0)。ユーザー報告: 生成 compose ではホスト(DBeaver)から MariaDB に接続できない(3306 公開がコメント化 + yaml 直すだけでは反映されない二重のつまずき)。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M85** | MariaDB を `localhost:3306` に既定公開 + web/Mailpit/SMTP のホストポートを `${VAR:-既定}` で `.env` 変数化(衝突時は yaml 編集不要) | ✅ 完了(2026-12-26): 732 tests / 3472 assertions・PHPStan 0・実機 E2E(.env で 4 ポート変更→接続確認/既定値 config 確認) |
+
+- 品質基準は既存と同一。完了時はこの表と `document/35-skeleton-db-host-port-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

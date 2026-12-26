@@ -30,7 +30,7 @@ composer dump-autoload
 
 `new` は `public/index.php`・フロントコントローラ・`.env`・SiteController・Tailwind エントリ・SPA 雛形(runtime + pages)を生成し、最寄りの composer.json へ PSR-4 を追記します。あわせて **`README.md`**(クイックスタート + Soyokaze の使い方)・**`.gitignore`**(vendor/runtime/.env/db data + OS/IDE 除け)・**`docker-compose.yml`**(開発環境: PHP + MariaDB(`./db/data` に永続化)+ Mailpit)・**`docker/php/Dockerfile`**(pdo_mysql 有効化)・**`public/.htaccess`**(Apache 用クリーン URL リライト)も出力します。Apache デプロイは `public/` を DocumentRoot にし、`AllowOverride All` を有効にすると `/site/list` 形式のクリーン URL で動作します。
 
-雛形を composer プロジェクト配下のサブディレクトリ(`vendor/bin/oikaze new myapp` → `cd myapp`)に生成した場合、フロントコントローラは composer ルートの `../vendor` を参照します。生成される `docker-compose.yml` は composer ルート全体を `/app` にマウントし、実行ディレクトリを `/app/<アプリ名>` にすることで、composer autoload の相対 PSR-4 パスがホストと同じレイアウトで成立します(コンテナ内 CLI も `php ../vendor/bin/oikaze` とホストと同一の相対パス)。アプリをプロジェクトルートに生成した場合は `.:/app` のまま変更ありません。
+雛形を composer プロジェクト配下のサブディレクトリ(`vendor/bin/oikaze new myapp` → `cd myapp`)に生成した場合、フロントコントローラは composer ルートの `../vendor` を参照します。生成される `docker-compose.yml` は composer ルート全体を `/app` にマウントし、実行ディレクトリを `/app/<アプリ名>` にすることで、composer autoload の相対 PSR-4 パスがホストと同じレイアウトで成立します(コンテナ内 CLI も `php ../vendor/bin/oikaze` とホストと同一の相対パス)。アプリをプロジェクトルートに生成した場合は `.:/app` のまま変更ありません。MariaDB は `localhost:3306`(ユーザー/パス `oikaze`)にホスト公開されます。ポート衝突時は `.env` の `OIKAZE_DB_PORT` 等を変更して `docker compose up -d` で再作成してください。
 
 ## 4. 起動する
 
