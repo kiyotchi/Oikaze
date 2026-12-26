@@ -18,7 +18,6 @@ $view->registerAsset(\%NS%\assets\AppAsset::class);
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($view->title ?: \Oikaze\Base\I18N::appName(), ENT_QUOTES) ?></title>
     <?= $view->head() ?>
 </head>
 <body class="bg-slate-50 text-slate-900 flex flex-col min-h-screen">

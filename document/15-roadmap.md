@@ -786,3 +786,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M101** | `Controller::$breadcrumbs` + 生成 crud コントローラーの layout/main 明示 + パンくず+タイトル + 雛形 main layout 刷新 | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/51-crud-layout-breadcrumbs-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## パンくずラベルキー統一 + head() 二重 title 解消（M102）— **document/52-label-key-and-head-fix.md**
+
+基準状態: v1.4.11(M101 スタック)。ユーザー報告: タイトルが生キー `crud.list`・`<title>` 二重。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M102** | setTitle/パンくずラベルを登録済み `crud.index` へ統一 + `head()` を title 単一ソース化 | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/52-label-key-and-head-fix.md` を「✅ 完了(日付・テスト数)」へ更新する。

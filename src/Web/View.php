@@ -275,9 +275,8 @@ final class View
     {
         $head = '';
 
-        if ($this->title !== '') {
-            $head .= '<title>' . \Oikaze\Web\Html::encode($this->title) . '</title>' . "\n";
-        }
+        $title = $this->title !== '' ? $this->title : \Oikaze\Base\I18N::appName();
+        $head .= '<title>' . \Oikaze\Web\Html::encode($title) . '</title>' . "\n";
 
         foreach ($this->metas as $attributes) {
             $head .= '<meta' . Html::attributes($attributes) . '>' . "\n";

@@ -84,3 +84,4 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `49-out-dot-namespace-plan.md` | out='.' namespace 推定 + autowire Hub 置換・M99 | ✅ 完了（2026-12-26） |
 | `50-ar-setdb-wiring-plan.md` | ActiveRecord 共有接続の自動配線・M100 | ✅ 完了（2026-12-26） |\n
 | `51-crud-layout-breadcrumbs-plan.md` | 生成 crud レイアウト/パンくず/タイトル・M101 | ✅ 完了（2026-12-26） |
+| `52-label-key-and-head-fix.md` | ラベルキー統一 + head() title 単一化・M102 | ✅ 完了（2026-12-26） |

@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Web/Soyokaze: **パンくず/タイトルのラベルキーを登録済み `crud.index` に統一(M102)** —
+  M101 でコントローラー側に追加したタイトル/パンくずが未登録キー `crud.list` を
+  参照し、表示が生キー(`crud.list`)になっていた。登録済みの `crud.index` へ統一
+- Web/View: **`View::head()` がタイトル無しでもアプリ名の `<title>` を出力** —
+  layout と head() の二重 `<title>` を解消(head() 単一ソース化)
+
+
 ### Added
 - Web/Soyokaze: **生成 crud がレイアウト(main)+パンくず+タイトル付きで描画(M101)** —
   `Controller` に **`$breadcrumbs`** プロパティ(layout へ自動渡し・`params['breadcrumbs']`
