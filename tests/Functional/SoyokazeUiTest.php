@@ -324,6 +324,22 @@ final class SoyokazeUiTest extends TestCase
         \Oikaze\Support\Env::reset();
     }
 
+    /** M94: 生成直後(dump-autoload 未実行)でも crud がモデルファイルを require して続行できる。 */
+    public function testUiCrudResolvesFreshModelWithoutDumpAutoload(): void
+    {
+        $hub = $this->hub();
+        // MessageV2 はテストの bootstrap では読み込まれていない(新しく書き出される)
+        $model = $hub->dryRun('model', ['table' => 'messages', 'out' => $this->publishDir, 'model' => 'MessageV2']);
+        $ok = true;
+        $hub->apply($model, [$model[0]->path], force: true);
+        self::assertFileExists($this->publishDir . '/models/MessageV2.php'); // model は out/models 配下
+
+        // dump-autoload 無しで crud(モデルファイルは ./publish 直下= cwd 基点の ./publish/MessageV2.php)
+        $files = $hub->dryRun('crud', ['table' => 'messages', 'model' => 'MessageV2', 'out' => $this->publishDir, 'model-namespace' => $this->namespace . '\\models']);
+        self::assertNotEmpty($files);
+        self::assertNotEmpty(array_filter($files, static fn ($f): bool => str_contains($f->path, 'controllers')));
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)
