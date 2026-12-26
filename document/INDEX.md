@@ -87,3 +87,4 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `52-label-key-and-head-fix.md` | ラベルキー統一 + head() title 単一化・M102 | ✅ 完了（2026-12-26） |
 | `53-blueprint-app-design-plan.md` | 雛形アプリデザイン刷新(ブループリント風)・M103 | ✅ 完了（2026-12-26） |
 | `54-quote-singular-plan.md` | 生成 crud の %SINGULAR% 未引用バグ修正・M104 | ✅ 完了（2026-12-26） |
+| `55-skeleton-e2e-plan.md` | 生成アプリの実機 E2E + CLI モデル解決の UI 同等化・M105 | ✅ 完了（2026-12-26） |\n
