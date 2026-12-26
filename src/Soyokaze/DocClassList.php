@@ -37,7 +37,43 @@ final class DocClassList
             );
         }
 
+        // M106: Markdown 版も併せて出力(GitHub 上から読める参照)
+        self::writeMarkdown($namespaces, $outDir);
+
         return count($namespaces);
+    }
+
+    /**
+     * M106: class reference の Markdown 版(guide/class-reference/index.md +
+     * namespace 毎の .md)。HTML 版と同一内容の行構成。
+     *
+     * @param array<string, list<array{name: string, kind: string, summary: string}>> $namespaces
+     */
+    public static function writeMarkdown(array $namespaces, string $outDir): void
+    {
+        if (!is_dir($outDir)) {
+            @mkdir($outDir, 0777, true);
+        }
+
+        $index = "# クラスリファレンス\n\n"
+            . "> 自動生成: `bin/oikaze doc/class-list`(HTML 版は同ディレクトリの .html)\n\n"
+            . "| 名前空間 | メンバー |\n|---|---|\n";
+        foreach ($namespaces as $name => $entries) {
+            $fileBase = self::fileBase((string) $name);
+            $index .= '| [' . self::displayNamespace((string) $name) . '](./' . $fileBase . '.md) | '
+                . \count($entries) . ' |' . "\n";
+
+            $md = '# ' . self::displayNamespace((string) $name) . "\n\n"
+                . "> 自動生成: `bin/oikaze doc/class-list`\n\n"
+                . '| 名前 | 種類 | 概要 |' . "\n|---|---|---|\n";
+            foreach ($entries as $entry) {
+                $summary = (string) $entry['summary'];
+                $summary = str_replace('|', '\\|', $summary);
+                $md .= '| ' . $entry['name'] . ' | ' . $entry['kind'] . ' | ' . $summary . ' |' . "\n";
+            }
+            file_put_contents($outDir . '/' . $fileBase . '.md', $md);
+        }
+        file_put_contents($outDir . '/index.md', $index);
     }
 
     /**
