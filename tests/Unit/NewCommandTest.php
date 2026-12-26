@@ -55,6 +55,7 @@ final class NewCommandTest extends TestCase
 
         $expected = [
             'public/index.php',
+            'public/.htaccess',
             'router.php',
             'index.php',
             '.env',
@@ -128,13 +129,22 @@ final class NewCommandTest extends TestCase
             './db/conf:/etc/mysql/conf.d',
             './db/init:/docker-entrypoint-initdb.d',
             'mysql:host=db;dbname=oikaze',
-            // M83: standalone 生成(composer.json 無し)でも ../vendor を既定 require パス
-            // と合わせてマウントする
-            '      - ../vendor:/vendor',
-            '      - ../vendor:/app/vendor',
+            // M84: standalone 生成(composer.json 無し)は親ディレクトリをルートとみなし
+            // composer ルート全体を /app にマウントする(vendor パス ../vendor と整合)
+            'working_dir: /app/TestApp',
+            '      - ../:/app',
+            'php ../vendor/bin/oikaze list',
         ] as $need) {
             self::assertStringContainsString($need, $compose);
         }
+        self::assertStringNotContainsString('container_name', $compose); // M84: 自動命名
+        self::assertStringNotContainsString(':/vendor', $compose);
+
+        // M84: public/.htaccess — Apache クリーン URL(実在直配信・残りは index.php)
+        $htaccess = (string) file_get_contents($appDir . '/public/.htaccess');
+        self::assertStringContainsString('<IfModule mod_rewrite.c>', $htaccess);
+        self::assertStringContainsString('%{REQUEST_FILENAME} -f', $htaccess);
+        self::assertStringContainsString('RewriteRule ^ index.php [L]', $htaccess);
         $dockerfile = (string) file_get_contents($appDir . '/docker/php/Dockerfile');
         self::assertStringContainsString('php:8.4-cli', $dockerfile);
         self::assertStringContainsString('docker-php-ext-install pdo_mysql', $dockerfile);
@@ -309,10 +319,13 @@ final class NewCommandTest extends TestCase
         $composerJson = (string) file_get_contents($appDir . '/composer.json');
         self::assertStringContainsString('"RootApp\\\\": "./"', $composerJson);
 
-        // M83: ルート配置では vendor がアプリ内(mount 不要)
+        // M83: ルート配置では vendor がアプリ内 / M84: /app マウント・CLI は vendor/bin
         $compose = (string) file_get_contents($appDir . '/docker-compose.yml');
+        self::assertStringContainsString('working_dir: /app', $compose);
+        self::assertStringContainsString('      - .:/app', $compose);
+        self::assertStringNotContainsString('../:/app', $compose);
         self::assertStringNotContainsString(':/vendor', $compose);
-        self::assertStringNotContainsString(':/app/vendor', $compose);
+        self::assertStringContainsString('php vendor/bin/oikaze list', $compose);
     }
 
     /**
@@ -332,10 +345,13 @@ final class NewCommandTest extends TestCase
         $front = (string) file_get_contents($appDir . '/index.php');
         self::assertStringContainsString("require __DIR__ . '/../vendor/autoload.php';", $front);
 
-        // M83: composer ルートの vendor をコンテナへ見せるマウントが注入される
+        // M83/M84: composer ルート全体を /app にミラーマウントし、実行ディレクトリも
+        // ホストの相対レイアウト(/app/SubApp)に合わせる
         $compose = (string) file_get_contents($appDir . '/docker-compose.yml');
-        self::assertStringContainsString('      - ../vendor:/vendor', $compose);
-        self::assertStringContainsString('      - ../vendor:/app/vendor', $compose);
+        self::assertStringContainsString('      - ../:/app', $compose);
+        self::assertStringContainsString('working_dir: /app/SubApp', $compose);
+        self::assertStringContainsString('php ../vendor/bin/oikaze list', $compose);
+        self::assertStringNotContainsString('../vendor:/vendor', $compose);
         self::assertStringContainsString('サブディレクトリ', $compose); // ヘッダコメントの案内
 
         $composerJson = (string) file_get_contents($this->tmpDir . '/composer.json');
@@ -367,10 +383,11 @@ final class NewCommandTest extends TestCase
             self::assertStringContainsString("require __DIR__ . '/../vendor/autoload.php';", $front);
             self::assertStringNotContainsString("'.././vendor'", $front);
 
-            // M83: サブディレクトリ構成なので compose に vendor マウントが入る
+            // M83/M84: サブディレクトリ構成 → composer ルートを /app にマウント
             $compose = (string) file_get_contents($this->tmpDir . '/myapp/docker-compose.yml');
-            self::assertStringContainsString('      - ../vendor:/vendor', $compose);
-            self::assertStringContainsString('      - ../vendor:/app/vendor', $compose);
+            self::assertStringContainsString('      - ../:/app', $compose);
+            self::assertStringContainsString('working_dir: /app/myapp', $compose);
+            self::assertStringContainsString('php ../vendor/bin/oikaze', $compose);
             self::assertStringNotContainsString(':/.././vendor', $compose);
 
             $composerJson = (string) file_get_contents($this->tmpDir . '/composer.json');
