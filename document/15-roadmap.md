@@ -846,3 +846,19 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M107** | `class-reference/<Namespace>/<Class>.md`(定数/プロパティ/メソッド表)生成 + 3 階層構成・**590 リンク broken 0** | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/62-class-detail-md-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## ユーザー管理 Web UI 追加パッケージ（M108〜M111）— **document/63-user-admin-plan.md**
+
+基準状態: main。ユーザー提案・2026-12-27 方針確定: ユーザー管理(+拡張)を Web UI で行えるようにする。
+**標準機能ではなく追加ライブラリ**(`composer require` で導入)とする。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M108** | ユーザー管理 UI(一覧/作成/編集/削除/パスワード強制設定/セッション失効) | ⏸ 未着手 |
+| **M109** | RBAC 管理 UI(`DbAuthManager` のロール/パーミッション/割当 CRUD) | ⏸ 未着手 |
+| **M110** | 拡張ポイント(カスタムフィールド/2FA リセット・再送/監査ログ) | ⏸ 未着手 |
+| **M111** | 切り出し(subtree split・Packagist 公開・コア `suggest` 追記) | ⏸ 未着手 |
+
+- `packages/user-admin/`(monorepo 開発・subtree split で配布)。保護は既定ハード(AccessControl+can)。
+- 実装着手はユーザーの指示時のみ(M108 から順に)。品質基準は既存と同一。
+- 完了時はこの表と `document/63-user-admin-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
