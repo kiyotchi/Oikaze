@@ -6,6 +6,7 @@ namespace Oikaze\Console;
 
 use Oikaze\Base\InvalidConfigException;
 use Oikaze\Db\Connection;
+use Oikaze\Base\Inflector;
 use Oikaze\Soyokaze\ApiGenerator;
 use Oikaze\Soyokaze\CrudGenerator;
 use Oikaze\Soyokaze\GeneratedFile;
@@ -256,7 +257,10 @@ final class SoyokazeCommand extends Command
                 i18n: $this->flagOption($args, 'i18n'),
             );
 
-            return $generatorCrud->generate($model);
+            // M105: --controller=admin/items など(M96 相当)を generator へ渡す
+            $controllerName = (string) ($this->optValue($args, 'controller') ?? '');
+
+            return $generatorCrud->generate($model, $controllerName !== '' ? $controllerName : null);
         }
 
         if ($generator === 'api') {
@@ -323,17 +327,42 @@ final class SoyokazeCommand extends Command
      */
     private function modelClass(array $args): string
     {
-        $model = $this->optValue($args, 'model');
+        $out = (string) ($this->optValue($args, 'out', 'app') ?? 'app');
+        $base = rtrim($out, '/\\');
+        $cwdName = ucfirst(basename(((string) \getcwd()) ?: 'App'));
+        $nsRoot = (string) ($this->optValue($args, 'namespace', null)
+            ?? ($out === '.' ? $cwdName : ucfirst(basename($base))));
+        $modelNs = (string) ($this->optValue($args, 'model-namespace', null) ?? ($nsRoot . '\\models'));
 
-        if ($model === null) {
-            throw new \InvalidArgumentException('--model=Class is required');
+        $modelArg = $this->optValue($args, 'model');
+        if (is_string($modelArg) && $modelArg !== '') {
+            $candidate = str_contains($modelArg, '\\')
+                ? ltrim($modelArg, '\\')
+                : $modelNs . '\\' . $modelArg;
+        } else {
+            $table = (string) ($this->optValue($args, 'table') ?? '');
+            if ($table === '') {
+                throw new \InvalidArgumentException('--model=Class (or --table=) is required');
+            }
+            $candidate = $modelNs . '\\' . Inflector::modelClass($table);
+        }
+        $candidate = ltrim($candidate, '\\');
+
+        if (!class_exists($candidate)) {
+            // M105: dump-autoload 前でも model-namespace 慣用所在の実在ファイルを require
+            $short = substr($candidate, (int) strrpos($candidate, '\\') + 1);
+            foreach ([$base === '' ? './models/' . $short . '.php' : $base . '/models/' . $short . '.php'] as $file) {
+                if (is_file($file)) {
+                    require_once $file;
+                }
+            }
         }
 
-        if (!is_subclass_of($model, \Oikaze\Db\ActiveRecord::class)) {
-            throw new \InvalidArgumentException("Model class \"$model\" is not a loadable ActiveRecord. Run composer dump-autoload after generating.");
+        if (!is_subclass_of($candidate, \Oikaze\Db\ActiveRecord::class)) {
+            throw new \InvalidArgumentException("Model class \"$candidate\" is not a loadable ActiveRecord. Run composer dump-autoload after generating.");
         }
 
-        return $model;
+        return $candidate;
     }
 
     /** 'app' -> 'App' (best effort PSR-4 guess) */

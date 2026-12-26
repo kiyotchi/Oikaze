@@ -5,7 +5,20 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+### Added
+- Tools: **`tools/skeleton-e2e.sh`(生成アプリの実機 E2E・リリース前チェック)(M105)** —
+  現行ワーキングツリーを composer path リポジトリ(symlink: false・実コピー)で
+  実プロジェクトにインストール → `new` 生成 → `docker compose up -d --build` →
+  実 URL(`/`・`/site/info`・生成 crud の一覧/詳細・レイアウト/パンくず)と
+  コンテナ内 CLI(model/crud/migrate/rbac init+grant)を検証。**リリース前の
+  生成物検証を標準手順化する**
+
+### Fixed
+- Console: **CLI `soyokaze crud` のモデル解決を UI 同等に(M105)** — `--table` からの
+  命名規約解決(`model-namespace`/短い `--model`/`namespace` に対応)+ M94 と同じ
+  require フォールバック + **`--controller=admin/items`(M95/M96 相当)を CLI にも通す**
+  (生成物の dir/ROUTE は UI と同一)
+
 
 ### Fixed
 - Soyokaze: **生成 crud の breadcrumbs/タイトルで未引用クラス定数になる問題(M104)** —
