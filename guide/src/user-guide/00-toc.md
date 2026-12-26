@@ -23,5 +23,6 @@
 | [テスティング](16-testing.md) | TestCase・Fake・swap |
 | [Cookbook](17-cookbook.md) | 実務レシピ集 |
 | [ヘルパー](18-helpers.md) | ArrayHelper/Html/Json 等 Yii2 相当ヘルパー |
+| [マイグレーション](19-migrations.md) | migrate/create・up=N・down=N・history(M87) |
 
 [← スタートアップガイドに戻る](../startup.html)

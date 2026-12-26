@@ -12,6 +12,7 @@ use Oikaze\Auth\Rbac\InMemoryAuthManager;
 use Oikaze\Auth\User;
 use Oikaze\Base\HttpException;
 use Oikaze\Base\InvalidConfigException;
+use Oikaze\Console\RbacGrantCommand;
 use Oikaze\Console\RbacInitCommand;
 use Oikaze\Db\Connection;
 use Oikaze\Events\EventDispatcher;
@@ -767,5 +768,54 @@ final class RbacAccessTest extends TestCase
         self::assertSame(0, $exit2);
         self::assertNotSame($out, $out2);
         self::assertStringContainsString('RBAC', $out2);
+    }
+
+    /**
+     * M86: `rbac/grant` — ロール/権限を不足分自動作成して guest に付与し、
+     * UiAccess の `can('soyokaze')` が通る状態をワンコマンドで作る。
+     */
+    public function testRbacGrantCommandCreatesRoleItemAndChild(): void
+    {
+        $dsn = 'sqlite:' . $this->tmpDir . '/grant-rbac.sqlite';
+        $config = $this->tmpDir . '/grant-db.php';
+        file_put_contents($config, '<?php return ' . var_export(['dsn' => $dsn], true) . ";\n");
+        (new RbacInitCommand())->run(['--config=' . $config]);
+
+        $command = new RbacGrantCommand();
+        ob_start();
+        $exit = $command->run(['soyokaze', '--role=guest', '--config=' . $config]);
+        $out = (string) ob_get_clean();
+        self::assertSame(0, $exit, $out);
+
+        $db = new Connection(['dsn' => $dsn]);
+        $mgr = new \Oikaze\Auth\Rbac\DbAuthManager($db);
+        self::assertTrue($mgr->hasRole('guest'));
+        self::assertTrue($mgr->hasPermission('soyokaze'));
+        self::assertTrue($mgr->can('guest', 'soyokaze'));
+
+        // 冪等(再実行でもエラーなし)
+        ob_start();
+        $exit2 = $command->run(['soyokaze', '--role=guest', '--config=' . $config]);
+        ob_end_clean();
+        self::assertSame(0, $exit2);
+
+        // ユーザー直接付与
+        ob_start();
+        $exit3 = $command->run(['post.edit', '--user=7', '--config=' . $config]);
+        ob_end_clean();
+        self::assertSame(0, $exit3);
+        self::assertTrue($mgr->can('7', 'post.edit'));
+    }
+
+    public function testRbacGrantCommandRejectsUsageErrors(): void
+    {
+        $command = new RbacGrantCommand();
+
+        foreach ([[], ['soyokaze'], ['soyokaze', '--role=g', '--user=1']] as $args) {
+            ob_start();
+            $exit = $command->run($args);
+            ob_end_clean();
+            self::assertSame(2, $exit);
+        }
     }
 }

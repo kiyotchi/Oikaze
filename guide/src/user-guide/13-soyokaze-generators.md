@@ -34,20 +34,31 @@ CLI の代わりにブラウザからコード生成できます(Gii 相当。M1
 
 ### 有効化(既定は 403)
 
-1. `.env` に次の 2 つを設定(**両方必要**。片方欠けでも 403):
+**1. `.env` で次の 2 つを true にする**(両方必要・片方欠けでも 403):
 
 ```dotenv
 OIKAZE_DEBUG=true
 OIKAZE_ENABLE_UI=true
 ```
 
-2. **RBAC 付与(SessionMiddleware 配線時は必須)**: `SessionMiddleware` を配線した構成では
-   `User` コンポーネントが常に存在(guest を含む)し、RBAC(AuthManager)が無い・
-   `soyokaze` パーミッションを持たないユーザーは fail-closed で 403 になります。
-   RBAC を設定し `soyokaze` パーミッションをユーザー(または `guest` ロール)に付与して
-   ください。RBAC 未設定の簡易環境(SessionMiddleware なし・例: テスト)では
-   環境変数の 2 条件のみで許可されます。
-3. 本番では必ず `OIKAZE_ENABLE_UI` を false のままにしてください。
+**2. RBAC 初期化 + 権限付与**(`SessionMiddleware` 配線時は必須 — `User` コンポーネントが
+常に存在(guest を含む)し、RBAC 未設定は fail-closed で 403):
+
+```bash
+php ../vendor/bin/oikaze rbac/init            # auth_* テーブル作成(1 度だけ)
+php ../vendor/bin/oikaze rbac/grant soyokaze --role=guest   # guest ロールへ付与(全員が使える)
+```
+
+- コマンドの DB は `.env` / 環境変数の `OIKAZE_DB_DSN` を使用(compose 実行時は
+  `docker compose exec web php ../vendor/bin/oikaze rbac/init` 等)
+- `--role` 指定時は不足しているロール/権限を自動作成。特定ユーザーへは
+  `rbac/grant soyokaze --user=<id>`。付与の確認は `auth_item`(item の種別)と
+  `auth_item_child`(親子関係)テーブル
+- `rbac/grant <item> --user=<id>` は直接 `auth_assignment` に書き込む(assign)
+
+**3. 本番では必ず `OIKAZE_ENABLE_UI` を false のままにしてください。**
+RBAC 未設定の簡易環境(`SessionMiddleware` なし・例: テスト)では、環境変数の
+2 条件のみで許可されます。
 
 アクセス制御は `Oikaze\Soyokaze\UiAccess` ミドルウェアが担い、**/soyokaze 配下のみ**
 をガードします(他のパスは無効でも素通し。M81 より)。ガードにひっかかり `User`

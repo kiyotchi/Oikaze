@@ -58,6 +58,8 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `33-skeleton-subdir-vendor-plan.md` | `new` 雛形(composer プロジェクト配下)の compose に vendor マウント自動注入・M83 | ✅ 完了（2026-12-26） |
 | `34-skeleton-container-clean-urls-plan.md` | `new` 雛形 composer サブディレクトリ配置のコンテナ修正(ルートミラーマウント)+ `public/.htaccess`・M84 | ✅ 完了（2026-12-26） |
 | `35-skeleton-db-host-port-plan.md` | `new` 雛形 MariaDB ホスト公開既定化 + ポート `.env` 変数化・M85 | ✅ 完了（2026-12-26） |
+| `36-soyokaze-ui-readme-rbac-plan.md` | Soyokaze Web UI 有効化手順書き直し + `rbac/grant` コマンド + UI テンプレート修正・M86 | ✅ 完了（2026-12-26） |
+| `37-migrate-cli-plan.md` | マイグレーション CLI 個別操作(migrate/create・up=N・history)+ 専用ドキュメント・M87 | ✅ 完了（2026-12-26） |
 
 ## その他
 

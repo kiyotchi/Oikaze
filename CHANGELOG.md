@@ -18,6 +18,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   実機 E2E(v1.4.1 vendor 生成物): `.env` で 4 ポート指定 → マッピング/接続確認・
   上書きなし時は既定値(`docker compose config`)を確認
 
+### Added
+- Console/Auth: **`rbac/grant` コマンド(M86)** — RBAC テーブル(`rbac/init` 実行済み)への
+  権限付与をワンコマンド化: `rbac/grant soyokaze --role=guest`(guest ロールは未作成なら
+  自動作成・ロール/権限も不足分を自動作成)・`rbac/grant soyokaze --user=<id>`(直接
+  assign)。使用ミスは用法表示 + exit 2。`oikaze new` 雛形の front controller は
+  `AuthManager`(DbAuthManager)を既定配線するように変更(guest へ付与すれば即 UI 利用可)
+- Console: **`oikaze new` 雛形 README の Soyokaze Web UI 節を手順化(M86)** — 生成後に
+  `.env` フラグ → `rbac/init` + `rbac/grant soyokaze --role=guest` → アクセス →
+  `composer dump-autoload` の 4 ステップでたどれるよう書き直し(DBeaver での確認先と
+  403 時の切り分けを追記)。guide 利用ガイド 13 章も同様に更新
+
+### Added
+- Console: **`migrate/create`・`migrate --up=N`・`migrate --history`(M87)** —
+  マイグレーションの個別操作を CLI に追加。`migrate/create --name=create_posts` で
+  `migrations/M<12桁時刻>_<名前>.php` の雛形を生成(`soyokaze migration` と同一テンプレート・
+  既存時は skip・`--force` で上書き)。`--up=N` で未適用のうち N 件だけ適用
+  (`Migrator::up()` に limit 引数)。`--history` で適用済み/未適用の一覧表示。
+  さらに位置引数の **バージョン指定 up**(`migrate <バージョン>`=そのバージョンまで
+  適用・省略形は一意な前方一致)と **`--down-to=<バージョン>`**(対象より新しい適用を
+  巻き戻し)を追加。従来の `--down=N` は維持。テスト(MigrateCommandTest 5 件)
+- Docs: **マイグレーション専用ガイド(guide 利用ガイド 19 章)を新設(M87)** —
+  コマンド一覧・雛形作成・**ファイルの書き方**(命名規約・クラス名=ファイル名・
+  名前空間なし・リネーム/編集の制約)・API 一覧・実行・モデル/CRUD 連携を
+  1 ページに完結化。目次にも追加
+
+### Fixed
+- Soyokaze/Web: **Soyokaze UI の form/preview 画面が 500(`Class "Html" not found`)(M86)** —
+  v1.4.1 の `templates/soyokaze/ui/form.tpl`・`preview.tpl` に `use \Oikaze\Web\Html;`
+  が無く、一覧(`/soyokaze`)以外の全画面が 500 になる。import を追加し、`GET
+  /soyokaze/form/model` が 200 で描画される HTTP テストを追加(SoyokazeUiTest・
+  従来は一覧のみテストしていた)
+
 ## [v1.4.1] - 2026-12-26
 
 **M84: `new` 雛形の composer サブディレクトリ配置コンテナ修正 + Apache クリーン URL。732 tests / 3463 assertions・PHPStan level 8 ゼロ。**

@@ -51,18 +51,46 @@ DB 接続は `.env` の `OIKAZE_DB_DSN` から読み込まれます。
 
 ## Soyokaze Web UI(ブラウザでコード生成)
 
-CLI の代わりにブラウザから生成・dry-run diff プレビュー・選択ファイル適用ができます。
-アクセス先: `http://localhost:8080/soyokaze`
+CLI の代わりにブラウザから生成・dry-run 差分プレビュー・選択ファイル適用ができます。
+アクセス先: `http://localhost:8080/soyokaze`(既定は 403)。
 
-1. `.env` に `OIKAZE_ENABLE_UI=true` を追記(`OIKAZE_DEBUG=true` との両立が必須。片方欠けで 403)
-2. **RBAC の付与が必要**: この雛形は `SessionMiddleware` を配線しているため、
-   `User` コンポーネントが常に存在し、RBAC 未設定だと fail-closed(RBAC 優先設定時も
-   `soyokaze` パーミッションを持たないユーザーは 403)。開発用に `guest` ロールへ
-   `soyokaze` 権限を付与すると全員が使えるようになります
-3. 生成器一覧 → `/soyokaze/form/{generator}` で入力 → `preview`(dry-run・差分プレビュー) → `apply`(選択ファイルのみ書き込み)
-4. 適用後に `composer dump-autoload`
+### 有効化手順
 
-- 本番では必ず `OIKAZE_ENABLE_UI` を false のままにしてください(雛形の配線は変更不要)
+**1. `.env` で 2 つのフラグを true にする**(両方必要・片方欠けで 403 のまま):
+
+```dotenv
+OIKAZE_DEBUG=true
+OIKAZE_ENABLE_UI=true
+```
+
+**2. RBAC 初期化 + 権限付与**(アプリ配下で実行。RBAC は fail-closed のため必須)。\
+   `guest` ロールへ付与すると、未ログインを含む全員が UI を使えます(開発用):
+
+```bash
+php %VENDOR_BIN% rbac/init                        # auth_* テーブル作成(1 度だけ)
+php %VENDOR_BIN% rbac/grant soyokaze --role=guest # soyokaze 権限を guest へ付与
+```
+
+- DB は `.env` / 環境変数の `OIKAZE_DB_DSN` を使用(Docker 実行時はコンテナ内で:
+  `docker compose exec web php %VENDOR_BIN% rbac/init`)
+- DBeaver 等での確認: `auth_item`(`soyokaze` = permission・`guest` = role) +
+  `auth_item_child`(`guest` → `soyokaze`)
+- 特定ユーザーだけに付与する場合: `php %VENDOR_BIN% rbac/grant soyokaze --user=<id>`
+
+**3. アクセス**: `http://localhost:8080/soyokaze` → 生成器一覧 →
+`/soyokaze/form/{generator}` で入力 → `preview`(dry-run・差分プレビュー)→
+`apply`(選択ファイルのみ書き込み)
+
+**4. 適用後に `composer dump-autoload`**(生成クラスの autoload 反映)
+
+トラブルシュート(403 のままの場合):
+
+- `.env` の両フラグを確認(値は文字列 `true`。`1` でも可)
+- RBAC の付与確認: DBeaver で `auth_item_child` に `guest` → `soyokaze` 行があるか
+  (無ければ手順 2 を再実行)
+- `.env` 変更後はビルトインサーバーなら再読込不要、 Docker なら `docker compose up -d web` で再作成
+
+本番では必ず `OIKAZE_ENABLE_UI` を false のままにしてください(雛形の配線は変更不要)。
 
 ## 生成物の構成
 
