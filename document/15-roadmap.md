@@ -836,3 +836,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M106** | `doc/class-list` に Markdown 版出力(index + namespace 毎)+ 公式サイトリンクを .md へ | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/61-class-reference-md-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## クラス単位の詳細 .md(M107）— **document/62-class-detail-md-plan.md**
+
+基準状態: main。ユーザー報告: リファレンス .md は namespace 概要のみで、クラス単位の詳細が無い。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M107** | `class-reference/<Namespace>/<Class>.md`(定数/プロパティ/メソッド表)生成 + 3 階層構成 | ✅ 完了(2026-12-26): 758 tests / 3576 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/62-class-detail-md-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
