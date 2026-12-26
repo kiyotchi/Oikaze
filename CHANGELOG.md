@@ -5,6 +5,37 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.5.0] - 2026-12-26
+
+**M99〜M100 生成フローの namespace/接続配線の完成(autowire GeneratorHub 構成置換 + ActiveRecord 自動配線)。757 tests / 3578 assertions・PHPStan level 8 ゼロ。**
+
+### Fixed
+- Soyokaze: **out='.' 時の namespace 推定(`.\models` になる問題)(M99)** —
+  `dryRun()` 側にも残っていた appNamespace のインライン推定(→ basename('.') = '.')
+  を共有リゾルバ(`appNamespaceFromArgs()`)へ統一。`out='.'` では
+  `namespace` 設定を優先し、無い場合は CWD のディレクトリ名から解決する。
+  `UiController::hub()` は**構成なしで autowire された GeneratorHub**
+  (アプリを container 経由で解決した場合にも生じる)を置き換えて
+  アプリ構成(namespace 等)を渡すようにした(M98 の config 引渡しは
+  autowire インスタンスに効いていなかった)
+- Web/Db: **ActiveRecord 共有接続の自動配線(M100)** — `Connection` コンポーネントを
+  登録しているだけで `Application` 構築時に `ActiveRecord::setDb()` へ自動配線する
+  (Yii2 の `db` コンポーネント相当)。生成モデル/ActiveRecord 系の `find()` が
+  「set the default connection via setDb()」500 にならない
+
+## [v1.4.10] - 2026-12-26
+
+> 補足: 直前に誤って \`v1.5.0\` タグを先行 push していたため削除し、同内容を
+> 本 \`v1.4.10\` としてリリースし直しました(Packagist 上の v1.5.0 は解除済み)。
+
+**M100 ActiveRecord 共有接続の自動配線(Connection コンポーネント → setDb)。757 tests / 3578 assertions・PHPStan level 8 ゼロ。**
+
+### Fixed
+- Web/Db: **ActiveRecord 共有接続の自動配線(M100)** — `Connection` コンポーネントを
+  登録しているだけで `Application` 構築時に `ActiveRecord::setDb()` へ自動配線する
+  (Yii2 の `db` コンポーネント相当)。生成モデル/ActiveRecord 系の `find()` が
+  「set the default connection via setDb()」500 にならない
+
 ## [v1.4.9] - 2026-12-26
 
 **M99 out='.' 時の namespace 推定修正(autowire GeneratorHub の構成置換含む)。756 tests / 3576 assertions・PHPStan level 8 ゼロ。**
@@ -387,6 +418,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[v1.5.0]: https://github.com/kiyotchi/Oikaze/compare/v1.4.9...v1.5.0
+[v1.4.10]: https://github.com/kiyotchi/Oikaze/compare/v1.4.9...v1.4.10
 [v1.4.9]: https://github.com/kiyotchi/Oikaze/compare/v1.4.8...v1.4.9
 [v1.4.8]: https://github.com/kiyotchi/Oikaze/compare/v1.4.7...v1.4.8
 [v1.4.7]: https://github.com/kiyotchi/Oikaze/compare/v1.4.6...v1.4.7
