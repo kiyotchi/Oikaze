@@ -326,6 +326,9 @@ final class UiController extends Controller
         $hub = $this->app->container->has(GeneratorHub::class)
             ? $this->app->container->get(GeneratorHub::class)
             : null;
+        if ($hub instanceof GeneratorHub && $hub->config === null) {
+            $hub = null; // M99: 構成なし autowire・アプリ構成を下で渡す
+        }
 
         if ($hub === null) {
             $db = $this->app->container->has(\Oikaze\Db\Connection::class)
