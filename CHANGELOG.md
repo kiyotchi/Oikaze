@@ -5,7 +5,9 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v1.4.8] - 2026-12-26
+
+**M98 生成 out 既定の相対化(myapp/myapp 二重配置の解消)。755 tests / 3573 assertions・PHPStan level 8 ゼロ。**
 
 ### Fixed
 - Soyokaze/Web: **生成 out の既定値が雛形名を返し二重ディレクトリになる問題(M98)** —
@@ -371,7 +373,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.7...HEAD
+[v1.4.8]: https://github.com/kiyotchi/Oikaze/compare/v1.4.7...v1.4.8
 [v1.4.7]: https://github.com/kiyotchi/Oikaze/compare/v1.4.6...v1.4.7
 [v1.4.6]: https://github.com/kiyotchi/Oikaze/compare/v1.4.5...v1.4.6
 [v1.4.5]: https://github.com/kiyotchi/Oikaze/compare/v1.4.4...v1.4.5
