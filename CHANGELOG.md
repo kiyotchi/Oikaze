@@ -18,6 +18,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   実機 E2E(v1.4.1 vendor 生成物): `.env` で 4 ポート指定 → マッピング/接続確認・
   上書きなし時は既定値(`docker compose config`)を確認
 
+### Added
+- Console/Auth: **`rbac/grant` コマンド(M86)** — RBAC テーブル(`rbac/init` 実行済み)への
+  権限付与をワンコマンド化: `rbac/grant soyokaze --role=guest`(guest ロールは未作成なら
+  自動作成・ロール/権限も不足分を自動作成)・`rbac/grant soyokaze --user=<id>`(直接
+  assign)。使用ミスは用法表示 + exit 2。`oikaze new` 雛形の front controller は
+  `AuthManager`(DbAuthManager)を既定配線するように変更(guest へ付与すれば即 UI 利用可)
+- Console: **`oikaze new` 雛形 README の Soyokaze Web UI 節を手順化(M86)** — 生成後に
+  `.env` フラグ → `rbac/init` + `rbac/grant soyokaze --role=guest` → アクセス →
+  `composer dump-autoload` の 4 ステップでたどれるよう書き直し(DBeaver での確認先と
+  403 時の切り分けを追記)。guide 利用ガイド 13 章も同様に更新
+
+### Fixed
+- Soyokaze/Web: **Soyokaze UI の form/preview 画面が 500(`Class "Html" not found`)(M86)** —
+  v1.4.1 の `templates/soyokaze/ui/form.tpl`・`preview.tpl` に `use \Oikaze\Web\Html;`
+  が無く、一覧(`/soyokaze`)以外の全画面が 500 になる。import を追加し、`GET
+  /soyokaze/form/model` が 200 で描画される HTTP テストを追加(SoyokazeUiTest・
+  従来は一覧のみテストしていた)
+
 ## [v1.4.1] - 2026-12-26
 
 **M84: `new` 雛形の composer サブディレクトリ配置コンテナ修正 + Apache クリーン URL。732 tests / 3463 assertions・PHPStan level 8 ゼロ。**

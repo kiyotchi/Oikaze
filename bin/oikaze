@@ -55,6 +55,7 @@ $console = new Application([
     'queue/retry' => QueueRetryCommand::class,
     'queue/prune' => QueuePruneCommand::class,
     'rbac/init' => RbacInitCommand::class,
+    'rbac/grant' => \Oikaze\Console\RbacGrantCommand::class,
     'schedule/run' => ScheduleRunCommand::class,
     'soyokaze' => SoyokazeCommand::class,
     'new' => NewCommand::class,

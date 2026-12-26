@@ -125,6 +125,31 @@ final class SoyokazeUiTest extends TestCase
         }
     }
 
+    /**
+     * M86: フォーム画面も 200 で描画される(v1.4.1 の form.tpl は `Html` import 欠落で
+     * 一覧以外が 500 になった回帰の防止)。
+     */
+    public function testUiFormPageRenders200(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        $_ENV['OIKAZE_ENABLE_UI'] = 'true';
+        $_ENV['OIKAZE_DEBUG'] = 'true';
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('GET', '/soyokaze/form/model', ['Accept' => 'text/html']),
+        );
+
+        self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+        self::assertStringContainsString('soyokaze/preview/model', (string) $response->getBody());
+
+        \putenv('OIKAZE_ENABLE_UI');
+        \putenv('OIKAZE_DEBUG');
+        \Oikaze\Support\Env::reset();
+        unset($_ENV['OIKAZE_ENABLE_UI'], $_ENV['OIKAZE_DEBUG'], $_SERVER['OIKAZE_ENABLE_UI'], $_SERVER['OIKAZE_DEBUG']);
+    }
+
     public function testUiAccessDisabledByDefault(): void
     {
         \Oikaze\Support\Env::reset();

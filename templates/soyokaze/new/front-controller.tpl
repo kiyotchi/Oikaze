@@ -23,10 +23,16 @@ $app = new Application(
             CsrfMiddleware::class,
             // Soyokaze Web UI(/soyokaze)のアクセス制御(ガードは /soyokaze 配下のみ)。
             // 既定は 403。.env の OIKAZE_ENABLE_UI=true + OIKAZE_DEBUG=true で有効化し、
-            // 開発時は RBAC の soyokaze 権限(guest ロール付与で全員)を設定。
+            // RBAC の soyokaze 権限(guest ロール付与で全員)を設定:
+            //   php %VENDOR_BIN% rbac/init
+            //   php %VENDOR_BIN% rbac/grant soyokaze --role=guest
             \Oikaze\Soyokaze\UiAccess::class,
         ],
         'components' => [
+            // Soyokaze Web UI の RBAC 判定用(UiAccess は user.can('soyokaze') を確認)。
+            \Oikaze\Auth\Rbac\AuthManager::class => [
+                'class' => \Oikaze\Auth\Rbac\DbAuthManager::class,
+            ],
             \Oikaze\Db\Connection::class => [
                 'class' => \Oikaze\Db\Connection::class,
                 'dsn' => \Oikaze\Support\Env::get('OIKAZE_DB_DSN', 'sqlite:' . __DIR__ . '/runtime/app.sqlite'),

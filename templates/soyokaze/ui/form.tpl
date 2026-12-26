@@ -1,4 +1,5 @@
 <?php
+use \Oikaze\Web\Html;
 // @generated Oikaze — safe to regenerate
 /**
  * Soyokaze UI generator option form.

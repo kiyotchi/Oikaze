@@ -626,3 +626,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M85** | MariaDB を `localhost:3306` に既定公開 + web/Mailpit/SMTP のホストポートを `${VAR:-既定}` で `.env` 変数化(衝突時は yaml 編集不要) | ✅ 完了(2026-12-26): 732 tests / 3472 assertions・PHPStan 0・実機 E2E(.env で 4 ポート変更→接続確認/既定値 config 確認) |
 
 - 品質基準は既存と同一。完了時はこの表と `document/35-skeleton-db-host-port-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## Soyokaze Web UI 有効化手順 + rbac/grant + UI テンプレート修正（M86）— **document/36-soyokaze-ui-readme-rbac-plan.md**
+
+基準状態: v1.4.1(M85 スタック)。ユーザー報告: README の Web UI 有効化手順がたどれない(RBAC 付与方法が無い) + 実機で `/soyokaze/form/*` が 500(`Html` import 欠落)。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M86** | `templates/soyokaze/ui` form/preview の `Html` import 修正(v1.4.1 の 500)+ `rbac/grant` コマンド新設(ロール/権限自動作成)+ 雛形 front controller へ AuthManager 既定配線 + README/guide 13 章の有効化手順書き直し | ✅ 完了(2026-12-26): 735 tests / 3484 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/36-soyokaze-ui-readme-rbac-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
