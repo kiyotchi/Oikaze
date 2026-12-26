@@ -5,7 +5,9 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v1.4.2] - 2026-12-26
+
+**M85〜M89: 雛形コンテナ/DB 対応(MariaDB 公開・.htaccess)+ Soyokaze Web UI の刷新(有効化手順化・テンプレート修正・Tailwind 再デザイン・form introspection)。741 tests / 3524 assertions・PHPStan level 8 ゼロ。**
 
 ### Fixed
 - Console: **`new` 雛形: MariaDB をホスト側に既定公開 + ホストポートの `.env` 変数化
@@ -264,7 +266,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.1...HEAD
+[v1.4.2]: https://github.com/kiyotchi/Oikaze/compare/v1.4.1...v1.4.2
 [v1.4.1]: https://github.com/kiyotchi/Oikaze/compare/v1.4.0...v1.4.1
 [v1.4.0]: https://github.com/kiyotchi/Oikaze/compare/v1.3.0...v1.4.0
 [v1.3.0]: https://github.com/kiyotchi/Oikaze/compare/v1.2.0...v1.3.0
