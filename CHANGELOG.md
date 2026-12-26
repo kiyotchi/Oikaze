@@ -5,7 +5,9 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v1.4.9] - 2026-12-26
+
+**M99 out='.' 時の namespace 推定修正(autowire GeneratorHub の構成置換含む)。756 tests / 3576 assertions・PHPStan level 8 ゼロ。**
 
 ### Fixed
 - Soyokaze: **out='.' 時の namespace 推定(`.\models` になる問題)(M99)** —
@@ -385,7 +387,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.8...HEAD
+[v1.4.9]: https://github.com/kiyotchi/Oikaze/compare/v1.4.8...v1.4.9
 [v1.4.8]: https://github.com/kiyotchi/Oikaze/compare/v1.4.7...v1.4.8
 [v1.4.7]: https://github.com/kiyotchi/Oikaze/compare/v1.4.6...v1.4.7
 [v1.4.6]: https://github.com/kiyotchi/Oikaze/compare/v1.4.5...v1.4.6
