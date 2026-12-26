@@ -17,6 +17,13 @@ abstract class Controller
     /** @var string|null layout view name; null falls back to Module layout then Application::$layout */
     public ?string $layout = null;
 
+    /**
+     * M101: layout へ引き渡すパンくず(Yii2 相当)。キー=ラベル・値=URL(null=現在地)。
+     *
+     * @var array<int|string, string|null>
+     */
+    public array $breadcrumbs = [];
+
     /** owning module when routed through a Module (M25); null for application controllers */
     public ?\Oikaze\Base\Module $module = null;
 
@@ -219,6 +226,12 @@ abstract class Controller
             return $content;
         }
 
+        // M101: layout ファイルが存在しない構成のときはコンテンツだけを返す
+        // (テスト・簡易環境で layout 無しでも 404 にしない — Yii は error だが親切挙動)。
+        if (!is_file((string) $this->layoutFile($layout, $resolvedEngine))) {
+            return $content;
+        }
+
         return $this->app->view->renderFile(
             $this->layoutFile($layout, $resolvedEngine),
             [
@@ -226,6 +239,14 @@ abstract class Controller
                 'view' => $this->app->view,
                 'user' => $this->app->container->get(\Oikaze\Auth\User::class),
                 'flash' => $params['flash'],
+                // M101: コントローラーが持つパンくずを layout へ(render 引数でも上書き可)
+                'breadcrumbs' => is_array($params['breadcrumbs'] ?? null)
+                    ? $params['breadcrumbs']
+                    : $this->breadcrumbs,
+                // M101: パンくずの親格納先(レイアウトから Yii1 パラメータ風に参照可)
+                'params' => ['breadcrumbs' => is_array($params['breadcrumbs'] ?? null)
+                    ? $params['breadcrumbs']
+                    : $this->breadcrumbs],
             ],
         );
     }

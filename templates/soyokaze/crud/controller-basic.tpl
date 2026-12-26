@@ -14,6 +14,8 @@ use Psr\Http\Message\ServerRequestInterface;
 
 final class %CONTROLLER_CLASS%Controller extends Controller
 {
+    /** M101: 既定は main レイアウト(コントローラー単位で差し替え可。null=レイアウト無し) */
+    public ?string $layout = 'main';
     private const MODEL = '%MODEL%';
     private const PK = '%PK%';
     private const ROUTE = '%ROUTE%';
@@ -25,6 +27,9 @@ final class %CONTROLLER_CLASS%Controller extends Controller
 
     public function actionIndex(?ServerRequestInterface $request = null): string
     {
+        $this->breadcrumbs = ['Home' => '/', %LBL_LIST% => null];
+        $this->app->view->setTitle(%LBL_LIST%);
+
         $items = (self::MODEL)::find()->orderBy([self::PK => 'DESC'])->limit(50)->all();
 
         return $this->render('index', [
@@ -45,7 +50,9 @@ final class %CONTROLLER_CLASS%Controller extends Controller
     public function actionView(int $id): string
     {
         $item = (self::MODEL)::findOne($id) ?? throw new HttpException(404, %NOT_FOUND%);
-        $this->layout = null;
+        // M101: パンくず(layout へ自動出力)+ ページタイトル
+        $this->breadcrumbs = ['Home' => '/', %LBL_LIST% => self::ROUTE, %SINGULAR% => null];
+        $this->app->view->setTitle(%SINGULAR%);
 
         return $this->render('view', ['item' => $item, 'route' => self::ROUTE]);
     }
