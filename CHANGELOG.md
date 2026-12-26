@@ -5,6 +5,24 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.4.6] - 2026-12-26
+
+**M95 crud モデル namespace 推定修正 + コントローラー名(URL)指定。753 tests / 3567 assertions・PHPStan level 8 ゼロ。**
+
+### Fixed
+- Soyokaze: **crud のモデル解決が短名でも namespace を誤る問題(M95)** —
+  `resolveModel()` が短いクラス名を `App\models` 固定既定で接続していたため、
+  out から推定した `Myapp\models`(等)の実在するクラスでも `not loadable` と
+  なっていた。namespace 推定を共有化(`appNamespaceFromArgs()` / `modelNamespaceFromArgs()`)
+  し、`--model-namespace` 未指定でも out・namespace から正しく解決
+
+### Added
+- Soyokaze/Web: **crud のコントローラー名(=URL)指定(M95)** — crud フォームに
+  **Controller name / URL フィールド**を追加。`posts` 等を指定すると
+  `PostsController` + `/posts` の URL で生成(空欄は従来どおりテーブル名由来)。
+  `CrudGenerator::generate($modelClass, ?string $controllerName)` / CLI の
+  `soyokaze crud --controller=posts` も同じ経路
+
 ## [v1.4.5] - 2026-12-26
 
 **M92〜M94 Soyokaze UI の生成フロー改善(apply 結果ページ・model クラス名指定・dump-autoload 前でも crud 続行)。751 tests / 3563 assertions・PHPStan level 8 ゼロ。**
@@ -24,9 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   空欄なら従来どおり table 名から命名規約で決定。不正なクラス名は 400 + ヒント
   (`Message\\Draft` 等 namespace を含む指定は不可 — namespace は model-namespace が担当)。
   `ModelGenerator::generate()` に `$classOverride` 引数・`resolveClassName()` を追加
-
-
-### Added
 - Soyokaze/Web: **apply の結果ページ(M92)** — Web UI(`Accept: text/html`)からの
   適用が**生 JSON ではなく結果ページ**(書き込んだファイル一覧 + `composer dump-autoload`
   の案内 + 再生成導線)を返す。API クライアント(`Accept: application/json`)は
@@ -322,6 +337,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[v1.4.6]: https://github.com/kiyotchi/Oikaze/compare/v1.4.5...v1.4.6
 [v1.4.5]: https://github.com/kiyotchi/Oikaze/compare/v1.4.4...v1.4.5
 [v1.4.4]: https://github.com/kiyotchi/Oikaze/compare/v1.4.3...v1.4.4
 [v1.4.3]: https://github.com/kiyotchi/Oikaze/compare/v1.4.2...v1.4.3
