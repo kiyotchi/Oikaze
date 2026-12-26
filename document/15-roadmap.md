@@ -726,3 +726,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M95** | namespace 推定共有化(短名・規約両経路を out/namespace から正しく解決)+ crud の Controller name(URL)フィールド(CLI --controller も) | ✅ 完了(2026-12-26): 753 tests / PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/45-crud-url-and-namespace-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## crud URL のサブディレクトリ + pluralize 冪等化（M96）— **document/46-subdir-url-crud-plan.md**
+
+基準状態: v1.4.6。ユーザー報告: `PostsesController` 事故 + `admin/posts` 風サブディレクトリ URL 未対応。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M96** | `UrlResolver` のネスト コントローラー解決(`/admin/messages`)+ crud のサブディレクトリ出力(namespace/ファイル/view/ROUTE)+ `Inflector::pluralize` 冪等化 | ✅ 完了(2026-12-26): 754 tests / 3571 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/46-subdir-url-crud-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

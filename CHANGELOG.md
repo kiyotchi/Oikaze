@@ -5,6 +5,19 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Soyokaze/Base: **UrlResolver のサブディレクトリ コントローラー(M96)** —
+  `/admin/messages` が `controllers/admin/MessagesController`
+  (namespace `...\controllers\admin`)に解決される。深い区分から実在する
+  クラスのみで解決(既存 flat ルートを壊さない)+ crud 生成も
+  **サブディレクトリ対応**(コントローラーは `controllers/Admin/`、view は
+  `views/admin/messages/`、ROUTE は `/admin/messages`)
+- Base: **`Inflector::pluralize` 冪等化** — 既に複数形(posts 等・単一 s 終端・
+  `us`/`ss` は除く)はそのまま返す。crud のコントローラー名に `posts` を入れても
+  `PostsesController` にならない(addresses/statuses の従来挙動は維持)
+
 ## [v1.4.6] - 2026-12-26
 
 **M95 crud モデル namespace 推定修正 + コントローラー名(URL)指定。753 tests / 3567 assertions・PHPStan level 8 ゼロ。**
@@ -337,6 +350,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.6...HEAD
 [v1.4.6]: https://github.com/kiyotchi/Oikaze/compare/v1.4.5...v1.4.6
 [v1.4.5]: https://github.com/kiyotchi/Oikaze/compare/v1.4.4...v1.4.5
 [v1.4.4]: https://github.com/kiyotchi/Oikaze/compare/v1.4.3...v1.4.4
