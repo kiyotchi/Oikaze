@@ -686,3 +686,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M91** | `TemplateLoader` 強化(未指定 = default 解決で `Searched: .` 事故根絶)+ preview/apply 失敗を 400+コマンドヒントに + crud フォームに model フィールド(短名解決)+ セレクトから管理テーブル除外 | ✅ 完了(2026-12-26): 746 tests / 3545 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/41-soyokaze-preflight-model-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## Soyokaze UI: apply の結果ページ（M92）— **document/42-soyokaze-apply-result-plan.md**
+
+基準状態: v1.4.4。ユーザー報告: ブラウザで apply 後に生 JSON が表示される。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M92** | `Accept: text/html` の apply は結果ページ(適用済みファイル一覧 + dump-autoload 案内 + 再生成導線)/ JSON クライアントは従来 JSON | ✅ 完了(2026-12-26): 747 tests / PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/42-soyokaze-apply-result-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

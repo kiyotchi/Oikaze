@@ -5,6 +5,14 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Soyokaze/Web: **apply の結果ページ(M92)** — Web UI(`Accept: text/html`)からの
+  適用が**生 JSON ではなく結果ページ**(書き込んだファイル一覧 + `composer dump-autoload`
+  の案内 + 再生成導線)を返す。API クライアント(`Accept: application/json`)は
+  従来どおりの JSON 応答
+
 ## [v1.4.4] - 2026-12-26
 
 **M91 Soyokaze 生成の事前チェック + crud のモデル明示指定 + TemplateLoader 強化。746 tests / 3545 assertions・PHPStan level 8 ゼロ。**
@@ -295,6 +303,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.4...HEAD
 [v1.4.4]: https://github.com/kiyotchi/Oikaze/compare/v1.4.3...v1.4.4
 [v1.4.3]: https://github.com/kiyotchi/Oikaze/compare/v1.4.2...v1.4.3
 [v1.4.2]: https://github.com/kiyotchi/Oikaze/compare/v1.4.1...v1.4.2
