@@ -19,7 +19,7 @@
 <p>DB スキーマの変更を PHP クラスで管理するマイグレーションの操作ガイド。 <code>Oikaze\Db\Migration</code> の API と <code>migrate</code> コマンド群を<strong>ここだけで完結</strong>するようにまとめました。</p>
 <p>前提: DB 接続は CLI 共通の <code>OIKAZE_DB_DSN</code>(<code>.env</code> または <code>--config=ファイル</code>)を使います。 雛形アプリでは <code>.env</code> に設定済み。</p>
 <h3>19.1 コマンド一覧(M87)</h3>
-<table><thead><tr><th>コマンド</th><th>内容</th></tr></thead><tbody><tr><td><code>migrate/create --name=&lt;名前&gt;</code></td><td>雛形クラスを出力: `migrations/M&lt;12桁時刻&gt;_&lt;名前&gt;.php`(クラス名=ファイル名)</td></tr><tr><td><code>migrate --path=ディレクトリ</code></td><td>未適用を**全件**適用(既定)</td></tr><tr><td><code>migrate --up=N</code></td><td>未適用のうち **N 件だけ**適用</td></tr><tr><td><code>migrate --down=N</code></td><td>適用済みを**新しいものから N 件**ロールバック</td></tr><tr><td><code>migrate --history</code></td><td>適用済み / 未適用の一覧表示</td></tr><tr><td><code>migrate:fresh</code></td><td>全ロールバック + 再適用(開発用リセット)</td></tr></tbody></table>
+<table><thead><tr><th>コマンド</th><th>内容</th></tr></thead><tbody><tr><td><code>migrate/create --name=&lt;名前&gt;</code></td><td>雛形クラスを出力: `migrations/M&lt;12桁時刻&gt;_&lt;名前&gt;.php`(クラス名=ファイル名)</td></tr><tr><td><code>migrate --path=ディレクトリ</code></td><td>未適用を**全件**適用(既定)</td></tr><tr><td><code>migrate &lt;バージョン&gt;</code></td><td>**そのバージョンまで**(含む)未適用を順に適用。一意な時刻部分の前方一致も可</td></tr><tr><td><code>migrate --up=N</code></td><td>未適用のうち **N 件だけ**適用</td></tr><tr><td><code>migrate --down=N</code></td><td>適用済みを**新しいものから N 件**ロールバック</td></tr><tr><td><code>migrate --down-to=&lt;バージョン&gt;</code></td><td>**そのバージョンより新しい**適用を巻き戻し(対象は適用済みのまま)</td></tr><tr><td><code>migrate --history</code></td><td>適用済み / 未適用の一覧表示</td></tr><tr><td><code>migrate:fresh</code></td><td>全ロールバック + 再適用(開発用リセット)</td></tr></tbody></table>
 <p><code>--path</code> はすべてのサブコマンドで共通(<code>new</code> 雛形は <code>migrations/</code> を既定にしています)。 Docker 実行時は <code>docker compose exec web php ../vendor/bin/oikaze migrate --path=migrations ...</code> の形。 DB が未設定のまま実行すると、<code>.env</code> の <code>OIKAZE_DB_DSN</code> も <code>--config</code> も無くエラーになります。</p>
 <h3>19.2 雛形の作成(migrate/create)</h3>
 <pre><code>php ../vendor/bin/oikaze migrate/create --name=create_posts
@@ -73,8 +73,17 @@ php ../vendor/bin/oikaze migrate
 # N 件だけ適用(段階的に進めたいとき)
 php ../vendor/bin/oikaze migrate --up=1
 
+# バージョンを指定して適用(そのバージョンまで一気に・省略形は一意な前方一致)
+php ../vendor/bin/oikaze migrate M261226123456_create_posts
+
+# バージョン以下に戻す(S は対象のバージョンが適用済みのまま残る)
+php ../vendor/bin/oikaze migrate --down-to=M261226123000_create_users
+
 # N 件戻す(新しいものから)
 php ../vendor/bin/oikaze migrate --down=1
+
+# 指定バージョンより新しい適用を巻き戻し
+php ../vendor/bin/oikaze migrate --down-to=M261226123456
 
 # 適用のやり直し(開発用)
 php ../vendor/bin/oikaze migrate:fresh</code></pre>

@@ -146,4 +146,53 @@ final class MigrateCommandTest extends TestCase
         self::assertStringContainsString('適用済み: ' . $this->versions[0], $out2);
         self::assertStringContainsString('未適用: ' . $this->versions[1], $out2);
     }
+
+    /**
+     * M87: 位置引数 = バージョン指定 up(そのバージョンまで適用・含む)。
+     * 前方一致は一意なときのみ解決(12 桁の先頭部分が衝突したら全体名を使う)。
+     */
+    public function testUpToAppliesVersionTarget(): void
+    {
+        [$exit, $out] = $this->runMigrate([$this->versions[0]]);
+        self::assertSame(0, $exit, $out);
+        self::assertStringContainsString($this->versions[0], $out);
+        self::assertStringNotContainsString($this->versions[1], $out);
+
+        // つづけて 2 件目もバージョン指定で適用
+        [$exit2, $out2] = $this->runMigrate([$this->versions[1]]);
+        self::assertSame(0, $exit2, $out2);
+        self::assertStringContainsString($this->versions[1], $out2);
+
+        // 未存在のバージョン指定はエラー(exit 1)
+        $console = new Application([
+            'migrate' => \Oikaze\Console\MigrateCommand::class,
+        ]);
+        ob_start();
+        $exit3 = $console->run(['oikaze', 'migrate', '--path=' . $this->tmpDir . '/migrations', '--config=' . $this->tmpDir . '/db.php', 'ZZZ_nope']);
+        ob_end_clean();
+        self::assertSame(1, $exit3);
+    }
+
+    /**
+     * M87: `--down-to=<バージョン>` — 対象より新しい適用を巻き戻し、対象は適用済みのまま。
+     */
+    public function testDownToRollsBackNewerVersions(): void
+    {
+        $this->runMigrate([]);
+
+        [$exit, $out] = $this->runMigrate(['--down-to=' . $this->versions[0]]);
+        self::assertSame(0, $exit, $out);
+        self::assertStringContainsString($this->versions[1], $out);
+
+        $migrator = new Migrator($this->connection(), $this->tmpDir . '/migrations');
+        self::assertSame([$this->versions[0]], $migrator->getAppliedVersions());
+        self::assertTrue($migrator->isApplied($this->versions[0]));
+        self::assertFalse($migrator->isApplied($this->versions[1]));
+
+        // 対象はそのままなので再実行は no-op
+        [$exit2, $out2] = $this->runMigrate(['--down-to=' . $this->versions[0]]);
+        self::assertSame(0, $exit2, $out2);
+        self::assertStringContainsString('ロールバックするマイグレーションはありません', $out2);
+    }
 }
+

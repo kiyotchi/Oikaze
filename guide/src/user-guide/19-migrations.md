@@ -12,8 +12,10 @@ DB スキーマの変更を PHP クラスで管理するマイグレーション
 |---|---|
 | `migrate/create --name=<名前>` | 雛形クラスを出力: `migrations/M<12桁時刻>_<名前>.php`(クラス名=ファイル名) |
 | `migrate --path=ディレクトリ` | 未適用を**全件**適用(既定) |
+| `migrate <バージョン>` | **そのバージョンまで**(含む)未適用を順に適用。一意な時刻部分の前方一致も可 |
 | `migrate --up=N` | 未適用のうち **N 件だけ**適用 |
 | `migrate --down=N` | 適用済みを**新しいものから N 件**ロールバック |
+| `migrate --down-to=<バージョン>` | **そのバージョンより新しい**適用を巻き戻し(対象は適用済みのまま) |
 | `migrate --history` | 適用済み / 未適用の一覧表示 |
 | `migrate:fresh` | 全ロールバック + 再適用(開発用リセット) |
 
@@ -100,8 +102,17 @@ php ../vendor/bin/oikaze migrate
 # N 件だけ適用(段階的に進めたいとき)
 php ../vendor/bin/oikaze migrate --up=1
 
+# バージョンを指定して適用(そのバージョンまで一気に・省略形は一意な前方一致)
+php ../vendor/bin/oikaze migrate M261226123456_create_posts
+
+# バージョン以下に戻す(S は対象のバージョンが適用済みのまま残る)
+php ../vendor/bin/oikaze migrate --down-to=M261226123000_create_users
+
 # N 件戻す(新しいものから)
 php ../vendor/bin/oikaze migrate --down=1
+
+# 指定バージョンより新しい適用を巻き戻し
+php ../vendor/bin/oikaze migrate --down-to=M261226123456
 
 # 適用のやり直し(開発用)
 php ../vendor/bin/oikaze migrate:fresh

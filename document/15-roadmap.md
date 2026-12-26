@@ -643,6 +643,6 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 
 | ID | テーマ | 状態 |
 |---|---|---|
-| **M87** | `migrate/create --name=`・`migrate --up=N`・`migrate --history`(Migrator::up に limit)+ マイグレーション専用ドキュメント(guide 19 章)新設 | ✅ 完了(2026-12-26): 738 tests / 3506 assertions・PHPStan 0 |
+| **M87** | `migrate/create --name=`・`migrate --up=N`・`migrate --history`・`migrate <バージョン>`・`--down-to=<V>`(Migrator に upTo/downTo 追加)+ マイグレーション専用ドキュメント(guide 19 章)新設 | ✅ 完了(2026-12-26): 740 tests / 3519 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/37-migrate-cli-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

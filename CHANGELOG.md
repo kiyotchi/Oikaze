@@ -35,7 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `migrations/M<12桁時刻>_<名前>.php` の雛形を生成(`soyokaze migration` と同一テンプレート・
   既存時は skip・`--force` で上書き)。`--up=N` で未適用のうち N 件だけ適用
   (`Migrator::up()` に limit 引数)。`--history` で適用済み/未適用の一覧表示。
-  従来の `--down=N` は維持。テスト(MigrateCommandTest 3 件)
+  さらに位置引数の **バージョン指定 up**(`migrate <バージョン>`=そのバージョンまで
+  適用・省略形は一意な前方一致)と **`--down-to=<バージョン>`**(対象より新しい適用を
+  巻き戻し)を追加。従来の `--down=N` は維持。テスト(MigrateCommandTest 5 件)
 - Docs: **マイグレーション専用ガイド(guide 利用ガイド 19 章)を新設(M87)** —
   コマンド一覧・雛形作成・`Oikaze\Db\Migration` API・実行・モデル/CRUD 連携を
   1 ページに完結化。目次にも追加
