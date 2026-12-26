@@ -434,6 +434,21 @@ final class SoyokazeUiTest extends TestCase
         }
     }
 
+    /** M100: Connection コンポーネントから ActiveRecord::setDb への自動配線。 */
+    public function testAppWiresActiveRecordDbFromConnectionComponent(): void
+    {
+        // app() は setDb 未呼び出しでも、Application 構築時に ActiveRecord::setDb へ
+        // 自動配線する(M100)。先にアプリを構築してから共有接続を確認する。
+        $app = $this->app();
+        $db1 = \Oikaze\Db\ActiveRecord::getDb();
+        self::assertInstanceOf(\Oikaze\Db\Connection::class, $db1);
+        self::assertSame($db1, $app->container->get(Connection::class));
+    }
+
+    /**
+     * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)

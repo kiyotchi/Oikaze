@@ -82,3 +82,4 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `47-controller-name-as-is-plan.md` | crud 明示コントローラー名を入力そのまま・M97 | ✅ 完了（2026-12-26） |
 | `48-out-relative-default-plan.md` | 生成 out 既定の相対化(二重配置解消)・M98 | ✅ 完了（2026-12-26） |
 | `49-out-dot-namespace-plan.md` | out='.' namespace 推定 + autowire Hub 置換・M99 | ✅ 完了（2026-12-26） |
+| `50-ar-setdb-wiring-plan.md` | ActiveRecord 共有接続の自動配線・M100 | ✅ 完了（2026-12-26） |\n
