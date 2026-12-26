@@ -108,6 +108,7 @@ final class NewCommandTest extends TestCase
         self::assertStringContainsString('## Soyokaze Web UI', $readme);
         self::assertStringContainsString('OIKAZE_ENABLE_UI=true', $readme);
         self::assertStringContainsString('/soyokaze', $readme);
+        self::assertStringContainsString('localhost:3306', $readme); // M85: DB 接続案内
         self::assertStringNotContainsString('%NS%', $readme);
         self::assertStringNotContainsString('%OUT%', $readme);
         self::assertStringNotContainsString('%APP_NAME%', $readme);
@@ -129,6 +130,11 @@ final class NewCommandTest extends TestCase
             './db/conf:/etc/mysql/conf.d',
             './db/init:/docker-entrypoint-initdb.d',
             'mysql:host=db;dbname=oikaze',
+            // M85: ホスト側ポートを既定公開(DBeaver 等から直接接続可・.env で変更可)
+            '"${OIKAZE_WEB_PORT:-8080}:8080"',
+            '"${OIKAZE_DB_PORT:-3306}:3306"',
+            '"${OIKAZE_MAILPIT_PORT:-8025}:8025"',
+            '"${OIKAZE_SMTP_PORT:-1025}:1025"',
             // M84: standalone 生成(composer.json 無し)は親ディレクトリをルートとみなし
             // composer ルート全体を /app にマウントする(vendor パス ../vendor と整合)
             'working_dir: /app/TestApp',
@@ -152,6 +158,10 @@ final class NewCommandTest extends TestCase
         $env = (string) file_get_contents($appDir . '/.env');
         self::assertStringContainsString('OIKAZE_MAIL_FROM', $env);
         self::assertStringContainsString('OIKAZE_COOKIE_SECRET', $env);
+        // M85: compose ホスト側ポートの変更口場を案内
+        foreach (['OIKAZE_WEB_PORT', 'OIKAZE_DB_PORT', 'OIKAZE_MAILPIT_PORT', 'OIKAZE_SMTP_PORT'] as $portVar) {
+            self::assertStringContainsString($portVar, $env);
+        }
         self::assertStringContainsString('OIKAZE_ENABLE_UI', $env);
         self::assertStringContainsString('OIKAZE_DB_DSN=mysql:host=127.0.0.1;dbname=myapp', $env);
 

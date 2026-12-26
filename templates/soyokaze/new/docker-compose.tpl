@@ -7,6 +7,10 @@
 #   起動:   docker compose up -d --build(初回は --build が必要)
 #   Web:    http://localhost:8080
 #   Mail:   http://localhost:8025
+#   DB:     localhost:3306(DBeaver/TablePlus 等から oikaze/oikaze で接続可)
+#
+#   ポートは .env で変更できます(OIKAZE_WEB_PORT / OIKAZE_DB_PORT /
+#   OIKAZE_MAILPIT_PORT / OIKAZE_SMTP_PORT)。衝突時は yaml 編集不要。
 #
 #   コンテナ内 CLI:
 #     docker compose exec web php %VENDOR_BIN% list
@@ -23,7 +27,7 @@ services:
     working_dir: %CONTAINER_APP_DIR%
     command: php -S 0.0.0.0:8080 router.php
     ports:
-      - "8080:8080"
+      - "${OIKAZE_WEB_PORT:-8080}:8080"
     volumes:%WEB_VOLUMES%
     environment:
       OIKAZE_DEBUG: "true"
@@ -39,9 +43,9 @@ services:
 
   db:
     image: mariadb:latest
-    # ホストから直接接続する場合のみコメント解除(衝突時は 3307:3306 などへ)
-    # ports:
-    #   - "3306:3306"
+    # ホストから直接接続可(DBeaver 等). 衝突時は .env の OIKAZE_DB_PORT を変更
+    ports:
+      - "${OIKAZE_DB_PORT:-3306}:3306"
     volumes:
       # データはホストに永続化(コンテナ内に閉じ込めない)
       - ./db/data:/var/lib/mysql
@@ -64,7 +68,7 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "8025:8025"   # 受信 Web UI
-      - "1025:1025"   # SMTP
+      - "${OIKAZE_MAILPIT_PORT:-8025}:8025"   # 受信 Web UI
+      - "${OIKAZE_SMTP_PORT:-1025}:1025"      # SMTP
     environment:
       TZ: Asia/Tokyo

@@ -18,7 +18,10 @@ docker compose exec web php %VENDOR_BIN% migrate --path=migrations  # Docker の
 
 - アプリ: http://localhost:8080/
 - メール受信 UI(Mailpit): http://localhost:8025/
+- MariaDB: `localhost:3306`(ユーザー/パス/DB 名は `oikaze`・DBeaver/TablePlus 等からホスト接続可)
 - MariaDB のデータはホストの `./db/data/` に永続化されます(コンテナを消しても残る)。
+- ポート衝突時は `.env` の `OIKAZE_WEB_PORT` / `OIKAZE_DB_PORT` / `OIKAZE_MAILPIT_PORT`
+  / `OIKAZE_SMTP_PORT` を変更(yaml 編集不要)。`docker compose up -d` での再作成が必要です。
 
 ## コード生成(Soyokaze)
 

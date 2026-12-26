@@ -57,6 +57,7 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `32-skeleton-compose-plan.md` | `new` 雛形 compose 改訂(MariaDB 永続化・Dockerfile)+ vendor パス修正・M82 | ✅ 完了（2026-12-26 PR #20） |
 | `33-skeleton-subdir-vendor-plan.md` | `new` 雛形(composer プロジェクト配下)の compose に vendor マウント自動注入・M83 | ✅ 完了（2026-12-26） |
 | `34-skeleton-container-clean-urls-plan.md` | `new` 雛形 composer サブディレクトリ配置のコンテナ修正(ルートミラーマウント)+ `public/.htaccess`・M84 | ✅ 完了（2026-12-26） |
+| `35-skeleton-db-host-port-plan.md` | `new` 雛形 MariaDB ホスト公開既定化 + ポート `.env` 変数化・M85 | ✅ 完了（2026-12-26） |
 
 ## その他
 
