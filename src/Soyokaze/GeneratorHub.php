@@ -248,6 +248,11 @@ final class GeneratorHub
             }
             $model = ltrim($model, '\\');
 
+            if (!class_exists($model)) {
+                // M94: 生成直後で composer autoload に未反映でも、
+                // モデルファイルがディスク上にあれば直接 require して続行
+                $this->requireModelFile($model, $args);
+            }
             if (class_exists($model)) {
                 \assert(is_subclass_of($model, ActiveRecord::class));
 
@@ -255,9 +260,9 @@ final class GeneratorHub
             }
 
             throw new \Oikaze\Base\InvalidConfigException(
-                "Model class \"$model\" is not loadable.\\n"
+                "Model class \"$model\" is not loadable.\n"
                 . '先にモデルを生成してください: soyokaze model --table=<テーブル> --out=<out> --namespace=<ns>'
-                . "(作成後は composer dump-autoload / コンテナ内は vendor を共有)",
+                . "(作成後は composer dump-autoload。",
             );
         }
 
@@ -267,13 +272,46 @@ final class GeneratorHub
         $class = $ns . '\\' . Inflector::modelClass((string) $table);
 
         if (!class_exists($class)) {
+            $this->requireModelFile($class, $args);
+        }
+        if (!class_exists($class)) {
             throw new \Oikaze\Base\InvalidConfigException(
-                "Model class \"$class\" is not loadable.\\n"
+                "Model class \"$class\" is not loadable.\n"
                 . "先にモデルを生成してください: soyokaze model --table=$table --out=<out> --namespace=<ns>"
             );
         }
         \assert(is_subclass_of($class, ActiveRecord::class));
 
         return $class;
+    }
+
+    /**
+     * M94: モデルクラスが autoload に未登録でも、model-namespace の慣用的な所在
+     * (./models・<out>/models など)にファイルが在れば直接 require_once する
+     * (生成直後に dump-autoload しなくても crud 等が続行できる)。
+     */
+    /** @param array<string, mixed> $args */
+    private function requireModelFile(string $class, array $args): void
+    {
+        if (!str_contains($class, '\\')) {
+            return;
+        }
+        $short = substr($class, (int) strrpos($class, '\\') + 1);
+        $outDir = $this->conf($args, 'out', 'app') ?? 'app';
+        $candidates = ['./models', rtrim((string) $outDir, '/') . '/models'];
+
+        foreach ($candidates as $dir) {
+            $file = $dir . '/' . $short . '.php';
+            if (is_file($file)) {
+                try {
+                    require_once realpath($file);
+                } catch (\Throwable) {
+                    continue;
+                }
+                if (class_exists($class)) {
+                    return;
+                }
+            }
+        }
     }
 }

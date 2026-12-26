@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Soyokaze: **モデル未反映でも crud が続行(M94)** — model クラスが composer autoload に
+  未登録(生成直後の `dump-autoload` 前でも)、model-namespace の慣用的な所在
+  (`./models`・`<out>/models`)にファイルが在れば**直接 require_once して解決**する
+  (`GeneratorHub::requireModelFile()`)。「既に存在するクラスを crud で指定しても
+  not loadable」となる問題を解消(CLI の soyokaze crud も同様)
+
+
+### Added
 - Soyokaze/Web: **model 生成のクラス名指定(M93)** — model フォームに **"Model class"
   フィールド**を追加(crud 同様)。短いクラス名(`MessageV2` 等)で、
   `model-namespace` 配下にその名前で生成(同じテーブルで複数モデルの運用向け)。
