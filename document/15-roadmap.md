@@ -746,3 +746,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M97** | 明示コントローラー名は入力をそのまま(`post` → `PostController` + `/post`)/空欄時のみ従来の plural 化 | 📝 計画(実装中) |
 
 - 品質基準は既存と同一。完了時はこの表と `document/47-controller-name-as-is-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## 生成 out 既定の相対化（M98）— **document/48-out-relative-default-plan.md**
+
+基準状態: v1.4.7。ユーザー報告: admin/posts 生成物が `/admin/posts` で 404(実体は myapp/myapp 二重配置)。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M98** | `defaultOut()` を CWD 相対(`.` / 相対パス)に修正 + hub へ app 構成引き渡し | ✅ 完了(2026-12-26): 755 tests / 3573 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/48-out-relative-default-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

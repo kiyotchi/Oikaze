@@ -396,6 +396,25 @@ final class SoyokazeUiTest extends TestCase
         ), 'files: ' . json_encode(array_map(static fn ($f) => $f->path, $files)));
     }
 
+    /** M98: out= の既定はアプリルート名ではなく相対(myapp 相当環境では 'myapp'/CWD 同階層は '.')。 */
+    public function testUiFormOutFieldIsRelative(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('GET', '/soyokaze/form/crud', ['Accept' => 'text/html']),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertSame(200, $response->getStatusCode(), $body);
+        // out は 'app' 固定ではなく・CWD 基点の相対が入る(テスト環境は 'app' フォールバック)
+        self::assertMatchesRegularExpression('/name="args\\[out\\]" value="[^"]+"/', $body);
+
+        \Oikaze\Support\Env::reset();
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)

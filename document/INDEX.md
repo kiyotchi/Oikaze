@@ -80,3 +80,4 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `45-crud-url-and-namespace-plan.md` | crud URL 指定 + モデル namespace 推定修正・M95 | ✅ 完了（2026-12-26） |
 | `46-subdir-url-crud-plan.md` | crud URL サブディレクトリ + pluralize 冪等化・M96 | ✅ 完了（2026-12-26） |
 | `47-controller-name-as-is-plan.md` | crud 明示コントローラー名を入力そのまま・M97 | ✅ 完了（2026-12-26） |
+| `48-out-relative-default-plan.md` | 生成 out 既定の相対化(二重配置解消)・M98 | ✅ 完了（2026-12-26） |

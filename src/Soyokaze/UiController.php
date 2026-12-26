@@ -123,26 +123,48 @@ final class UiController extends Controller
     }
 
     /**
-     * M89: 出力先ディレクトリの自動判定。雛形構成(controllerNamespace + viewPath)から
-     * アプリルートを推定する(controllerNamespace 'Myapp\controllers' と viewPath の
-     * 親ディレクトリの basename('myapp') が一致する場合のみ採用)。一致しない簡易環境
-     * (テスト・ビルド時)は従来どおり 'app' を返す。
+     * M89/M98: 出力先ディレクトリの自動判定。雛形構成(controllerNamespace + viewPath)から
+     * アプリルートを推定する。M98 より **CWD と同階層のときは `.` を返す**
+     * (out は CWD 相対で解決されるため雛形名を返すと `myapp/myapp/...` と二重になっていた)。
+     * 一致しない簡易環境(テスト・ビルド時)は従来どおり 'app' を返す。
      */
     private function defaultOut(): string
     {
-        $candidate = basename((string) dirname($this->app->viewPath));
-        $nsRoot = preg_replace('/\\\\?controllers$/i', '', $this->app->controllerNamespace) ?? $this->app->controllerNamespace;
-        $nsBase = strtolower((string) (str_contains((string) $nsRoot, '\\')
-            ? substr((string) $nsRoot, (int) strrpos((string) $nsRoot, '\\') + 1)
-            : $nsRoot));
-        if ($candidate !== '' && strcasecmp($candidate, $nsBase) === 0) {
-            return $candidate;
+        $appRoot = (string) dirname($this->app->viewPath);
+        $candidate = basename($appRoot);
+        if ($candidate !== '' && $this->namespaceRootMatches($candidate)) {
+            return $this->relativeOut($appRoot);
         }
 
         return 'app';
     }
 
-    /**
+    /** controllerNamespace のルートが指定名(小文字比較)と一致するか。 */
+    private function namespaceRootMatches(string $name): bool
+    {
+        $nsRoot = preg_replace('/\\\\?controllers$/i', '', $this->app->controllerNamespace) ?? $this->app->controllerNamespace;
+        $nsBase = strtolower((string) (str_contains((string) $nsRoot, '\\')
+            ? substr((string) $nsRoot, (int) strrpos((string) $nsRoot, '\\') + 1)
+            : $nsRoot));
+
+        return $name !== '' && strcasecmp($name, $nsBase) === 0;
+    }
+
+    /** CWD からアプリルートへの相対パス(同階層なら '.')。 */
+    private function relativeOut(string $appRoot): string
+    {
+        $cwd = \getcwd();
+        if ($cwd === $appRoot) {
+            return '.';
+        }
+        if (is_string($cwd) && $cwd !== '' && str_starts_with($appRoot, $cwd . '/')) {
+            return substr($appRoot, \strlen($cwd) + 1);
+        }
+
+        return basename($appRoot);
+    }
+
+        /**
      * M89: DB 上のテーブル一覧(Connection が配線されている場合のみ)。
      * 取得できない環境(RBAC のみ・例外)では空配列 = フォームは従来のテキスト入力。
      */
@@ -310,7 +332,15 @@ final class UiController extends Controller
                 ? $this->app->container->get(\Oikaze\Db\Connection::class)
                 : throw new HttpException(500, 'Soyokaze UI requires a Db Connection component.');
 
-            $hub = new GeneratorHub($db);
+            // M98: アプリの controllerNamespace/viewPath から生成コンテキストを渡す
+            // (out が '.' のときも namespace を正しく解決するため)。
+            $nsRoot = preg_replace('/\\\\?controllers$/i', '', $this->app->controllerNamespace) ?? $this->app->controllerNamespace;
+            $hub = new GeneratorHub($db, null, [
+                'out' => $this->defaultOut(),
+                'namespace' => $nsRoot,
+                'model-namespace' => $nsRoot . '\\models',
+                'controller-namespace' => $this->app->controllerNamespace,
+            ]);
         }
         \assert($hub instanceof GeneratorHub);
 
