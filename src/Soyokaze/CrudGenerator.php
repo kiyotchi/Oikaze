@@ -168,25 +168,33 @@ use Oikaze\Helpers\Html;
 use Oikaze\Helpers\Url;
 
 ?>
-<div class="max-w-4xl mx-auto">
-    <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-bold">%LBL_LIST%</h1>
-        <?= Html::a(%LBL_CREATE%, Url::to($route . '/create'), ['class' => 'rounded-lg bg-sky-600 px-4 py-2 text-white text-sm hover:bg-sky-500']) ?>
+<section class="reveal relative crop crop-tl crop-br border border-[var(--ink)]/20 bg-[var(--card)] px-7 py-6 mb-6" style="--i:0">
+    <div class="flex items-end justify-between gap-4">
+        <div>
+            <p class="mono text-[11px] tracking-[0.25em] uppercase text-[var(--ink-soft)] mb-1.5"><?= Html::encode($route) ?>>&nbsp;list</p>
+            <h1 class="display italic text-3xl leading-tight">%LBL_LIST%</h1>
+        </div>
+        <a href="<?= Html::encode(Url::to($route . '/create')) ?>"
+           class="go mono text-[12px] tracking-widest px-5 py-2.5 bg-[var(--ink)] text-[var(--paper)] transition-colors hover:bg-[var(--ver)]">+&nbsp;CREATE</a>
     </div>
+</section>
 
-    <?php if ($items === []): ?>
-        <div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">%LBL_EMPTY%</div>
-    <?php else: ?>
+<?php if ($items === []): ?>
+    <div class="crop crop-tl crop-br relative border border-dashed border-[var(--ink)]/30 bg-[var(--card)] p-12 text-center text-[var(--ink-soft)]">
+        <p class="mono text-[11px] tracking-[0.25em] uppercase mb-2">Empty</p>
+        <p class="text-sm">%LBL_EMPTY%</p>
+    </div>
+<?php else: ?>
     <ul class="space-y-3">
-    <?php foreach ($items as $item): ?>
-        <li class="bg-white rounded-xl border border-slate-200 p-4 flex items-center justify-between gap-4">
-            <div>
-                <?= Html::a('#' . (int) $item?->%PK%, Url::to($route . '/view/' . (int) $item?->%PK%), ['class' => 'text-sky-700 font-semibold hover:underline']) ?>
-                <span class="text-sm text-slate-600"><?= Html::encode($item?->%FIRST_ATTR% ?? '') ?></span>
+    <?php $row = 1; foreach ($items as $item): ?>
+        <li class="reveal relative bg-[var(--card)] border border-[var(--ink)]/15 px-5 py-4 flex items-center justify-between gap-4 hover:shadow-[0_6px_20px_rgba(35,41,70,.08)] transition-shadow" style="--i:<?= $row ?>">
+            <div class="flex items-baseline gap-3 min-w-0">
+                <?= Html::a(str_pad((string) (int) $item?->%PK%, 2, '0', STR_PAD_LEFT), Url::to($route . '/view/' . (int) $item?->%PK%), ['class' => 'mono text-[12px] text-[var(--ver)] font-semibold hover:underline']) ?>
+                <span class="text-sm text-[var(--ink)] truncate"><?= Html::encode($item?->%FIRST_ATTR% ?? '') ?></span>
             </div>
             <?= Html::beginForm(Url::to($route . '/delete'), 'post', ['csrfToken' => $csrf]) ?>
                 <input type="hidden" name="id" value="<?= (int) $item?->%PK% ?>">
-                <?= Html::button(%LBL_DELETE%, ['class' => 'text-xs text-red-500 hover:text-red-700']) ?>
+                <?= Html::button(%LBL_DELETE%, ['class' => 'mono text-[11px] text-red-600 hover:text-red-800 border border-red-200 px-2.5 py-1 hover:bg-red-50 transition-colors']) ?>
             <?= Html::endForm() ?>
         </li>
     <?php endforeach; ?>
@@ -214,13 +222,15 @@ use Oikaze\Helpers\Html;
 use Oikaze\Helpers\Url;
 
 ?>
-<div class="max-w-2xl mx-auto">
-    <h1 class="text-xl font-bold mb-4">#<?= (int) $item?->%PK% ?></h1>
-    <dl class="bg-white rounded-xl border border-slate-200 p-6 mb-6 space-y-3">
+<div class="max-w-2xl">
+    <section class="reveal relative crop crop-tl crop-br border border-[var(--ink)]/20 bg-[var(--card)] px-7 py-6 mb-6" style="--i:0">
+        <p class="mono text-[11px] tracking-[0.25em] uppercase text-[var(--ink-soft)] mb-1.5"><?= Html::encode($route) ?>&nbsp;/&nbsp;detail</p>
+        <h1 class="display italic text-3xl leading-tight">#<?= (int) $item?->%PK% ?></h1>
+    </section>
+    <dl class="reveal relative bg-[var(--card)] border border-[var(--ink)]/15 p-6 mb-6 space-y-3" style="--i:1">
 %ROWS%
     </dl>
-    <?= Html::a(%LBL_BACK%, Url::to($route), ['class' => 'text-sky-600 hover:underline']) ?>
-</div>
+    <?= Html::a(%LBL_BACK%, Url::to($route), ['class' => 'mono text-[12px] tracking-wider text-[var(--ink-soft)] hover:text-[var(--ver)] transition-colors']) ?>
 VIEW, [
             '%MODEL%' => $modelFq,
             '%PK%' => $pk,
@@ -241,8 +251,11 @@ use Oikaze\Helpers\Html;
 use Oikaze\Helpers\Url;
 
 ?>
-<div class="max-w-xl mx-auto">
-    <h1 class="text-xl font-bold mb-6">%LBL_CREATE%</h1>
+<div class="max-w-xl">
+    <section class="reveal relative crop crop-tl crop-br border border-[var(--ink)]/20 bg-[var(--card)] px-7 py-6 mb-6" style="--i:0">
+        <p class="mono text-[11px] tracking-[0.25em] uppercase text-[var(--ink-soft)] mb-1.5"><?= Html::encode($route) ?>&nbsp;/&nbsp;new</p>
+        <h1 class="display italic text-3xl leading-tight">%LBL_CREATE%</h1>
+    </section>
 
     <?php $form = \Oikaze\View\ActiveForm::begin(Url::to($route . '/create'), ['csrf' => $csrf, 'class' => 'bg-white rounded-xl border border-slate-200 p-6 space-y-5']); ?>
 %INPUTS%

@@ -5,33 +5,31 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [v1.5.0] - 2026-12-26
-
-**M99〜M100 生成フローの namespace/接続配線の完成(autowire GeneratorHub 構成置換 + ActiveRecord 自動配線)。757 tests / 3578 assertions・PHPStan level 8 ゼロ。**
-
-### Fixed
-- Soyokaze: **out='.' 時の namespace 推定(`.\models` になる問題)(M99)** —
-  `dryRun()` 側にも残っていた appNamespace のインライン推定(→ basename('.') = '.')
-  を共有リゾルバ(`appNamespaceFromArgs()`)へ統一。`out='.'` では
-  `namespace` 設定を優先し、無い場合は CWD のディレクトリ名から解決する。
-  `UiController::hub()` は**構成なしで autowire された GeneratorHub**
-  (アプリを container 経由で解決した場合にも生じる)を置き換えて
-  アプリ構成(namespace 等)を渡すようにした(M98 の config 引渡しは
-  autowire インスタンスに効いていなかった)
-- Web/Db: **ActiveRecord 共有接続の自動配線(M100)** — `Connection` コンポーネントを
-  登録しているだけで `Application` 構築時に `ActiveRecord::setDb()` へ自動配線する
-  (Yii2 の `db` コンポーネント相当)。生成モデル/ActiveRecord 系の `find()` が
-  「set the default connection via setDb()」500 にならない
-
 ## [Unreleased]
+
+### Added
+- Soyokaze/Web: **雛形アプリのデザイン刷新(ブループリント風)(M103)** —
+  `layouts/main.php` を刷新(Tailwind browser CDN + Google Fonts(Fraunces/IBM Plex Mono/
+  Zen Kaku Gothic New) + 方眼グリッド背景 + crop mark + ヘッダ Nav(ブランド +
+  SIGN IN/OUT)+ mono パンくずパス + flash のアクセントバー + footer)。crud の
+  index/view/create/edit も**ページヘッダ(kicker + display タイトル)+ パネル +
+  reveal アニメーション**に刷新(AppAsset 備え付けの**ビルド済み CSS に依存せず**
+  CDN で常にフルスタイルが効く。production は `asset/build` のコンパイル運用可)
+
+## [v1.4.12] - 2026-12-26
+
+**M102 crud ラベルキー統一 + head() 二重 title 解消。758 tests / 3582 assertions・PHPStan level 8 ゼロ。**
 
 ### Fixed
 - Web/Soyokaze: **パンくず/タイトルのラベルキーを登録済み `crud.index` に統一(M102)** —
   M101 でコントローラー側に追加したタイトル/パンくずが未登録キー `crud.list` を
-  参照し、表示が生キー(`crud.list`)になっていた。登録済みの `crud.index` へ統一
+  参照し、表示が生キー(`crud.list`)になっていた。登録済み `crud.index` へ統一
 - Web/View: **`View::head()` がタイトル無しでもアプリ名の `<title>` を出力** —
   layout と head() の二重 `<title>` を解消(head() 単一ソース化)
 
+## [v1.4.11] - 2026-12-26
+
+**M101 生成 crud が main レイアウト+パンくず+タイトル付きで描画。758 tests / 3582 assertions・PHPStan level 8 ゼロ。**
 
 ### Added
 - Web/Soyokaze: **生成 crud がレイアウト(main)+パンくず+タイトル付きで描画(M101)** —
@@ -438,8 +436,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
-[v1.5.0]: https://github.com/kiyotchi/Oikaze/compare/v1.4.9...v1.5.0
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.10...HEAD
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.12...HEAD
+[v1.4.12]: https://github.com/kiyotchi/Oikaze/compare/v1.4.11...v1.4.12
+[v1.4.11]: https://github.com/kiyotchi/Oikaze/compare/v1.4.10...v1.4.11
 [v1.4.10]: https://github.com/kiyotchi/Oikaze/compare/v1.4.9...v1.4.10
 [v1.4.9]: https://github.com/kiyotchi/Oikaze/compare/v1.4.8...v1.4.9
 [v1.4.8]: https://github.com/kiyotchi/Oikaze/compare/v1.4.7...v1.4.8

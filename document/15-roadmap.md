@@ -796,3 +796,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M102** | setTitle/パンくずラベルを登録済み `crud.index` へ統一 + `head()` を title 単一ソース化 | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/52-label-key-and-head-fix.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## 雛形アプリのデザイン刷新（M103）— **document/53-blueprint-app-design-plan.md**
+
+基準状態: v1.4.11(M102 スタック)。ユーザー報告: layout/main と soyokaze 生成物がデザイン性に欠ける。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M103** | layouts/main.php をブループリント風に刷新(CDN + Fonts + グリッド + ヘッダ Nav + パンくずパス + flash)+ crud index/view/create/edit のページヘッダ/パネル | ✅ 完了(2026-12-26): 758 tests / PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/53-blueprint-app-design-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
