@@ -606,3 +606,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M83** | `new` 雛形の compose に composer ルート vendor のコンテナマウント(`../vendor:/vendor` + `../vendor:/app/vendor`)を自動注入(subdir 配置のみ・ルート配置は不変)+ **生成前相対パス指定の vendor パス正規化**(`realpath()` 失敗時の `'.././vendor'` 汚染を `normalizeDir()` で解消) | ✅ 完了(2026-12-26): 732 tests / 3450 assertions・PHPStan 0・実検証(/tmp 生成 → php -l + docker compose config)・guide 再ビルド差分 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/33-skeleton-subdir-vendor-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## `new` 雛形: composer サブディレクトリ配置のコンテナ修正 + public/.htaccess（M84）— **document/34-skeleton-container-clean-urls-plan.md**
+
+基準状態: v1.4.0(732 tests / 3450 assertions・PHPStan 0)。ユーザー報告: リリース済み雛形の `docker compose up` で `http://localhost:8080/` が 404 + クリーン URL 用 `.htaccess` を要望。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M84** | compose を composer ルート全体の `/app` ミラーマウント + `working_dir: /app/<アプリ>`へ変更(M83 の vendor 単体マウント廃止・autoload 相対 PSR-4 成立化)・CLI は `../vendor/bin/oikaze`・`container_name` 廃止 + `public/.htaccess`(Apache クリーン URL)追加 | ✅ 完了(2026-12-26): 732 tests / 3463 assertions・PHPStan 0・実機 E2E(v1.4.0 vendor で `/`=200・`/site/index`=200・`/site/info` JSON・未知 404・コンテナ内 CLI 検証)・guide 再ビルド差分 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/34-skeleton-container-clean-urls-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

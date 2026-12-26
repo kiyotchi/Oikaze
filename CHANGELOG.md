@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **M81〜M83 Soyokaze Web UI 配線 + `new` 雛形の Docker/composer 対応修正。732 tests / 3450 assertions・PHPStan level 8 ゼロ。**
 
 ### Added
+- Console: **`new` 雛形: `public/.htaccess`(Apache クリーン URL)(M84)** — 実在
+  ファイル/ディレクトリは mod_rewrite で直配信し、残りをフロントコントローラ
+  (`public/index.php`)へ送るテンプレートを追加。`php -S` 用の `router.php` と同等
+  挙動。README に「デプロイ(Apache)」節(`public/` を DocumentRoot に・
+  `AllowOverride All`)と構成表の `.htaccess` 行を追加
 - Console: **`new` 雛形の docker compose 改訂(M82)** — MariaDB を既定構成にして
   データをホストに永続化(`./db/data:/var/lib/mysql`・`./db/conf:/etc/mysql/conf.d`・
   `./db/init:/docker-entrypoint-initdb.d`)。web は `build: ./docker/php` の
@@ -26,6 +31,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `UiAccess` ミドルウェアの実 E2E(Packagist から実インストールした雛形で動作確認)を追加
 
 ### Fixed
+- Console: **`new` 雛形: composer サブディレクトリ配置のコンテナ内 404(M84)** —
+  M83 の vendor 単体マウントでは不十分だった: composer autoload の相対 PSR-4
+  (`"Myapp\\": "myapp/"`)は vendor の親ディレクトリ基準として autoload_psr4.php に
+  書かれ、実行時 baseDir は autoload ファイルの位置から導出されるため、`/vendor` への
+  マウントでは `/myapp/...` を autoload できず `Unable to resolve controller for path '/"`
+  で 404 になっていた。サブディレクトリ配置のときは **composer ルート全体を `/app` に
+  マウント**し、`working_dir: /app/<アプリ相対パス>` にするホスト/コンテナの
+  レイアウトミラー方式へ変更(M83 の `../vendor:/vendor`・`../vendor:/app/vendor` は
+  廃止)。コンテナ内 CLI は `php ../vendor/bin/oikaze`(ホストと同一の相対パス)。
+  `container_name` 固定(oikaze-app-web 等)も廃止しプロジェクト名ベースの自動命名へ
+  (複数プロジェクトでの衝突回避)。Packagist v1.4.0 vendor + 実機
+  `docker compose up` → `/`・`/site/index`・`/site/info`(JSON)200・未知パス
+  404・コンテナ内 CLI(migrate 含む)を curl で確認
 - Console: **`new` 雛形: 生成前の相対パス指定でも vendor パスを正規化(M83)** —
   `oikaze new myapp`(myapp ディレクトリ生成前)では `realpath()` が失敗して
   パスが相対のままになり、最寄り composer.json が CWD 相対で発見されるため

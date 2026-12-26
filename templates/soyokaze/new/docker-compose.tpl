@@ -9,27 +9,22 @@
 #   Mail:   http://localhost:8025
 #
 #   コンテナ内 CLI:
-#     docker compose exec web php vendor/bin/oikaze list
-#     docker compose exec web php vendor/bin/oikaze migrate --path=migrations
+#     docker compose exec web php %VENDOR_BIN% list
+#     docker compose exec web php %VENDOR_BIN% migrate --path=migrations
 #
-#   ※ composer プロジェクトのサブディレクトリに生成した場合は、web.volumes に
-#     composer ルートの vendor をコンテナへ見せるためのマウント
-#     (../vendor → /vendor と /app/vendor)が自動的に追加されます。
-#
+%LAYOUT_NOTE%
 # SQLite で開発する場合: web.environment の OIKAZE_DB_DSN を
-#   sqlite:/app/runtime/app.sqlite に変更し、db サービスのコメントを解除して
+#   sqlite:%CONTAINER_APP_DIR%/runtime/app.sqlite に変更し、db サービスのコメントを解除して
 #   depends_on から db を削除してください。
 
 services:
   web:
     build: ./docker/php
-    container_name: oikaze-app-web
-    working_dir: /app
+    working_dir: %CONTAINER_APP_DIR%
     command: php -S 0.0.0.0:8080 router.php
     ports:
       - "8080:8080"
-    volumes:
-      - .:/app%VENDOR_MOUNT%
+    volumes:%WEB_VOLUMES%
     environment:
       OIKAZE_DEBUG: "true"
       OIKAZE_DB_DSN: mysql:host=db;dbname=oikaze
@@ -44,7 +39,6 @@ services:
 
   db:
     image: mariadb:latest
-    container_name: oikaze-app-db
     # ホストから直接接続する場合のみコメント解除(衝突時は 3307:3306 などへ)
     # ports:
     #   - "3306:3306"
@@ -69,7 +63,6 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: oikaze-app-mailpit
     ports:
       - "8025:8025"   # 受信 Web UI
       - "1025:1025"   # SMTP

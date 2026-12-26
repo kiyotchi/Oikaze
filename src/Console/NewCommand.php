@@ -15,6 +15,7 @@ use Oikaze\Soyokaze\TemplateLoader;
  *
  *   {path}/
  *   ├─ public/index.php     ← DocumentRoot entry (1-line wrapper; web root = this dir)
+ *   ├─ public/.htaccess     ← Apache clean URLs (rewrite to index.php)
  *   ├─ router.php           ← for `php -S` (statics are served from public/)
  *   ├─ index.php            ← front controller (loads .env, boots Application)
  *   ├─ .env
@@ -194,10 +195,15 @@ final class NewCommand extends Command
             new GeneratedFile($dir . '/README.md', $this->templateLoaderTemplate('new', 'readme', [
                 '%NS%' => $namespace,
                 '%OUT%' => basename($dir),
+                '%VENDOR_BIN%' => $this->composeVendorBin($dir),
             ])),
             new GeneratedFile($dir . '/.gitignore', $this->templateLoaderTemplate('new', 'gitignore')),
+            new GeneratedFile($dir . '/public/.htaccess', $this->templateLoaderTemplate('new', 'htaccess')),
             new GeneratedFile($dir . '/docker-compose.yml', $this->templateLoaderTemplate('new', 'docker-compose', [
-                '%VENDOR_MOUNT%' => $this->vendorComposeMount($dir),
+                '%CONTAINER_APP_DIR%' => $this->composeContainerAppDir($dir),
+                '%WEB_VOLUMES%' => $this->composeWebVolumes($dir),
+                '%VENDOR_BIN%' => $this->composeVendorBin($dir),
+                '%LAYOUT_NOTE%' => $this->composeLayoutNote($dir),
             ])),
             // pdo_mysql 有効化の開発イメージ(M82: MariaDB をそのまま使えるように)
             new GeneratedFile($dir . '/docker/php/Dockerfile', $this->templateLoaderTemplate('new', 'docker-php-dockerfile')),
@@ -303,24 +309,79 @@ final class NewCommand extends Command
     }
 
     /**
-     * M83: docker-compose.yml の web.volumes への追記行。
+     * M84: docker-compose.yml の web 実行ディレクトリ。
      *
-     * vendor がアプリ配下にないとき(composer プロジェクトのサブディレクトリに
-     * `new myapp` した構成)は、compose がアプリ配下しかマウントしないため
-     * フロントコントローラの `require ../vendor` がコンテナ内で解決しない。
-     * composer ルートの vendor をコンテナの `/vendor`(`/app/../vendor` の解決先。
-     * `..` は `/` で打ち止めになるため相対段数に依存しない)と `/app/vendor`
-     * (README 案内のコンテナ内 CLI `php vendor/bin/oikaze` 用)の両方にマウントする。
-     * アプリ == プロジェクトルート時は vendor がアプリ内にあるので何も追加しない。
+     * サブディレクトリ配置(vendor がアプリ配下にない)では composer ルート全体を
+     * `/app` にマウントするため、実行ディレクトリを `/app/<composer ルート基準の
+     * アプリ相対パス>` にする。ホストとコンテナで相対レイアウトを一致させることで
+     * autoload の相対 PSR-4 パス(vendor 基準の `myapp/` 等)がそのまま成立する。
      */
-    private function vendorComposeMount(string $dir): string
+    private function composeContainerAppDir(string $dir): string
+    {
+        $appRel = (string) ($this->composerAppRelPath($dir) ?? '');
+
+        return '/app' . ($appRel === '' ? '' : '/' . $appRel);
+    }
+
+    private function composeWebVolumes(string $dir): string
     {
         $vendorPath = $this->vendorRequirePath($dir);
-        if (!str_starts_with($vendorPath, '..')) {
-            return '';
+        if (str_starts_with($vendorPath, '..')) {
+            // composer ルート(composer.json のある階層)を /app へ。段数は vendor パスの
+            // `../` 接頭辞から算出(vendor ディレクトリ名は常に `vendor` 固定扱い)。
+            $prefix = (string) substr($vendorPath, 0, -\strlen('vendor'));
+
+            return "\n      - {$prefix}:/app";
         }
 
-        return "\n      - {$vendorPath}:/vendor\n      - {$vendorPath}:/app/vendor";
+        return "\n      - .:/app";
+    }
+
+    /**
+     * コンテナ内 CLI の oikaze バイナリパス。サブディレクトリ配置では
+     * `../vendor/bin/oikaze`(ホストの `cd myapp` 後と同一の相対パス)。
+     */
+    private function composeVendorBin(string $dir): string
+    {
+        $vendorPath = $this->vendorRequirePath($dir);
+
+        return str_starts_with($vendorPath, '..')
+            ? $vendorPath . '/bin/oikaze'
+            : 'vendor/bin/oikaze';
+    }
+
+    /** compose ヘッダの構成注記(両配置とも 1 行以上を出す)。 */
+    private function composeLayoutNote(string $dir): string
+    {
+        if (!str_starts_with($this->vendorRequirePath($dir), '..')) {
+            return '#   ※ アプリ == composer プロジェクトルートの構成です(vendor も /app 配下にあります)。';
+        }
+        $appRel = (string) ($this->composerAppRelPath($dir) ?? '');
+
+        return '#   ※ composer プロジェクトのサブディレクトリに生成した構成です。\n'
+            . '#     composer ルート全体(composer.json のある階層)を /app にマウントし、\n'
+            . '#     実行ディレクトリを /app/' . $appRel . ' にしているため、composer autoload の\n'
+            . '#     相対 PSR-4 パスがホストどおり成立します。';
+    }
+
+    /**
+     * composer ルート基準のアプリ相対パス(composer.json が見つからない場合は
+     * `../vendor` 仮定どおり親ディレクトリをルートとして basename を返す)。
+     */
+    private function composerAppRelPath(string $dir): ?string
+    {
+        $appRoot = $this->normalizeDir($dir);
+        $composer = $this->findComposerJson($appRoot);
+        if ($composer !== null) {
+            $composerRoot = dirname($composer);
+            $rel = ltrim(substr($appRoot, \strlen($composerRoot)), '/');
+
+            return $rel === '' ? null : $rel;
+        }
+        // composer プロジェクト無し: ../vendor を既定とするため親がルート相当
+        $parent = dirname($appRoot);
+
+        return $parent === $appRoot ? null : basename($appRoot);
     }
 
     private function relativePath(string $fromDir, string $to): string
