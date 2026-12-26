@@ -72,3 +72,4 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
   ユーザーが「計画のまま保持」を決定(2026-12-21)。**実装には着手しないこと**。
 | `38-soyokaze-ui-redesign-plan.md` | Soyokaze Web UI の Tailwind 再デザイン(シェル無しフラグメント=CSS 無効が根本原因)・M88 | ✅ 完了（2026-12-26） |
 | `39-ui-form-introspection-plan.md` | Soyokaze UI フォームの introspection(table セレクト・out 自動判定)・M89 | ✅ 完了（2026-12-26） |
+| `40-column-yii2-api-plan.md` | マイグレーション Column API の Yii2 相当完成(comment→ラベル)・M90 | ✅ 完了（2026-12-26） |

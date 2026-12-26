@@ -58,6 +58,18 @@ abstract class Migration extends \Oikaze\Base\Component
         $this->schema()->addColumns($table, $columns);
     }
 
+    /** M90: 単一列追加 Yii2 `addColumn` 相当。`$definition->after()` は MySQL で反映。 */
+    public function addColumn(string $table, string $column, Column $definition): void
+    {
+        $this->schema()->addColumns($table, [$column => $definition]);
+    }
+
+    /** M90: Yii2 `dropIndex` 相当(driver 差分は {@see SchemaBuilder::dropIndex} が吸収)。 */
+    public function dropIndex(string $name, string $table): void
+    {
+        $this->schema()->dropIndex($name, $table);
+    }
+
     /**
      * @param list<string> $columns
      */
@@ -166,14 +178,30 @@ abstract class Migration extends \Oikaze\Base\Component
         return new Column('string', length: $length ?? 255);
     }
 
+    public function char(?int $length = null): Column
+    {
+        return new Column('char', length: $length ?? 255);
+    }
+
     public function text(): Column
     {
         return new Column('text');
     }
 
+    public function smallInteger(): Column
+    {
+        return new Column('smallInteger');
+    }
+
     public function integer(): Column
     {
         return new Column('integer');
+    }
+
+    /** M90: `integer()` のエイリアス(`int()` と書きたくなるケース向け)。 */
+    public function int(): Column
+    {
+        return $this->integer();
     }
 
     public function bigInteger(): Column
@@ -194,6 +222,26 @@ abstract class Migration extends \Oikaze\Base\Component
     public function float(): Column
     {
         return new Column('float');
+    }
+
+    public function double(): Column
+    {
+        return new Column('double');
+    }
+
+    public function money(?int $precision = null, ?int $scale = null): Column
+    {
+        return new Column('money', precision: $precision, scale: $scale);
+    }
+
+    public function binary(): Column
+    {
+        return new Column('binary');
+    }
+
+    public function timestamp(): Column
+    {
+        return new Column('timestamp');
     }
 
     public function dateTime(): Column

@@ -666,3 +666,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M89** | `table` フィールドを DB テーブル一覧のセレクトボックスに(introspection・未配線時はフォールバック)+ `out` を controllerNamespace/viewPath から自動判定 | ✅ 完了(2026-12-26): 741 tests / 3524 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/39-ui-form-introspection-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## マイグレーション Column API の Yii2 相当完成（M90）— **document/40-column-yii2-api-plan.md**
+
+基準状態: v1.4.2。ユーザー報告: `->comment('宛先')` が存在せず失敗。Soyokaze のラベル自動化(labelsFromComments)の前提になるため必須。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M90** | Column に `comment/unsigned/null/append/after` + 型ビルダー(smallInteger/double/money/binary/timestamp/char/int 別名)・comment の DDL 展開(MY inline/PG 別文/SQLite 無視)+ `addColumn`(単数)/`dropIndex` ファサード | ✅ 完了(2026-12-26): 743 tests / 3538 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/40-column-yii2-api-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
