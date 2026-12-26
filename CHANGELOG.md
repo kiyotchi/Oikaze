@@ -5,7 +5,9 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v1.4.5] - 2026-12-26
+
+**M92〜M94 Soyokaze UI の生成フロー改善(apply 結果ページ・model クラス名指定・dump-autoload 前でも crud 続行)。751 tests / 3563 assertions・PHPStan level 8 ゼロ。**
 
 ### Added
 - Soyokaze: **モデル未反映でも crud が続行(M94)** — model クラスが composer autoload に
@@ -320,7 +322,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.4...HEAD
+[v1.4.5]: https://github.com/kiyotchi/Oikaze/compare/v1.4.4...v1.4.5
 [v1.4.4]: https://github.com/kiyotchi/Oikaze/compare/v1.4.3...v1.4.4
 [v1.4.3]: https://github.com/kiyotchi/Oikaze/compare/v1.4.2...v1.4.3
 [v1.4.2]: https://github.com/kiyotchi/Oikaze/compare/v1.4.1...v1.4.2
