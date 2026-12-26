@@ -60,16 +60,58 @@ final class DocClassList
             . "| 名前空間 | メンバー |\n|---|---|\n";
         foreach ($namespaces as $name => $entries) {
             $fileBase = self::fileBase((string) $name);
-            $index .= '| [' . self::displayNamespace((string) $name) . '](./' . $fileBase . '.md) | '
+            $index .= '| [' . self::displayNamespace((string) $name) . '](./' . $fileBase . '/index.md) | '
                 . \count($entries) . ' |' . "\n";
 
-            $md = '# ' . self::displayNamespace((string) $name) . "\n\n"
-                . "> 自動生成: `bin/oikaze doc/class-list`\n\n"
+            $classDir = $outDir . '/' . $fileBase;
+            if (!is_dir($classDir)) {
+                @mkdir($classDir, 0777, true);
+            }
+
+            $nsIndex = '# ' . self::displayNamespace((string) $name) . "\n\n"
+                . "> 自動生成: `bin/oikaze doc/class-list`(クラス単位の詳細は各リンク先)\n\n"
                 . '| 名前 | 種類 | 概要 |' . "\n|---|---|---|\n";
+            foreach ($entries as $entry) {
+                $fqName = $name . '\\' . $entry['name'];
+                \assert(class_exists($fqName) || interface_exists($fqName) || trait_exists($fqName));
+                $reflection = new \ReflectionClass($fqName);
+                $summary = (string) $entry['summary'];
+                $summaryEsc = str_replace('|', '\\|', $summary);
+                $nsIndex .= '| [' . $entry['name'] . '](./' . $entry['name'] . '.md) | '
+                    . $entry['kind'] . ' | ' . $summaryEsc . ' |' . "\n";
+
+                // クラス単位の詳細 .md(public メンバー一式・HTML 版と同一の抽出条件)
+                $classMd = '# ' . $entry['kind'] . ' ' . $fqName . PHP_EOL . PHP_EOL;
+                if ($summary !== '') {
+                    $classMd .= $summary . PHP_EOL . PHP_EOL;
+                }
+                $classMd .= '```php' . PHP_EOL . $reflection->getShortName()
+                    . ($reflection->getParentClass() !== false
+                        ? ' extends ' . $reflection->getParentClass()->getShortName() : '')
+                    . (($reflection->getInterfaceNames()) !== [] ? ' implements ' . implode(', ', array_map(
+                        static fn (string $i): string => (new ReflectionClass($i))->getShortName(),
+                        $reflection->getInterfaceNames(),
+                    )) : '')
+                    . PHP_EOL . '```' . PHP_EOL . PHP_EOL
+                    . '```php' . PHP_EOL . 'namespace ' . $reflection->getNamespaceName() . ';' . PHP_EOL . '```' . PHP_EOL . PHP_EOL
+                    . self::membersMarkdown($reflection);
+                file_put_contents($classDir . '/' . $entry['name'] . '.md', $classMd);
+            }
+            file_put_contents($classDir . '/index.md', $nsIndex);
+
+            // namespace レベル md は従来どおり概要表(GitHub の .md 参照入口)
+            $md = '# ' . self::displayNamespace((string) $name) . "\n\n"
+                . "> 自動生成: \`bin/oikaze doc/class-list\`(クラス詳細は各リンク先 / まとめ読みは HTML 版)\n\n"
+                . '| 名前 | 種類 | 概要 |' . "\n|---|---|---|\n";
+            // リンクは .md のある場所基準(Auth/Rbac.md は Auth/ 配下にあるため
+            // Auth/Rbac/<Class>.md への相対は './Rbac/<Class>.md'):
+            $dirPart = str_contains($fileBase, '/') ? substr($fileBase, (int) strrpos($fileBase, '/') + 1) : $fileBase;
+            $linkPrefix = $dirPart . '/';
             foreach ($entries as $entry) {
                 $summary = (string) $entry['summary'];
                 $summary = str_replace('|', '\\|', $summary);
-                $md .= '| ' . $entry['name'] . ' | ' . $entry['kind'] . ' | ' . $summary . ' |' . "\n";
+                $md .= '| [' . $entry['name'] . '](./' . $linkPrefix . $entry['name'] . '.md) | '
+                    . $entry['kind'] . ' | ' . $summary . ' |' . "\n";
             }
             file_put_contents($outDir . '/' . $fileBase . '.md', $md);
         }
@@ -228,6 +270,87 @@ HTML;
         }
 
         return '<p>' . self::escape($namespace) . ' の公開メンバー。</p>' . $sections;
+    }
+
+    /**
+     * M107: クラス単位の Markdown(membersHtml と同一の抽出条件)。
+     *
+     * @param ReflectionClass<object> $reflection
+     * @return string
+     */
+    private static function membersMarkdown(ReflectionClass $reflection): string
+    {
+        $md = '';
+
+        $constants = $reflection->getReflectionConstants();
+        usort($constants, static fn (\ReflectionClassConstant $a, \ReflectionClassConstant $b): int =>
+            strcmp($a->getName(), $b->getName()));
+        $constRows = '';
+        foreach ($constants as $constant) {
+            if (!$constant->isPublic() || self::internalDoc($constant->getDocComment())) {
+                continue;
+            }
+            $desc = self::describe($reflection->getShortName(), $constant->getName(), $constant->getDocComment());
+            $desc = str_replace('|', '\\|', $desc);
+            $constRows .= '| `const ' . $constant->getName() . '` | ' . $desc . ' |' . "\n";
+        }
+        if ($constRows !== '') {
+            $md .= "## 定数\n\n| 定数 | 概要 |\n|---|---|\n\n" . $constRows;
+        }
+
+        $properties = $reflection->getProperties(\ReflectionProperty::IS_PUBLIC);
+        usort($properties, static fn (\ReflectionProperty $a, \ReflectionProperty $b): int =>
+            strcmp($a->getName(), $b->getName()));
+        $propRows = '';
+        foreach ($properties as $property) {
+            if ($property->getDeclaringClass()->getName() !== $reflection->getName() || self::internalDoc($property->getDocComment())) {
+                continue;
+            }
+            $declaring = $property->getDeclaringClass()->getName();
+            $propertyType = $property->getType();
+            $type = $propertyType !== null ? self::typeString($propertyType, $declaring) : '';
+            $desc = str_replace('|', '\\|', self::describe($reflection->getShortName(), '$' . $property->getName(), $property->getDocComment()));
+            $propRows .= '| `$' . $property->getName() . ': ' . ($type !== '' ? $type : 'mixed') . '` | ' . $desc . ' |' . "\n";
+        }
+        if ($propRows !== '') {
+            $md .= "## プロパティ\n\n| プロパティ | 概要 |\n|---|---|\n\n" . $propRows;
+        }
+
+        $methodVisibility = $reflection->isTrait()
+            ? \ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_PROTECTED
+            : \ReflectionMethod::IS_PUBLIC;
+        $methods = $reflection->getMethods($methodVisibility);
+        usort($methods, static fn (\ReflectionMethod $a, \ReflectionMethod $b): int =>
+            strcmp($a->getName(), $b->getName()));
+        $methodRows = '';
+        foreach ($methods as $method) {
+            if ($method->getDeclaringClass()->getName() !== $reflection->getName() || self::internalDoc($method->getDocComment())) {
+                continue;
+            }
+            $signature = '' . $method->getName() . '(' . implode(', ', array_map(
+                    static fn (\ReflectionParameter $parameter): string =>
+                        ($parameter->getType() !== null ? self::typeString($parameter->getType(), $method->getDeclaringClass()->getName()) . ' ' : '')
+                        . '$' . $parameter->getName()
+                        . ($parameter->isDefaultValueAvailable() ? ' = ' . self::renderDefault($parameter) : ''),
+                    $method->getParameters(),
+                )) . ')' . ($method->getReturnType() !== null ? ' : ' . self::typeString($method->getReturnType(), $method->getDeclaringClass()->getName()) : '');
+            $desc = str_replace('|', '\\|', self::describe($reflection->getShortName(), $method->getName(), $method->getDocComment()));
+            if ($desc === '') {
+                $desc = '—';
+            }
+            $md .= '';
+            $methodRows .= '| `' . ($method->isStatic()
+                ? self::escape($reflection->getShortName()) . '::' . $signature
+                : '->' . $signature) . '` | ' . $desc . ' |' . "\n";
+        }
+        if ($methodRows !== '') {
+            $md .= "## メソッド\n\n| メソッド | 概要 |\n|---|---|\n\n" . $methodRows;
+        }
+        if ($md === '') {
+            return '_public メンバーなし_';
+        }
+
+        return $md;
     }
 
     /**

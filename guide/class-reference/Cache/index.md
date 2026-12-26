@@ -1,0 +1,15 @@
+# Oikaze\Cache
+
+> 自動生成: `bin/oikaze doc/class-list`(クラス単位の詳細は各リンク先)
+
+| 名前 | 種類 | 概要 |
+|---|---|---|
+| [ApcuCache](./ApcuCache.md) | class | APCu-backed PSR-6 cache pool (optional M19 store; requires ext-apcu) |
+| [ArrayCache](./ArrayCache.md) | class | In-memory PSR-6 cache pool (per request / tests) |
+| [Cache](./Cache.md) | class | Yii2-like cache component / facade wrapping a PSR-6 pool (M19) |
+| [CacheItem](./CacheItem.md) | class | PSR-6 cache item. Pools create instances (hit/miss); callers may mutate via set() / expiresAt() / expiresAfter() and pass the item back to save() |
+| [CacheKey](./CacheKey.md) | class | Cache key validation shared by PSR-6 and PSR-16 implementations |
+| [DbCache](./DbCache.md) | class | Database-backed PSR-6 cache pool (optional M19 store) |
+| [FileCache](./FileCache.md) | class | File-based PSR-6 cache pool (default framework cache store) |
+| [InvalidArgumentException](./InvalidArgumentException.md) | class | Thrown for invalid cache keys / arguments. Implements both the PSR-6 and PSR-16 InvalidArgumentException interfaces so callers can catch either |
+| [SimpleCacheAdapter](./SimpleCacheAdapter.md) | class | PSR-16 SimpleCache adapter on top of any PSR-6 cache pool |

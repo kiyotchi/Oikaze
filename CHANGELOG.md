@@ -5,13 +5,22 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+### Fixed
+- Docs: **クラスリファレンス Markdown をクラス単位の詳細 `.md` に拡張(M107)** —
+  namespace 概要の `.md`(従来)に加え、**`class-reference/<Namespace>/<Class>.md`**
+  (クラス宣言・namespace・定数/プロパティ/メソッドの表)を生成
+  (`Db/Connection.md` 等・HTML 版と同一の抽出条件)。`index.md` は
+  `<Namespace>/index.md` 経由の 2 階層参照に(未存在アンカーへのリンクを解消)
+
 
 ### Added
-- Docs/Console: **クラスリファレンスの Markdown 版(M106)** — `doc/class-list` が
+- Docs/Console: **クラスリファレンスの Markdown 版(M106/M107)** — `doc/class-list` が
   HTML 版に加えて `guide/class-reference/index.md` と namespace 毎の `.md` も
   生成(GitHub 上からそのまま読める)。公式サイトのリファレンス リンクを
-  **Markdown 版**へ変更(HTML 版は同フォルダ併存)
+  **Markdown 版**へ変更(HTML 版は同フォルダ併存)。さらに
+  **class-reference/<Namespace>/<Class>.md**(クラス宣言・定数/プロパティ/メソッド表、
+  HTML 版と同一の抽出条件)を生成する **3 階層構成**(M107・590 リンク全検証 broken 0)
+
 
 ## [v1.4.14] - 2026-12-26
 
