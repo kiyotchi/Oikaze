@@ -61,7 +61,7 @@ final class CrudGenerator
      * @param class-string<ActiveRecord> $modelClass
      * @return list<GeneratedFile>
      */
-    public function generate(string $modelClass): array
+    public function generate(string $modelClass, ?string $controllerName = null): array
     {
         if (!class_exists($modelClass) || !is_subclass_of($modelClass, ActiveRecord::class)) {
             throw new \Oikaze\Base\InvalidConfigException("\"$modelClass\" must be a loadable " . ActiveRecord::class . ' subclass.');
@@ -72,6 +72,18 @@ final class CrudGenerator
             ?? throw new \Oikaze\Base\NotFoundException("Table \"$table\" does not exist.");
 
         $singular = Inflector::modelClass($table);
+        // M95: コントローラー名(=URL の /<name>)を明示指定できる。空欄はテーブル名由来
+        if ($controllerName !== null && $controllerName !== '') {
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $controllerName) !== 1
+                && preg_match('/^[a-z0-9-]+$/', $controllerName) !== 1) {
+                throw new \Oikaze\Base\InvalidConfigException(
+                    "Controller name \"$controllerName\" is invalid (e.g. posts or Posts).",
+                );
+            }
+            $singular = strpos($controllerName, '-') === false && preg_match('/^[A-Z]/', $controllerName) === 1
+                ? $controllerName
+                : Inflector::id2Pascal($controllerName); // kebab → Pascal(単数形相当に扱う)
+        }
         $controllerClass = Inflector::id2Pascal(Inflector::pluralize($singular));
         $pk = (string) ($schema->primaryKey[0] ?? 'id');
         $routeBase = Inflector::camel2id(Inflector::pluralize($singular));

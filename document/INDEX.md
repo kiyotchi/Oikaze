@@ -77,3 +77,4 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `42-soyokaze-apply-result-plan.md` | Soyokaze UI apply の結果ページ(生 JSON ではなく画面)・M92 | ✅ 完了（2026-12-26） |
 | `43-model-class-override-plan.md` | Soyokaze UI model 生成のクラス名指定・M93 | ✅ 完了（2026-12-26） |
 | `44-crud-autoload-fallback-plan.md` | crud 等のモデル解決 require フォールバック・M94 | ✅ 完了（2026-12-26） |
+| `45-crud-url-and-namespace-plan.md` | crud URL 指定 + モデル namespace 推定修正・M95 | ✅ 完了（2026-12-26） |

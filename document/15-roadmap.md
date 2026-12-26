@@ -716,3 +716,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M94** | `requireModelFile()`: model-namespace 慣用所在にファイルが在れば直接 require して解決(UI/CLI 共通) | ✅ 完了(2026-12-26): 751 tests / PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/44-crud-autoload-fallback-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## crud: コントローラー名(URL)指定 + モデル namespace 推定修正（M95）— **document/45-crud-url-and-namespace-plan.md**
+
+基準状態: v1.4.5。ユーザー報告: ①実在クラスが not loadable(短名解決が namespace を App 固定で接続)② crud の URL(コントローラー名)を指定したい。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M95** | namespace 推定共有化(短名・規約両経路を out/namespace から正しく解決)+ crud の Controller name(URL)フィールド(CLI --controller も) | ✅ 完了(2026-12-26): 753 tests / PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/45-crud-url-and-namespace-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

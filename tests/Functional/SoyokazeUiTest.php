@@ -340,6 +340,39 @@ final class SoyokazeUiTest extends TestCase
         self::assertNotEmpty(array_filter($files, static fn ($f): bool => str_contains($f->path, 'controllers')));
     }
 
+    /** M95: crud フォームに controller(URL)欄が出る。 */
+    public function testUiCrudFormHasControllerField(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('GET', '/soyokaze/form/crud', ['Accept' => 'text/html']),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertSame(200, $response->getStatusCode(), $body);
+        self::assertStringContainsString('args[controller]', $body);
+
+        \Oikaze\Support\Env::reset();
+    }
+
+    /** M95: controller 名指定でコントローラー/URL が変わる。 */
+    public function testUiCrudControllerNameOverridesUrl(): void
+    {
+        $hub = $this->hub();
+        $files = $hub->dryRun('crud', ['table' => 'messages', 'out' => $this->publishDir, 'controller' => 'makanai']);
+        $code = '';
+        foreach ($files as $file) {
+            if (str_contains($file->path, 'controllers')) {
+                $code = (string) $file->content;
+            }
+        }
+        self::assertStringContainsString('class MakanaisController', $code); // Inflector 複数形
+        self::assertStringContainsString("'/makanais'", $code);
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)

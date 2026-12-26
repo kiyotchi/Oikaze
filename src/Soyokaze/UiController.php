@@ -54,7 +54,7 @@ final class UiController extends Controller
             ],
             // M91: crud はモデルクラス名を明示指定できる(同じテーブルで複数モデル運用向け)。
             // 空欄なら table → 命名規約で解決。
-            'crud' => [$this->tableField(), ...$this->modelField(), ...$this->outField(), ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox']],
+            'crud' => [$this->tableField(), ...$this->modelField(), ...$this->controllerField(), ...$this->outField(), ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox']],
             // M93: model 生成もクラス名を指定できる(空欄なら table から命名規約)。
             'model' => [$this->tableField(), ...$this->modelField(), ...$this->outField(), ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox']],
             'controller' => [
@@ -102,6 +102,17 @@ final class UiController extends Controller
     }
 
     /**
+     * M95: crud のコントローラー名(=URL /<name>)指定フィールド。
+     * 空欄ならテーブル名由来(posts → /posts)。
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function controllerField(): array
+    {
+        return [['name' => 'controller', 'label' => 'Controller name / URL (optional; e.g. posts → /posts)', 'value' => '', 'type' => 'text']];
+    }
+
+    /**
      * M91: out フィールド(共通形)。
      *
      * @return list<array<string, mixed>>
@@ -112,7 +123,6 @@ final class UiController extends Controller
     }
 
     /**
-     * M89: 出力先ディレクトリの自動判定。    /**
      * M89: 出力先ディレクトリの自動判定。雛形構成(controllerNamespace + viewPath)から
      * アプリルートを推定する(controllerNamespace 'Myapp\controllers' と viewPath の
      * 親ディレクトリの basename('myapp') が一致する場合のみ採用)。一致しない簡易環境
