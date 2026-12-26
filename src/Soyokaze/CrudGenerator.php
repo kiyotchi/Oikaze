@@ -107,30 +107,31 @@ final class CrudGenerator
             ?? throw new \Oikaze\Base\NotFoundException("Table \"$table\" does not exist.");
 
         $singular = Inflector::modelClass($table);
-        // M95/M96: コントローラー名・サブディレクトリ(=URL)を明示指定できる。
-        //  'posts'           → controllersDir/postsPosts... ではなく plural 化(既複数形はそのまま)
-        //  'admin/posts'     → admin/ 配下(PostsesController事故も plural 幂等で解消済み)
-        // 空欄はテーブル名由来。URL は '/<dirs>/<base>'。
+        // M95/M97: コントローラー名・サブディレクトリ(=URL)を明示指定できる。
+        // **入力はそのまま**(明示指定の plural 化はしない。'post' → PostController + '/post'、
+        // 'admin/posts' → admin/ 配下 PostsController + '/admin/posts')。
+        // 空欄ならテーブル名由来の従来挙動(plural 化)を維持。
+        // $singular は SearchModel/ラベル用なので常にテーブル由来のままで据え置き。
         $controllerDirs = [];
         $controllerBase = null;
         if ($controllerName !== null && $controllerName !== '') {
             if (preg_match('/^(?:[a-z0-9_-]+\/)*[A-Za-z0-9_-]+$/', $controllerName) !== 1) {
                 throw new \Oikaze\Base\InvalidConfigException(
-                    "Controller name \"$controllerName\" is invalid (e.g. posts / admin/posts).",
+                    "Controller name \"$controllerName\" is invalid (e.g. post / admin/posts).",
                 );
             }
             $segments = array_values(array_filter(explode('/', str_replace('-', '/', $controllerName))));
             $controllerBase = (string) array_pop($segments);
             $controllerDirs = $segments; // kebab dir 名
-            $singular = Inflector::pluralize($controllerBase) === $controllerBase
-                ? Inflector::singularize($controllerBase) // 既に複数形('posts' 等を入れたとき)
-                : $controllerBase;                        // 単数を入れたとき('post' → plural 化)
         }
-        $pluralPart = Inflector::pluralize($singular);
-        $controllerClass = Inflector::id2Pascal($pluralPart);
-        // URL は kebab のまま(views は viewsDir/<routeBase> 配下・namespace/ファイルのみ Pascal)
-        $routeBase = ($controllerDirs === [] ? '' : implode('/', $controllerDirs) . '/')
-            . Inflector::camel2id($pluralPart);
+        if ($controllerBase !== null) {
+            $controllerClass = Inflector::id2Pascal($controllerBase);
+            $routeBase = ($controllerDirs === [] ? '' : implode('/', $controllerDirs) . '/')
+                . Inflector::camel2id($controllerBase);
+        } else {
+            $controllerClass = Inflector::id2Pascal(Inflector::pluralize($singular));
+            $routeBase = Inflector::camel2id(Inflector::pluralize($singular));
+        }
         $routeConst = '/' . $routeBase;
         $pk = (string) ($schema->primaryKey[0] ?? 'id');
         $modelFq = '\\' . ltrim($modelClass, '\\');

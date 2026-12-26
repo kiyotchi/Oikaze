@@ -369,8 +369,8 @@ final class SoyokazeUiTest extends TestCase
                 $code = (string) $file->content;
             }
         }
-        self::assertStringContainsString('class MakanaisController', $code); // Inflector 複数形
-        self::assertStringContainsString("'/makanais'", $code);
+        self::assertStringContainsString('class MakanaiController', $code); // M97: 入力はそのまま(複数形化しない)
+        self::assertStringContainsString("'/makanai'", $code);
     }
 
     /** M96: controller 名にサブディレクトリ(admin/posts)で URL を付けられる。 */
@@ -386,13 +386,13 @@ final class SoyokazeUiTest extends TestCase
                 $codePath = $file->path;
             }
         }
-        self::assertStringEndsWith('Admin/MessagesController.php', $codePath);
+        self::assertStringEndsWith('Admin/MessageController.php', $codePath);
         self::assertStringContainsString('namespace ' . $this->namespace . '\\controllers\\Admin;', $code);
-        self::assertStringContainsString("'/admin/messages'", $code); // URL にサブディレクトリが付く(kebab)
+        self::assertStringContainsString("'/admin/message'", $code); // URL にサブディレクトリが付く(入力そのまま)
         // view は admin/Messages 配下
         self::assertNotEmpty(array_filter(
             $files,
-            fn ($f): bool => str_contains($f->path, '/views/admin/messages/'),
+            fn ($f): bool => str_contains($f->path, '/views/admin/message/'),
         ), 'files: ' . json_encode(array_map(static fn ($f) => $f->path, $files)));
     }
 
