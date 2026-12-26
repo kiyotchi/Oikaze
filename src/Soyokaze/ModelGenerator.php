@@ -41,12 +41,16 @@ final class ModelGenerator
     /**
      * @param string $table table name
      */
-    public function generate(string $table): GeneratedFile
+    /**
+     * @param string|null $classOverride M93: 命名規約ではなく任意のクラス名を指定
+     *        (同じテーブルで複数モデルの運用向け。短いクラス名のみ・PHP 識別子)。
+     */
+    public function generate(string $table, ?string $classOverride = null): GeneratedFile
     {
         $schema = $this->connection->getSchema()->getTableSchema($table)
             ?? throw new \Oikaze\Base\NotFoundException("Table \"$table\" does not exist.");
 
-        $class = self::className($table);
+        $class = self::resolveClassName($table, $classOverride);
         [$baseFqcn, $baseShort] = $this->baseClassInfo();
         $content = $this->loader->render('model', 'model', [
             '%MODEL_NAMESPACE%' => $this->modelNamespace,
@@ -68,6 +72,25 @@ final class ModelGenerator
     public static function className(string $table): string
     {
         return Inflector::modelClass($table);
+    }
+
+    /**
+     * M93: クラス名の解決。classOverride は短い PHP 識別子のみ
+     * (namespace はモデル生成の model-namespace に従う)。
+     */
+    public static function resolveClassName(string $table, ?string $classOverride): string
+    {
+        if ($classOverride === null || $classOverride === '') {
+            return self::className($table);
+        }
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $classOverride) !== 1) {
+            throw new \Oikaze\Base\InvalidConfigException(
+                "Model class name \"$classOverride\" is invalid.\n"
+                . '短いクラス名(PHP 識別子)を指定してください。namespace は model-namespace に従います',
+            );
+        }
+
+        return $classOverride;
     }
 
     /** Columns generated code must never expose as safe/visible output. */

@@ -60,7 +60,7 @@ final class GeneratorHub
                 baseClass: $this->conf($args, 'base-class', ActiveRecord::class) ?? ActiveRecord::class,
                 labelsFromComments: $this->boolConf($args, 'labels-from-comments', true),
                 withRelations: $this->boolConf($args, 'relations', true),
-            ))->generate((string) $this->required($args, 'table'))],
+            ))->generate((string) $this->required($args, 'table'), is_scalar($args['model'] ?? null) ? (string) $args['model'] : null)],
             'crud' => (new CrudGenerator(
                 $this->connection,
                 $outDir . '/controllers',

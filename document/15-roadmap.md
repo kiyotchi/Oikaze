@@ -696,3 +696,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M92** | `Accept: text/html` の apply は結果ページ(適用済みファイル一覧 + dump-autoload 案内 + 再生成導線)/ JSON クライアントは従来 JSON | ✅ 完了(2026-12-26): 747 tests / PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/42-soyokaze-apply-result-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## Soyokaze UI: model 生成のクラス名指定（M93）— **document/43-model-class-override-plan.md**
+
+基準状態: v1.4.4。ユーザー報告: モデル作成時にクラス名を指定できるようになっていない(M91 は crud 参照のみ)。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M93** | model フォームに Model class フィールド(短名オーバーライド・空欄は命名規約)を追加(`ModelGenerator::generate($table, $classOverride)` + `resolveClassName`・不正名は 400+ヒント) | 📝 計画(実装中) |
+
+- 品質基準は既存と同一。完了時はこの表と `document/43-model-class-override-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

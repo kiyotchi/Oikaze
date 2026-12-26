@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Soyokaze/Web: **model 生成のクラス名指定(M93)** — model フォームに **"Model class"
+  フィールド**を追加(crud 同様)。短いクラス名(`MessageV2` 等)で、
+  `model-namespace` 配下にその名前で生成(同じテーブルで複数モデルの運用向け)。
+  空欄なら従来どおり table 名から命名規約で決定。不正なクラス名は 400 + ヒント
+  (`Message\\Draft` 等 namespace を含む指定は不可 — namespace は model-namespace が担当)。
+  `ModelGenerator::generate()` に `$classOverride` 引数・`resolveClassName()` を追加
+
+
+### Added
 - Soyokaze/Web: **apply の結果ページ(M92)** — Web UI(`Accept: text/html`)からの
   適用が**生 JSON ではなく結果ページ**(書き込んだファイル一覧 + `composer dump-autoload`
   の案内 + 再生成導線)を返す。API クライアント(`Accept: application/json`)は
