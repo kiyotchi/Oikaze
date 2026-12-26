@@ -5,6 +5,17 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Soyokaze/Web: **雛形アプリのデザイン刷新(ブループリント風)(M103)** —
+  `layouts/main.php` を刷新(Tailwind browser CDN + Google Fonts(Fraunces/IBM Plex Mono/
+  Zen Kaku Gothic New) + 方眼グリッド背景 + crop mark + ヘッダ Nav(ブランド +
+  SIGN IN/OUT)+ mono パンくずパス + flash のアクセントバー + footer)。crud の
+  index/view/create/edit も**ページヘッダ(kicker + display タイトル)+ パネル +
+  reveal アニメーション**に刷新(AppAsset 備え付けの**ビルド済み CSS に依存せず**
+  CDN で常にフルスタイルが効く。production は `asset/build` のコンパイル運用可)
+
 ## [v1.4.12] - 2026-12-26
 
 **M102 crud ラベルキー統一 + head() 二重 title 解消。758 tests / 3582 assertions・PHPStan level 8 ゼロ。**
@@ -425,6 +436,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.12...HEAD
 [v1.4.12]: https://github.com/kiyotchi/Oikaze/compare/v1.4.11...v1.4.12
 [v1.4.11]: https://github.com/kiyotchi/Oikaze/compare/v1.4.10...v1.4.11
 [v1.4.10]: https://github.com/kiyotchi/Oikaze/compare/v1.4.9...v1.4.10
