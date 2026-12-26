@@ -57,6 +57,19 @@ final class SchemaBuilder
 
         $this->connection->createCommand()->setSql($sql)->execute();
 
+        // PostgreSQL: column comments are separate statements (MySQL は inline)
+        foreach ($columns as $name => $column) {
+            if (!$column->hasComment()) {
+                continue;
+            }
+            \assert($column->comment !== null);
+            if ($driver === 'pgsql') {
+                $this->connection->createCommand()
+                    ->setSql($this->sqlCommentOnColumn($table, (string) $name, $column->comment))
+                    ->execute();
+            }
+        }
+
         foreach ($uniques as $unique) {
             $this->createIndex("uk_{$unique}", $table, [$unique], unique: true);
         }
@@ -68,11 +81,37 @@ final class SchemaBuilder
     public function addColumns(string $table, array $columns): void
     {
         foreach ($columns as $name => $column) {
+            \assert($column instanceof Column);
             $this->connection->createCommand()
-                ->setSql('ALTER TABLE ' . $this->connection->quoteTableName($table)
-                    . ' ADD COLUMN ' . $this->columnToSql((string) $name, $column))
+                ->setSql($this->sqlAddColumn($table, (string) $name, $column))
                 ->execute();
+            if ($this->connection->getDriverName() === 'pgsql' && $column->hasComment()) {
+                \assert($column->comment !== null);
+                $this->connection->createCommand()
+                    ->setSql($this->sqlCommentOnColumn($table, (string) $name, $column->comment))
+                    ->execute();
+            }
         }
+    }
+
+    /** Renders `ALTER TABLE <table> ADD COLUMN <def>` (MySQL: + `AFTER <after>`). */
+    public function sqlAddColumn(string $table, string $name, Column $column): string
+    {
+        $sql = 'ALTER TABLE ' . $this->connection->quoteTableName($table)
+            . ' ADD COLUMN ' . $this->columnToSql($name, $column);
+        if ($this->connection->getDriverName() === 'mysql' && $column->after !== null) {
+            $sql .= ' AFTER ' . $this->connection->quoteColumnName($column->after);
+        }
+
+        return $sql;
+    }
+
+    /** PostgreSQL の `COMMENT ON COLUMN` 文(MySQL は inline・SQLite は非対応)。 */
+    public function sqlCommentOnColumn(string $table, string $name, string $comment): string
+    {
+        return 'COMMENT ON COLUMN ' . $this->connection->quoteTableName($table)
+            . '.' . $this->connection->quoteColumnName($name)
+            . ' IS ' . self::quoteLiteral($comment);
     }
 
     public function dropTable(string $table): void
@@ -266,10 +305,13 @@ final class SchemaBuilder
         $mapped = match ($type) {
             'string' => 'VARCHAR(' . ($columnDefinition->length ?? 255) . ')',
             'text' => 'TEXT',
+            'smallInteger' => 'SMALLINT',
             'integer' => 'INTEGER',
             'bigInteger' => 'BIGINT',
             'boolean' => 'BOOLEAN',
             'float' => 'DOUBLE PRECISION',
+            'double' => 'DOUBLE PRECISION',
+            'money' => 'NUMERIC(19,4)',
             'decimal' => 'NUMERIC(' . ($columnDefinition->precision ?? 10)
                 . ',' . ($columnDefinition->scale ?? 2) . ')',
             'dateTime' => 'TIMESTAMP',
@@ -277,6 +319,7 @@ final class SchemaBuilder
             'time' => 'TIME',
             'timestamp' => 'TIMESTAMP',
             'binary' => 'BYTEA',
+            'char' => 'CHAR',
             'json' => 'JSONB',
             default => preg_match('/[\s(]/', $type) === 1 ? $type : strtoupper($type),
         };
@@ -350,27 +393,36 @@ final class SchemaBuilder
         if ($column->type === 'pk-string') {
             $sql .= 'VARCHAR(180) NOT NULL';
         } elseif ($column->type === 'pk-integer') {
-            $sql .= $driver === 'mysql' ? 'INT NOT NULL' : 'INTEGER NOT NULL';
+            $sql .= $driver === 'mysql' ? 'INT ' . ($column->unsigned ? 'UNSIGNED ' : '') . 'NOT NULL' : 'INTEGER NOT NULL';
         } else {
             $sql .= match ($column->type) {
             'string' => 'VARCHAR(' . ($column->length ?? 255) . ')',
             'char' => 'CHAR(' . ($column->length ?? 255) . ')',
             'text' => 'TEXT',
+            'smallInteger' => 'SMALLINT',
             'integer' => $driver === 'mysql' ? 'INT' : 'INTEGER',
             'bigInteger' => 'BIGINT',
             'boolean' => $driver === 'mysql' ? 'TINYINT(1)' : 'INTEGER',
             'float' => 'DOUBLE',
+            'double' => $driver === 'mysql' ? 'DOUBLE' : 'DOUBLE PRECISION',
+            'money' => 'DECIMAL(' . ($column->precision ?? 19)
+                . ',' . ($column->scale ?? 4) . ')',
             'decimal' => 'DECIMAL(' . ($column->precision ?? 10)
                 . ',' . ($column->scale ?? 2) . ')',
             'dateTime' => $driver === 'mysql' ? 'DATETIME' : 'TEXT',
             'date' => $driver === 'mysql' ? 'DATE' : 'TEXT',
             'time' => $driver === 'mysql' ? 'TIME' : 'TEXT',
             'timestamp' => 'TIMESTAMP',
-            'binary' => 'BLOB',
+            'binary' => $driver === 'pgsql' ? 'BYTEA' : 'BLOB',
             'json' => $driver === 'mysql' ? 'JSON' : 'TEXT',
             // 生 SQL（例: "INTEGER NOT NULL REFERENCES users(id)"）はそのまま使う
             default => preg_match('/[\s(]/', $column->type) === 1 ? $column->type : strtoupper($column->type),
             };
+        }
+
+        // M90: UNSIGNED は MySQL/MariaDB のみ(他ドライバは黙って無視 → Yii2 と同じ挙動)
+        if ($column->unsigned && $driver === 'mysql') {
+            $sql .= ' UNSIGNED';
         }
 
         if ($column->notNull) {
@@ -385,6 +437,16 @@ final class SchemaBuilder
                 is_string($default) && str_starts_with($default, '(') => $default, // raw SQL expression
                 default => self::quoteLiteral($default),
             };
+        }
+
+        // M90: comment(MySQL は inline・PostgreSQL は CREATE後に別文・SQLite は非対応)
+        if ($column->hasComment() && $driver === 'mysql') {
+            \assert($column->comment !== null);
+            $sql .= ' COMMENT ' . self::quoteLiteral($column->comment);
+        }
+
+        if ($column->append !== null && $column->append !== '') {
+            $sql .= ' ' . $column->append;
         }
 
         return $sql;

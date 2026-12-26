@@ -115,6 +115,78 @@ final class SchemaOpsTest extends TestCase
     /**
      * 環境変数 OIKAZE_MYSQL_DSN がある環境のみ実行(CI はスキップ)。
      */
+    /**
+     * M90: Yii2 相当 Column API — comment(MySQL inline / PgSQL 別文 / SQLite 無視)・
+     * unsigned・append・after・新タイプ(smallInteger/double/money/binary/timestamp)。
+     */
+    public function testMysqlColumnApiCommentUnsignedAppend(): void
+    {
+        $builder = new SchemaBuilder(new Connection(['dsn' => 'mysql:host=localhost']));
+
+        self::assertSame(
+            "`name` TEXT NOT NULL COMMENT '宛先'",
+            $builder->columnToSql('name', (new Column('text'))->notNull()->comment('宛先')),
+        );
+        self::assertSame(
+            '`rating` INT UNSIGNED DEFAULT 0',
+            $builder->columnToSql('rating', (new Column('integer'))->unsigned()->defaultValue(0)),
+        );
+        self::assertSame(
+            "`id` SMALLINT NOT NULL",
+            $builder->columnToSql('id', (new Column('smallInteger'))->notNull()),
+        );
+        self::assertSame(
+            '`amount` DOUBLE', // MySQL: DOUBLE(PostgreSQL は DOUBLE PRECISION)
+            $builder->columnToSql('amount', new Column('double')),
+        );
+        self::assertSame(
+            '`amount` DECIMAL(19,4)',
+            $builder->columnToSql('amount', new Column('money')),
+        );
+        self::assertSame(
+            '`blob` BLOB', // MySQL。PostgreSQL は BYTEA(下で検証)
+            $builder->columnToSql('blob', new Column('binary')),
+        );
+        self::assertSame(
+            '"blob" BYTEA',
+            (new SchemaBuilder(new Connection(['dsn' => 'pgsql:host=localhost'])))
+                ->columnToSql('blob', new Column('binary')),
+        );
+        self::assertSame(
+            '`updated` TIMESTAMP',
+            $builder->columnToSql('updated', new Column('timestamp')),
+        );
+        self::assertSame(
+            "`name` VARCHAR(100) COLLATE utf8mb4_bin",
+            $builder->columnToSql('name', (new Column('string', length: 100))->append('COLLATE utf8mb4_bin')),
+        );
+        self::assertSame(
+            "ALTER TABLE `posts` ADD COLUMN `note` TEXT COMMENT '備考' AFTER `title`",
+            $builder->sqlAddColumn('posts', 'note', (new Column('text'))->comment('備考')->after('title')),
+        );
+        self::assertSame(
+            "COMMENT ON COLUMN `posts`.`name` IS '名称'", // driver 既定はバッククォート(mysql 接続)
+            $builder->sqlCommentOnColumn('posts', 'name', '名称'),
+        );
+    }
+
+    public function testPgsqlAndSqliteIgnoreMysqlOnlyModifiers(): void
+    {
+        $pgBuild = new SchemaBuilder(new Connection(['dsn' => 'pgsql:host=localhost']));
+        self::assertStringNotContainsString(
+            'UNSIGNED',
+            $pgBuild->columnToSql('rating', (new Column('integer'))->unsigned()->notNull()),
+        );
+        self::assertSame(
+            '"name" TEXT NOT NULL', // PgSQL は comment を inline に出さない(CREATE 後に別文)
+            $pgBuild->columnToSql('name', (new Column('text'))->notNull()->comment('宛先')),
+        );
+
+        $liteBuild = new SchemaBuilder(new Connection(['dsn' => 'sqlite::memory:']));
+        $sql = $liteBuild->columnToSql('name', (new Column('text'))->notNull()->comment('宛先')->unsigned());
+        self::assertSame('"name" TEXT NOT NULL', $sql);
+    }
+
     public function testMySqlForeignKeyIndexIntrospection(): void
     {
         $dsn = (string) \getenv('OIKAZE_MYSQL_DSN');

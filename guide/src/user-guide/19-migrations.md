@@ -95,13 +95,31 @@ final class M261226123456_create_posts extends \Oikaze\Db\Migration
 | 種類 | メソッド |
 |---|---|
 | テーブル | `createTable($table, $columns)` / `dropTable($table)` |
-| 列の追加・変更 | `addColumns($table, $columns)` / `renameColumn($table, $old, $new)` / `renameTable($table, $new)` |
-| インデックス | `createIndex($name, $table, $columns, bool $unique = false)` |
+| 列の追加・変更 | `addColumns($table, $columns)` / `addColumn($table, $col, $def)`(単数)/ `renameColumn($table, $old, $new)` / `renameTable($table, $new)` / `alterColumn($table, $col, $def)` / `dropColumn($table, $col)` |
+| インデックス | `createIndex($name, $table, $columns, bool $unique = false)` / `dropIndex($name, $table)` |
 | 外部キー | `addForeignKey($name, $table, $columns, $refTable, $refColumns, $onDelete = 'CASCADE')` / `dropForeignKey($name, $table)` |
-| データ操作 | `execute($sql, $params)` / `insert($table, $row)` |
-| 列ビルダー | `primaryKey()`・`bigPrimaryKey()`・`stringPrimaryKey()`・`integerPrimaryKey()`・`string($len)`・`text()`・`integer()`・`bigInteger()`・`boolean()`・`decimal($precision, $scale)`・`float()`・`dateTime()`・`date()`・`time()`・`json()`・`softDeletes()` |
-| ビルダー修飾 | `notNull()` / `defaultValue($v)` / `unique()` |
+| データ操作 | `execute($sql, $params)` / `insert($table, $row)` / `batchInsert($table, $rows)` / `truncateTable($table)` |
+| 列ビルダー | `primaryKey()`・`bigPrimaryKey()`・`stringPrimaryKey()`・`integerPrimaryKey()`・`string($len)`・`char($len)`・`text()`・`smallInteger()`・`integer()`(別名 `int()`)・`bigInteger()`・`boolean()`・`decimal($precision, $scale)`・`float()`・`double()`・`money($precision = 19, $scale = 4)`・`dateTime()`・`date()`・`time()`・`timestamp()`・`binary()`・`json()`・`softDeletes()` |
+| ビルダー修飾 | `notNull()` / `null()` / `defaultValue($v)` / `unique()` / **`comment($text)`** / `unsigned()` / `append($raw)` / `after($col)` |
 | ソフト削除 | `softDeletes()`(`deleted_at int null` 相当列。モデル側は `SoftDeletes` ビヘイビア) |
+
+### comment と Soyokaze のラベル自動化(M90)
+
+```php
+'name' => $this->text()->notNull()->comment('宛先'),
+'matter_name' => $this->text()->notNull()->defaultValue('名無し')->comment('件名'),
+```
+
+- **MySQL/MariaDB**: `COMMENT '<文字列>'` として列定義に展開。**PostgreSQL**:
+  `COMMENT ON COLUMN table.column IS '<文字列>'`(CREATE TABLE 直後に別文として実行)。
+  **SQLite**: コメントは保持されない(黙って無視)
+- `soyokaze model` / `soyokaze crud`(及び Web UI)は `--labels-from-comments`(既定 on)で
+  DB の列コメントを **`attributeLabels()` のラベル**に反映する(MySQL コメントの
+  introspection は `MySqlSchema` が information_schema から取得)
+- `unsigned()`: MySQL/MariaDB のみ(他ドライバは黙って無視 - Yii2 と同じ)。
+  `after($col)`: `ADD COLUMN ... AFTER <col>`(MySQL のみ。createTable の順序は記述順)。
+  `append($raw)`: 定義末尾に任意 SQL(`COLLATE utf8mb4_bin` 等)。`null()`: 可変長宣言の明示
+  (DDL は既定と同じ = NULL 可)
 
 MySQL/MariaDB の DDL は暗黙コミットなので、1 migration = 複数 DDL でも
 `Migrator` は履歴行をトランザクション外で書き込みます(コンテナ内実行時も同様)。
