@@ -22,7 +22,7 @@ final class GeneratorHub
         private readonly Connection $connection,
         ?TemplateLoader $loader = null,
         /** @var array<string, mixed>|null app-side generator config (namespaces/dirs) */
-        private readonly ?array $config = null,
+        public readonly ?array $config = null,
     ) {
         $this->loader = $loader ?? TemplateLoader::default();
     }
@@ -45,7 +45,7 @@ final class GeneratorHub
     public function dryRun(string $generator, array $args = []): array
     {
         $outDir = $this->conf($args, 'out', 'app') ?? 'app';
-        $appNamespace = $this->conf($args, 'namespace', ucfirst(basename($outDir))) ?? ucfirst(basename($outDir));
+        $appNamespace = $this->appNamespaceFromArgs($args); // M99: '.' 対応を共有
         $modelNs = $this->conf($args, 'model-namespace', $appNamespace . '\\models') ?? ($appNamespace . '\\models');
         $controllerNs = $this->conf($args, 'controller-namespace', $appNamespace . '\\controllers') ?? ($appNamespace . '\\controllers');
         $prefix = $this->conf($args, 'prefix', '/api/v1') ?? '/api/v1';
@@ -248,10 +248,24 @@ final class GeneratorHub
     /**
      * @param array<string, mixed> $args
      */
+    /** @param array<string, mixed> $args */
     private function appNamespaceFromArgs(array $args): string
     {
-        return (string) ($this->conf($args, 'namespace', null)
-            ?? ucfirst(basename((string) ($this->conf($args, 'out', 'app') ?? 'app'))));
+        $explicit = $this->conf($args, 'namespace', null);
+        if (is_string($explicit) && $explicit !== '') {
+            return $explicit;
+        }
+
+        // M99: out='.'(CWD = アプリルート)は basename にできないため CWD の名前を使う
+        $outDir = (string) ($this->conf($args, 'out', 'app') ?? 'app');
+        $base = basename(rtrim($outDir, '/\\'));
+        if ($outDir === '.' || $outDir === './' || $outDir === '' || $base === '.' || $base === '..') {
+            $cwd = (string) \getcwd();
+
+            return ucfirst(basename($cwd === '' ? 'App' : $cwd));
+        }
+
+        return ucfirst($base);
     }
 
     /** M95: model-namespace の標準解決(未指定は appNamespace/models)。 */

@@ -756,3 +756,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M98** | `defaultOut()` を CWD 相対(`.` / 相対パス)に修正 + hub へ app 構成引き渡し | ✅ 完了(2026-12-26): 755 tests / 3573 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/48-out-relative-default-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## out='.' 時の namespace 推定（M99）— **document/49-out-dot-namespace-plan.md**
+
+基準状態: v1.4.8。ユーザー報告: crud の出力で `".\models\PostsModel" is not loadable`(400)。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M99** | appNamespace 推定の out='.' 対応共有化 + UiController::hub が autowire(構成なし)GeneratorHub を置換して構成を渡す | ✅ 完了(2026-12-26): 756 tests / 3576 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/49-out-dot-namespace-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

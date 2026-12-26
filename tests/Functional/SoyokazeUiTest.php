@@ -415,6 +415,25 @@ final class SoyokazeUiTest extends TestCase
         \Oikaze\Support\Env::reset();
     }
 
+    /** M99: out='.' でも namespace は CWD の名前から解決する。 */
+    public function testUiModelDotOutResolvesNamespaceFromCwd(): void
+    {
+        $cwd = \getcwd();
+        self::assertNotFalse($cwd);
+        \chdir($this->publishDir); // CWD = 出力基準ディレクトリ
+        try {
+            $hub = new GeneratorHub($this->db); // 構成なし(UI と同じ autowire パス)
+            $files = $hub->dryRun('model', ['table' => 'messages', 'out' => '.']);
+
+            $code = (string) $files[0]->content;
+            $expected = 'namespace ' . ucfirst(basename($this->publishDir)) . '\\models;';
+            self::assertStringContainsString($expected, $code);
+            self::assertStringEndsWith('/models/Message.php', $files[0]->path);
+        } finally {
+            \chdir((string) $cwd);
+        }
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)
