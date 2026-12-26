@@ -52,6 +52,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ロゴ)へ刷新。カードの staggered reveal・ホバーのアクセントバー・差分 +/- 着色・
   選択ファイル数カウンタ・モバイル対応。URL/パラメータ/CSRF/テスト期待値は不変
 
+### Added
+- Soyokaze/Web: **Soyokaze UI フォームの introspection(M89)** — `table` フィールドを
+  DB テーブル一覧の**セレクトボックス**に(`Connection::getSchema()->getTableNames()`;
+  未配線・例外時はテキスト入力へフォールバック)。`out`(出力先)は
+  `controllerNamespace` + `viewPath` から**自動判定**(雛形なら `myapp` 等のアプリ
+  ルート名が既定値に。推定不能な環境は従来どおり `app`)。プレビュー/apply の
+  POST 形式・CLI(`soyokaze` コマンド)経路は不変
+
 ### Fixed
 - Soyokaze/Web: **Soyokaze UI の form/preview 画面が 500(`Class "Html" not found`)(M86)** —
   v1.4.1 の `templates/soyokaze/ui/form.tpl`・`preview.tpl` に `use \Oikaze\Web\Html;`

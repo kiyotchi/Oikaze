@@ -184,4 +184,34 @@ final class SoyokazeUiTest extends TestCase
         \Oikaze\Support\Env::reset();
         unset($_ENV['OIKAZE_ENABLE_UI'], $_ENV['OIKAZE_DEBUG'], $_SERVER['OIKAZE_ENABLE_UI'], $_SERVER['OIKAZE_DEBUG']);
     }
+
+    /**
+     * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
+     * (テスト DB には migrate 済みの users/messages 等がある)
+     */
+    public function testUiFormOffersDbTableSelect(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        $_ENV['OIKAZE_ENABLE_UI'] = 'true';
+        $_ENV['OIKAZE_DEBUG'] = 'true';
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('GET', '/soyokaze/form/crud', ['Accept' => 'text/html']),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertSame(200, $response->getStatusCode(), $body);
+        self::assertStringContainsString('<select name="args[table]">', $body);
+        self::assertStringContainsString('<option value="users">users</option>', $body);
+        self::assertStringContainsString('テーブル一覧から選択', $body);
+        // text input へのフォールバックが select のときに混ざらない
+        self::assertStringNotContainsString('args[table]" type="text"', $body);
+
+        \putenv('OIKAZE_ENABLE_UI');
+        \putenv('OIKAZE_DEBUG');
+        \Oikaze\Support\Env::reset();
+        unset($_ENV['OIKAZE_ENABLE_UI'], $_ENV['OIKAZE_DEBUG'], $_SERVER['OIKAZE_ENABLE_UI'], $_SERVER['OIKAZE_DEBUG']);
+    }
 }
