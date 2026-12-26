@@ -43,6 +43,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   名前空間なし・リネーム/編集の制約)・API 一覧・実行・モデル/CRUD 連携を
   1 ページに完結化。目次にも追加
 
+### Added
+- Soyokaze/Web: **Soyokaze Web UI(`/soyokaze`)のデザイン刷新(M88)** — 生成テンプレートが
+  `<html>` シェル無しのフラグメント出力だったため **Tailwind CDN が読み込めず、
+  クラスだけ並んだ無スタイルのページ**になっていた(「見た目がしょぼい」の根本原因)。
+  一覧/フォーム/プレビュー を完全ドキュメント(`@tailwindcss/browser@4` + Google Fonts)にし、
+  製図用紙ブループリント風(方眼グリッド + crop mark + IBM Plex Mono ラベル + Fraunces
+  ロゴ)へ刷新。カードの staggered reveal・ホバーのアクセントバー・差分 +/- 着色・
+  選択ファイル数カウンタ・モバイル対応。URL/パラメータ/CSRF/テスト期待値は不変
+
 ### Fixed
 - Soyokaze/Web: **Soyokaze UI の form/preview 画面が 500(`Class "Html" not found`)(M86)** —
   v1.4.1 の `templates/soyokaze/ui/form.tpl`・`preview.tpl` に `use \Oikaze\Web\Html;`

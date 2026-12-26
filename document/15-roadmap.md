@@ -646,3 +646,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M87** | `migrate/create --name=`・`migrate --up=N`・`migrate --history`・`migrate <バージョン>`・`--down-to=<V>`(Migrator に upTo/downTo 追加)+ マイグレーション専用ドキュメント(guide 19 章)新設 | ✅ 完了(2026-12-26): 740 tests / 3519 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/37-migrate-cli-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## Soyokaze Web UI の Tailwind 再デザイン（M88）— **document/38-soyokaze-ui-redesign-plan.md**
+
+基準状態: main(M85〜M87 スタック)。ユーザー報告: `/soyokaze` の見た目がしょぼい(根本原因: テンプレートがシェル無しフラグメントで Tailwind CDN 未読込)。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M88** | UI 3 テンプレート(一覧/フォーム/プレビュー)を完全シェル + Tailwind v4 browser にし、製図用紙ブループリント風に刷新(crop mark・mono ラベル・staggered reveal・差分着色・選択数カウンタ) | ✅ 完了(2026-12-26): 740 tests / 3519 assertions・PHPStan 0・Playwright スクリーンショットで実見検証 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/38-soyokaze-ui-redesign-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
