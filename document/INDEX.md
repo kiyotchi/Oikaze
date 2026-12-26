@@ -91,3 +91,4 @@ M1〜M8 で実装済みのコア機能群の設計書。実装は `src/` に存�
 | `60-session-2026-12-26-m83-m105-summary.md` | 2026-12-26 セッション総括(M83〜M105・15 リリース)・総括 | ✅ 完了（2026-12-26） |
 | `61-class-reference-md-plan.md` | クラスリファレンス Markdown 版・M106 | ✅ 完了（2026-12-26） |
 | `62-class-detail-md-plan.md` | クラス単位の詳細 .md・M107 | ✅ 完了（2026-12-26） |
+| `63-user-admin-plan.md` | ユーザー管理 Web UI 追加パッケージ(monorepo+subtree split)・M108〜M111 | 📅 計画のみ（2026-12-27 確定・実装着手は指示時） |
