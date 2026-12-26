@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Soyokaze: **生成 crud の breadcrumbs/タイトルで未引用クラス定数になる問題(M104)** —
+  `%SINGULAR%` を生文字列で展開していたため、view アクションの
+  `%SINGULAR% => null`・`setTitle(%SINGULAR%)` が **PHP 定数として評価**され
+  「Undefined constant "Myapp\\controllers\\Admin\\Post"」の 500 に。
+  `var_export()`(文字列リテラル)による展開に修正(M97 以降の controller/URL 明示指定と
+ 併用ケースで発覚)
+
+
 ### Added
 - Soyokaze/Web: **雛形アプリのデザイン刷新(ブループリント風)(M103)** —
   `layouts/main.php` を刷新(Tailwind browser CDN + Google Fonts(Fraunces/IBM Plex Mono/
