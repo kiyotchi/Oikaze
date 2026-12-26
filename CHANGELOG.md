@@ -5,7 +5,9 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v1.4.7] - 2026-12-26
+
+**M96〜M97 crud URL のサブディレクトリ(admin/messages)+ 明示コントローラー名は入力そのまま。754 tests / 3571 assertions・PHPStan level 8 ゼロ。**
 
 ### Changed
 - Soyokaze: **crud のコントローラー名は明示指定をそのまま使用(M97)** —
@@ -358,7 +360,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
-[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.6...HEAD
+[v1.4.7]: https://github.com/kiyotchi/Oikaze/compare/v1.4.6...v1.4.7
 [v1.4.6]: https://github.com/kiyotchi/Oikaze/compare/v1.4.5...v1.4.6
 [v1.4.5]: https://github.com/kiyotchi/Oikaze/compare/v1.4.4...v1.4.5
 [v1.4.4]: https://github.com/kiyotchi/Oikaze/compare/v1.4.3...v1.4.4
