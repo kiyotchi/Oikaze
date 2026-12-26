@@ -41,6 +41,41 @@ final class CrudGenerator
         $this->loader = $loader ?? TemplateLoader::default();
     }
 
+    /**
+     * M96: コントローラーの出力パス(サブディレクトリ対応)。
+     * dirs は kebab('admin')— ファイルパス・namespace セグメントは Pascal に揃える。
+     *
+     * @param list<string> $dirs
+     */
+    public function controllersOutputPath(array $dirs): string
+    {
+        if ($dirs === []) {
+            return $this->controllersDir;
+        }
+
+        return $this->controllersDir . '/' . implode('/', array_map(
+            static fn (string $dir): string => Inflector::id2Pascal($dir),
+            $dirs,
+        ));
+    }
+
+    /**
+     * M96: サブディレクトリ対応時のコントローラー namespace。
+     *
+     * @param list<string> $dirs
+     */
+    public function controllerNamespaceFor(array $dirs): string
+    {
+        if ($dirs === []) {
+            return $this->controllerNamespace;
+        }
+
+        return $this->controllerNamespace . '\\' . implode('\\', array_map(
+            static fn (string $dir): string => Inflector::id2Pascal($dir),
+            $dirs,
+        ));
+    }
+
     /** PHP 式としての翻訳ラベル（Html::button 引数・配列値など）。 */
     private function labelExpr(string $key, string $literal): string
     {
@@ -72,27 +107,37 @@ final class CrudGenerator
             ?? throw new \Oikaze\Base\NotFoundException("Table \"$table\" does not exist.");
 
         $singular = Inflector::modelClass($table);
-        // M95: コントローラー名(=URL の /<name>)を明示指定できる。空欄はテーブル名由来
+        // M95/M96: コントローラー名・サブディレクトリ(=URL)を明示指定できる。
+        //  'posts'           → controllersDir/postsPosts... ではなく plural 化(既複数形はそのまま)
+        //  'admin/posts'     → admin/ 配下(PostsesController事故も plural 幂等で解消済み)
+        // 空欄はテーブル名由来。URL は '/<dirs>/<base>'。
+        $controllerDirs = [];
+        $controllerBase = null;
         if ($controllerName !== null && $controllerName !== '') {
-            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $controllerName) !== 1
-                && preg_match('/^[a-z0-9-]+$/', $controllerName) !== 1) {
+            if (preg_match('/^(?:[a-z0-9_-]+\/)*[A-Za-z0-9_-]+$/', $controllerName) !== 1) {
                 throw new \Oikaze\Base\InvalidConfigException(
-                    "Controller name \"$controllerName\" is invalid (e.g. posts or Posts).",
+                    "Controller name \"$controllerName\" is invalid (e.g. posts / admin/posts).",
                 );
             }
-            $singular = strpos($controllerName, '-') === false && preg_match('/^[A-Z]/', $controllerName) === 1
-                ? $controllerName
-                : Inflector::id2Pascal($controllerName); // kebab → Pascal(単数形相当に扱う)
+            $segments = array_values(array_filter(explode('/', str_replace('-', '/', $controllerName))));
+            $controllerBase = (string) array_pop($segments);
+            $controllerDirs = $segments; // kebab dir 名
+            $singular = Inflector::pluralize($controllerBase) === $controllerBase
+                ? Inflector::singularize($controllerBase) // 既に複数形('posts' 等を入れたとき)
+                : $controllerBase;                        // 単数を入れたとき('post' → plural 化)
         }
-        $controllerClass = Inflector::id2Pascal(Inflector::pluralize($singular));
-        $pk = (string) ($schema->primaryKey[0] ?? 'id');
-        $routeBase = Inflector::camel2id(Inflector::pluralize($singular));
-        $modelFq = '\\' . ltrim($modelClass, '\\');
+        $pluralPart = Inflector::pluralize($singular);
+        $controllerClass = Inflector::id2Pascal($pluralPart);
+        // URL は kebab のまま(views は viewsDir/<routeBase> 配下・namespace/ファイルのみ Pascal)
+        $routeBase = ($controllerDirs === [] ? '' : implode('/', $controllerDirs) . '/')
+            . Inflector::camel2id($pluralPart);
         $routeConst = '/' . $routeBase;
+        $pk = (string) ($schema->primaryKey[0] ?? 'id');
+        $modelFq = '\\' . ltrim($modelClass, '\\');
         $title = $singular;
 
 $controller = $this->loader->render('crud', 'controller', [
-            '%CONTROLLER_NS%' => $this->controllerNamespace,
+            '%CONTROLLER_NS%' => $this->controllerNamespaceFor($controllerDirs),
             '%SINGULAR%' => $singular,
             '%CONTROLLER_CLASS%' => $controllerClass,
             '%MODEL%' => $modelFq,
@@ -217,7 +262,7 @@ VIEW, [
             // grid template's search/sort placeholders are not substituted here
             [$basicSortable, $columnsBlock, $basicSort, $basicEager] = $this->gridMetadata($schema, $pk, $modelClass);
             $basicController = $this->loader->render('crud', 'controller-basic', [
-                '%CONTROLLER_NS%' => $this->controllerNamespace,
+                '%CONTROLLER_NS%' => $this->controllerNamespaceFor($controllerDirs),
                 '%CONTROLLER_CLASS%' => $controllerClass,
                 '%MODEL%' => $modelFq,
                 '%PK%' => $pk,
@@ -227,7 +272,7 @@ VIEW, [
             ]);
 
             return [
-                new GeneratedFile($this->controllersDir . '/' . $controllerClass . 'Controller.php', $basicController),
+                new GeneratedFile($this->controllersOutputPath($controllerDirs) . '/' . $controllerClass . 'Controller.php', $basicController),
                 new GeneratedFile($this->viewsDir . '/' . $routeBase . '/index.php', $index),
                 new GeneratedFile($this->viewsDir . '/' . $routeBase . '/view.php', $view),
                 new GeneratedFile($this->viewsDir . '/' . $routeBase . '/create.php', $create),
@@ -235,7 +280,7 @@ VIEW, [
         }
 
         // ---- v2 (GridView + SearchModel + edit): document/17-crud-gridview.md ----
-        [$gridController, $gridIndex] = $this->gridParts($schema, $modelClass, $singular, $controllerClass, $pk, $modelFq, $routeBase, $routeConst);
+        [$gridController, $gridIndex] = $this->gridParts($schema, $modelClass, $singular, $controllerClass, $pk, $modelFq, $routeBase, $routeConst, $controllerDirs);
         $searchModelFile = $this->searchModel($schema, $modelClass, $singular);
         $edit = strtr(self::header() . <<<'VIEW'
 /**
@@ -268,7 +313,7 @@ VIEW, [
         ]);
 
         return [
-            new GeneratedFile($this->controllersDir . '/' . $controllerClass . 'Controller.php', $gridController),
+            new GeneratedFile($this->controllersOutputPath($controllerDirs) . '/' . $controllerClass . 'Controller.php', $gridController),
             new GeneratedFile($this->viewsDir . '/' . $routeBase . '/index.php', $gridIndex),
             new GeneratedFile($this->viewsDir . '/' . $routeBase . '/view.php', $view),
             new GeneratedFile($this->viewsDir . '/' . $routeBase . '/create.php', $create),
@@ -352,7 +397,10 @@ VIEW, [
 
     // ---- v2 (GridView + SearchModel + edit): document/17-crud-gridview.md ----
 
-    /** @return list{string, string} [controller source, index view source] */
+    /**
+     * @param list<string> $controllerDirs
+     * @return list{string, string} [controller source, index view source]
+     */
     private function gridParts(
         TableSchema $schema,
         string $modelClass,
@@ -362,13 +410,15 @@ VIEW, [
         string $modelFq,
         string $routeBase,
         string $routeConst,
+        /** @var list<string> */
+        array $controllerDirs,
     ): array {
         [$sortable, $columnsBlock, $defaultSort, $eagerRelations] = $this->gridMetadata($schema, $pk, $modelClass);
         $searchClass = $singular . 'Search';
         $searchFull = '\\' . ltrim($this->searchModelNamespace($modelClass), '\\') . '\\' . $searchClass;
 
 $controller = $this->loader->render('crud', 'controller', [
-            '%CONTROLLER_NS%' => $this->controllerNamespace,
+            '%CONTROLLER_NS%' => $this->controllerNamespaceFor($controllerDirs),
             '%CONTROLLER_CLASS%' => $controllerClass,
             '%MODEL%' => $modelFq,
             '%PK%' => $pk,

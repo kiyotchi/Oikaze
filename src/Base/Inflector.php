@@ -47,6 +47,12 @@ final class Inflector
     public static function pluralize(string $name): string
     {
         $lower = strtolower($name);
+        // M96: 既に複数形(users/posts 等・単一 s 終端)はそのまま。
+        // "ss" 語(address/status など)は従来どおり単数扱い("sses" 形)。
+        if (str_ends_with($lower, 's') && !str_ends_with($lower, 'us') && !str_ends_with($lower, 'ss')
+            && self::singularize($name) !== $name) {
+            return $name;
+        }
         if (str_ends_with($lower, 'y') && !preg_match('/[aeiou]y$/', $lower)) {
             return substr($name, 0, -1) . 'ies';
         }

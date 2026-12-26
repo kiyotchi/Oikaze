@@ -373,6 +373,29 @@ final class SoyokazeUiTest extends TestCase
         self::assertStringContainsString("'/makanais'", $code);
     }
 
+    /** M96: controller 名にサブディレクトリ(admin/posts)で URL を付けられる。 */
+    public function testUiCrudSubdirController(): void
+    {
+        $hub = $this->hub();
+        $files = $hub->dryRun('crud', ['table' => 'messages', 'out' => $this->publishDir, 'controller' => 'admin/message']);
+        $code = '';
+        $codePath = '';
+        foreach ($files as $file) {
+            if (str_contains($file->path, 'controllers')) {
+                $code = (string) $file->content;
+                $codePath = $file->path;
+            }
+        }
+        self::assertStringEndsWith('Admin/MessagesController.php', $codePath);
+        self::assertStringContainsString('namespace ' . $this->namespace . '\\controllers\\Admin;', $code);
+        self::assertStringContainsString("'/admin/messages'", $code); // URL にサブディレクトリが付く(kebab)
+        // view は admin/Messages 配下
+        self::assertNotEmpty(array_filter(
+            $files,
+            fn ($f): bool => str_contains($f->path, '/views/admin/messages/'),
+        ), 'files: ' . json_encode(array_map(static fn ($f) => $f->path, $files)));
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)

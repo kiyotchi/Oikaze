@@ -361,6 +361,18 @@ final class UrlResolver
             $controllerId = $segments[0];
             $arguments = array_slice($segments, 1);
             $class = $this->classMap[trim($path, '/')] ?? $this->classMap[$controllerId] ?? null;
+
+            // M96: サブディレクトリ配置コントローラー(/admin/posts → controllers/admin/PostsController)。
+            // クラスが実在する区分のみで解決(既存の flat ルートを壊さない)。
+            $nested = null;
+            if ($class === null && \count($segments) >= 2) {
+                $nested = $this->resolveNestedController((string) $namespace, $segments);
+                if ($nested !== null) {
+                    [$class, $controllerId, $consumed] = $nested;
+                    $arguments = array_slice($segments, $consumed); // 残り = action/引数(従来と同様)
+                }
+            }
+
             if ($class === null) {
                 $class = ($namespace === '' ? '' : $namespace . '\\')
                     . Inflector::id2Pascal($controllerId) . 'Controller';
@@ -393,6 +405,37 @@ final class UrlResolver
 
         // No matching action: treat the rest as positional parameters of the default action.
         return ['class' => $class, 'id' => $controllerId, 'action' => 'index', 'params' => $arguments, 'module' => $moduleName];
+    }
+
+    /**
+     * M96: サブディレクトリ コントローラー解決。先頭 k 個をディレクトリ、次を
+     * コントローラーとみなし、実在する最も深い区分を返す。
+     * 例: [admin, posts, view, 3] → controllers/admin/PostsController・controllerId admin/posts
+     *
+     * @param list<string> $segments
+     * @return array{0: class-string, 1: string, 2: int}|null [class, controllerId, consumed]
+     */
+    private function resolveNestedController(string $namespace, array $segments): ?array
+    {
+        $max = \count($segments);
+        for ($dirs = $max - 1; $dirs >= 1; $dirs--) {
+            $head = array_slice($segments, 0, $dirs);
+            $tail = $segments[$dirs];
+            $class = ($namespace === '' ? '' : $namespace . '\\');
+            foreach ($head as $dir) {
+                $class .= Inflector::id2Pascal($dir) . '\\';
+            }
+            $class .= Inflector::id2Pascal($tail) . 'Controller';
+            if (class_exists($class)) {
+                return [
+                    $class,
+                    implode('/', [...$head, $tail]), // controllerId は kebab 連結('admin/posts')
+                    $dirs + 1,
+                ];
+            }
+        }
+
+        return null;
     }
 
     /**
