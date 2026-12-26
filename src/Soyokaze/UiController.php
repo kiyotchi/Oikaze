@@ -55,6 +55,8 @@ final class UiController extends Controller
             // M91: crud はモデルクラス名を明示指定できる(同じテーブルで複数モデル運用向け)。
             // 空欄なら table → 命名規約で解決。
             'crud' => [$this->tableField(), ...$this->modelField(), ...$this->outField(), ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox']],
+            // M93: model 生成もクラス名を指定できる(空欄なら table から命名規約)。
+            'model' => [$this->tableField(), ...$this->modelField(), ...$this->outField(), ['name' => 'i18n', 'label' => 'i18n labels', 'value' => '', 'type' => 'checkbox']],
             'controller' => [
                 ['name' => 'name', 'label' => 'Controller name (kebab-case)', 'value' => '', 'type' => 'text'],
                 ['name' => 'actions', 'label' => 'Actions (comma separated kebab-case)', 'value' => 'index, view', 'type' => 'textarea'],

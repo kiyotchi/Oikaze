@@ -272,6 +272,58 @@ final class SoyokazeUiTest extends TestCase
         unset($_ENV['OIKAZE_ENABLE_UI'], $_ENV['OIKAZE_DEBUG'], $_SERVER['OIKAZE_ENABLE_UI'], $_SERVER['OIKAZE_DEBUG']);
     }
 
+    /** M93: model フォームにクラス名指定フィールドが出る。 */
+    public function testUiModelFormHasClassField(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('GET', '/soyokaze/form/model', ['Accept' => 'text/html']),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertSame(200, $response->getStatusCode(), $body);
+        self::assertStringContainsString('args[model]', $body);
+        self::assertStringContainsString('Model class', $body);
+
+        \Oikaze\Support\Env::reset();
+    }
+
+    /** M93: model 生成でクラス名オーバーライド(ファイル名もクラス名も変わる)。 */
+    public function testUiModelClassOverride(): void
+    {
+        $hub = $this->hub();
+        $files = $hub->dryRun('model', ['table' => 'messages', 'out' => $this->publishDir, 'model' => 'MessageV2']);
+        self::assertNotEmpty($files);
+        self::assertNotEmpty(array_filter(
+            $files,
+            static fn ($f): bool => str_ends_with($f->path, '/MessageV2.php'),
+        ));
+        $codeField = (string) $files[0]->content;
+        self::assertStringContainsString('class MessageV2', $codeField);
+        self::assertStringContainsString("'messages'", $codeField);
+    }
+
+    /** M93: 不正なクラス名は 400 + ヒント。 */
+    public function testUiModelInvalidClassNameReturns400(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('POST', '/soyokaze/preview/model', ['Accept' => 'text/html'])
+                ->withParsedBody(['args' => ['table' => 'messages', 'out' => $this->publishDir, 'model' => 'Message\Draft']]),
+        );
+
+        self::assertSame(400, $response->getStatusCode(), (string) $response->getBody());
+        self::assertStringContainsString('短いクラス名', (string) $response->getBody());
+
+        \Oikaze\Support\Env::reset();
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)
