@@ -736,3 +736,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M96** | `UrlResolver` のネスト コントローラー解決(`/admin/messages`)+ crud のサブディレクトリ出力(namespace/ファイル/view/ROUTE)+ `Inflector::pluralize` 冪等化 | ✅ 完了(2026-12-26): 754 tests / 3571 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/46-subdir-url-crud-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## crud のコントローラー名は入力をそのまま（M97）— **document/47-controller-name-as-is-plan.md**
+
+基準状態: v1.4.6(M96 スタック)。ユーザー指摘: 明示指定の plural 化は不必要。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M97** | 明示コントローラー名は入力をそのまま(`post` → `PostController` + `/post`)/空欄時のみ従来の plural 化 | 📝 計画(実装中) |
+
+- 品質基準は既存と同一。完了時はこの表と `document/47-controller-name-as-is-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

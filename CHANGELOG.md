@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Soyokaze: **crud のコントローラー名は明示指定をそのまま使用(M97)** —
+  controller 名を指定した場合、**入力をそのまま**(plural 化しない)採用:
+  `post` → `PostController` + `/post`・`admin/posts` → admin/ 配下
+  `PostsController` + `/admin/posts`。テーブル名からの自動決定(空欄時)は従来
+  どおり複数形を維持。SearchModel/ラベル名は引き続きテーブル由来
+
+
 ### Added
 - Soyokaze/Base: **UrlResolver のサブディレクトリ コントローラー(M96)** —
   `/admin/messages` が `controllers/admin/MessagesController`
