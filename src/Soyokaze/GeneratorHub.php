@@ -71,7 +71,14 @@ final class GeneratorHub
                 withRelations: $this->boolConf($args, 'relations', true),
                 dateFilter: $this->boolConf($args, 'date-filter', true),
                 i18n: $this->boolConf($args, 'i18n', false),
-            ))->generate($this->resolveModel($args)),
+            ))->generate(
+                $this->resolveModel($args),
+                // M95: コントローラー名(=URL 生成)を明示指定できる。空欄は従来どおり
+                // テーブル名由来(例: /posts)
+                is_scalar($args['controller'] ?? null) && ((string) $args['controller']) !== ''
+                    ? (string) $args['controller']
+                    : null,
+            ),
             'api' => (new ApiGenerator(
                 $this->connection,
                 $outDir . '/controllers/api',
@@ -237,6 +244,30 @@ final class GeneratorHub
      * @param array<string, mixed> $args
      * @return class-string<ActiveRecord>
      */
+    /** M95: args から appNamespace を推定(out の basename → ucfirst・--namespace 優先)。 */
+    /**
+     * @param array<string, mixed> $args
+     */
+    private function appNamespaceFromArgs(array $args): string
+    {
+        return (string) ($this->conf($args, 'namespace', null)
+            ?? ucfirst(basename((string) ($this->conf($args, 'out', 'app') ?? 'app'))));
+    }
+
+    /** M95: model-namespace の標準解決(未指定は appNamespace/models)。 */
+    /**
+     * @param array<string, mixed> $args
+     */
+    private function modelNamespaceFromArgs(array $args): string
+    {
+        return $this->conf($args, 'model-namespace', null)
+            ?? $this->appNamespaceFromArgs($args) . '\\models';
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     * @return class-string<\Oikaze\Db\ActiveRecord>
+     */
     private function resolveModel(array $args): string
     {
         $model = $args['model'] ?? null;
@@ -244,7 +275,7 @@ final class GeneratorHub
         if (is_string($model) && $model !== '') {
             // 短いクラス名(バックスラッシュ無し)は model-namespace 配下で解決(M91)
             if (!str_contains($model, '\\')) {
-                $model = ($this->conf($args, 'model-namespace', 'App\\models') ?? 'App\\models') . '\\' . $model;
+                $model = $this->modelNamespaceFromArgs($args) . '\\' . $model;
             }
             $model = ltrim($model, '\\');
 
@@ -268,8 +299,7 @@ final class GeneratorHub
 
         // table → モデル命名規約で解決
         $table = $args['table'] ?? throw new \Oikaze\Base\InvalidConfigException('table or model is required.');
-        $ns = $this->conf($args, 'model-namespace', 'App\\models');
-        $class = $ns . '\\' . Inflector::modelClass((string) $table);
+        $class = $this->modelNamespaceFromArgs($args) . '\\' . Inflector::modelClass((string) $table);
 
         if (!class_exists($class)) {
             $this->requireModelFile($class, $args);
