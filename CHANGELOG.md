@@ -5,6 +5,17 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Soyokaze/Web: **生成 out の既定値が雛形名を返し二重ディレクトリになる問題(M98)** —
+  `defaultOut()` はアプリルートの**名前**('myapp')を返していたが、out は CWD 相対
+  パスとして解決されるため、アプリ CWD で生成すると `myapp/myapp/controllers/...` の
+  ように二重に配置された(PSR-4 から外れて 404 の原因)。
+  **CWD==アプリルートなら `.`**・下位なら相対パスを返すよう修正。
+  あわせて `UiController::hub()` がアプリの controllerNamespace/viewPath を
+  GeneratorHub へ渡す(out='.' でも namespace 解決が正しくなる)
+
 ## [v1.4.7] - 2026-12-26
 
 **M96〜M97 crud URL のサブディレクトリ(admin/messages)+ 明示コントローラー名は入力そのまま。754 tests / 3571 assertions・PHPStan level 8 ゼロ。**
@@ -360,6 +371,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.7...HEAD
 [v1.4.7]: https://github.com/kiyotchi/Oikaze/compare/v1.4.6...v1.4.7
 [v1.4.6]: https://github.com/kiyotchi/Oikaze/compare/v1.4.5...v1.4.6
 [v1.4.5]: https://github.com/kiyotchi/Oikaze/compare/v1.4.4...v1.4.5
