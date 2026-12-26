@@ -445,6 +445,76 @@ final class SoyokazeUiTest extends TestCase
         self::assertSame($db1, $app->container->get(Connection::class));
     }
 
+    /** M101: 生成 crud は main レイアウト + パンくず付きで描画される。 */
+    public function testUiCrudPageRendersWithMainLayoutAndBreadcrumbs(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        \Oikaze\Support\Env::reset();
+
+        // layout(main) を publishDir に用意(M101 経由の breadcrumbs 出力を検証)
+        $layoutsDir = $this->publishDir . '/views/layouts';
+        mkdir($layoutsDir, 0777, true);
+        file_put_contents($layoutsDir . '/main.php', '<?php echo \Oikaze\View\Breadcrumbs::widget($breadcrumbs ?? []); ?><?= $content; ?>');
+
+        $hub = $this->hub();
+        $crud = $hub->dryRun('crud', ['table' => 'messages', 'out' => $this->publishDir]);
+        $hub->apply($crud, array_map(static fn ($f) => $f->path, $crud), force: true);
+
+        // require: 生成コントローラー/モデル
+        $controllerFile = '';
+        foreach ($crud as $file) {
+            if (str_contains($file->path, 'controllers')) {
+                $controllerFile = $file->path;
+            }
+        }
+        require $controllerFile;
+        // SearchModel も同時に読み込む(生成ファイルで composer autoload に未登録のため)
+        $searchFile = '';
+        foreach ($crud as $file) {
+            if (str_contains($file->path, 'Search')) {
+                $searchFile = $file->path;
+            }
+        }
+        if ($searchFile !== '') {
+            require $searchFile;
+        }
+        $controllerClass = null;
+        foreach (\get_declared_classes() as $cls) {
+            if (str_contains($cls, '\\controllers\\') && str_ends_with($cls, 'MessagesController')) {
+                $controllerClass = $cls;
+                break;
+            }
+        }
+        self::assertNotNull($controllerClass);
+
+        // コントローラー名は messages(テーブル由来・plural)で /messages
+        $app = new \Oikaze\Web\Application(
+            controllerNamespace: $this->namespace . '\\generatedcrud',
+            config: [
+                'viewPath' => $this->publishDir . '/views',
+                'components' => [
+                    Connection::class => $this->db,
+                    \Oikaze\Web\UrlResolver::class => [
+                        'class' => \Oikaze\Web\UrlResolver::class,
+                        'controllerNamespace' => $this->namespace . '\\generatedcrud',
+                        'classMap' => ['messages' => $controllerClass],
+                    ],
+                ],
+            ],
+        );
+        $response = $app->handle(
+            RequestFactory::create('GET', '/messages', ['Accept' => 'text/html']),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertSame(200, $response->getStatusCode(), $body);
+        self::assertStringContainsString('aria-label="breadcrumb"', $body); // パンくず(M101)
+        self::assertStringContainsString('nav', $body);
+
+        \Oikaze\Support\Env::reset();
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
     }

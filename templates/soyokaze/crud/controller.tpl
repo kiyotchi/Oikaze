@@ -17,6 +17,8 @@ use Psr\Http\Message\ServerRequestInterface;
 
 final class %CONTROLLER_CLASS%Controller extends Controller
 {
+    /** M101: 既定は main レイアウト(コントローラー単位で差し替え可。null=レイアウト無し) */
+    public ?string $layout = 'main';
     use GridEditTrait;
 
     private const MODEL = '%MODEL%';
@@ -30,6 +32,9 @@ final class %CONTROLLER_CLASS%Controller extends Controller
 
     public function actionIndex(?ServerRequestInterface $request = null): string
     {
+        $this->breadcrumbs = ['Home' => '/', %LBL_LIST% => null];
+        $this->app->view->setTitle(%LBL_LIST%);
+
         $search = new %SEARCH_CLASS_FULL%;
         $params = (array) ($request?->getQueryParams() ?? []);
         $query = $search->search($params);
@@ -70,7 +75,9 @@ final class %CONTROLLER_CLASS%Controller extends Controller
     public function actionView(int $id): string
     {
         $item = (self::MODEL)::findOne($id) ?? throw new HttpException(404, %NOT_FOUND%);
-        $this->layout = null;
+        // M101: パンくず(layout へ自動出力)+ ページタイトル
+        $this->breadcrumbs = ['Home' => '/', %LBL_LIST% => self::ROUTE, %SINGULAR% => null];
+        $this->app->view->setTitle(%SINGULAR%);
 
         return $this->render('view', ['item' => $item, 'route' => self::ROUTE]);
     }
