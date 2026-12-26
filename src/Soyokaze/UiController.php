@@ -256,6 +256,27 @@ final class UiController extends Controller
             throw $this->preflight($e);
         }
         $written = $hub->apply($files, $selected, force: true);
+        $writtenPaths = [];
+        foreach ($files as $file) {
+            if (in_array($file->path, $selected, true) || count($selected) === 0) {
+                $writtenPaths[] = $file->path;
+            }
+        }
+
+        // M92: HTML UI からは結果ページ(JSON API は従来どおり JSON)
+        $accept = (string) ($request?->getHeaderLine('Accept') ?? '');
+        if (str_contains($accept, 'text/html')) {
+            $html = $this->app->view->renderFile(
+                $this->tpl('applied'),
+                [
+                    'generator' => $generator,
+                    'written' => $written,
+                    'writtenPaths' => array_slice($writtenPaths, 0, 50),
+                ],
+            );
+
+            return $this->asText($html, 'text/html; charset=UTF-8');
+        }
 
         return $this->asJson([
             'written' => $written,

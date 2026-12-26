@@ -236,6 +236,42 @@ final class SoyokazeUiTest extends TestCase
         self::assertNotEmpty(array_filter($files, static fn ($f): bool => str_contains($f->path, 'controllers')));
     }
 
+    /** M92: apply は HTML UI からは結果ページを返す(JSON は従来どおり)。 */
+    public function testUiApplyReturnsResultPageForHtml(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        \Oikaze\Support\Env::reset();
+
+        $hub = $this->hub();
+        $files = $hub->dryRun('model', ['table' => 'messages', 'out' => $this->publishDir]);
+        $path = $files[0]->path;
+
+        $response = $this->app()->handle(
+            RequestFactory::create('POST', '/soyokaze/apply/model', ['Accept' => 'text/html'])
+                ->withParsedBody(['args' => ['table' => 'messages', 'out' => $this->publishDir], 'selected' => [$path]]),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertSame(200, $response->getStatusCode(), $body);
+        self::assertStringContainsString('適用完了', $body);
+        self::assertStringContainsString($path, $body);
+        self::assertStringContainsString('composer dump-autoload', $body);
+
+        // JSON クライアントは従来どおり
+        $json = $this->app()->handle(
+            RequestFactory::create('POST', '/soyokaze/apply/model', ['Accept' => 'application/json'])
+                ->withParsedBody(['args' => ['table' => 'messages', 'out' => $this->publishDir], 'selected' => [$path]]),
+        );
+        self::assertSame(200, $json->getStatusCode());
+        self::assertStringContainsString('"written"', (string) $json->getBody());
+
+        \putenv('OIKAZE_ENABLE_UI');
+        \putenv('OIKAZE_DEBUG');
+        \Oikaze\Support\Env::reset();
+        unset($_ENV['OIKAZE_ENABLE_UI'], $_ENV['OIKAZE_DEBUG'], $_SERVER['OIKAZE_ENABLE_UI'], $_SERVER['OIKAZE_DEBUG']);
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)
