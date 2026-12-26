@@ -1,0 +1,122 @@
+# 19. マイグレーション(M87)
+
+DB スキーマの変更を PHP クラスで管理するマイグレーションの操作ガイド。
+`Oikaze\Db\Migration` の API と `migrate` コマンド群を**ここだけで完結**するようにまとめました。
+
+前提: DB 接続は CLI 共通の `OIKAZE_DB_DSN`(`.env` または `--config=ファイル`)を使います。
+雛形アプリでは `.env` に設定済み。
+
+## 19.1 コマンド一覧(M87)
+
+| コマンド | 内容 |
+|---|---|
+| `migrate/create --name=<名前>` | 雛形クラスを出力: `migrations/M<12桁時刻>_<名前>.php`(クラス名=ファイル名) |
+| `migrate --path=ディレクトリ` | 未適用を**全件**適用(既定) |
+| `migrate --up=N` | 未適用のうち **N 件だけ**適用 |
+| `migrate --down=N` | 適用済みを**新しいものから N 件**ロールバック |
+| `migrate --history` | 適用済み / 未適用の一覧表示 |
+| `migrate:fresh` | 全ロールバック + 再適用(開発用リセット) |
+
+`--path` はすべてのサブコマンドで共通(`new` 雛形は `migrations/` を既定にしています)。
+Docker 実行時は `docker compose exec web php ../vendor/bin/oikaze migrate --path=migrations ...` の形。
+DB が未設定のまま実行すると、`.env` の `OIKAZE_DB_DSN` も `--config` も無くエラーになります。
+
+## 19.2 雛形の作成(migrate/create)
+
+```bash
+php ../vendor/bin/oikaze migrate/create --name=create_posts
+# → 作成  migrations/M261226123456_create_posts.php
+```
+
+- 名前の不正文字は `_` に置換されます(`create Posts!` → `create_posts_`)。
+- **クラス名はファイル名と同一**。適用済みのマイグレーションはリネーム不可です。
+- 同名ファイルが既に存在する場合は上書きせず `skip` 表示(exit 1)。`--force` 付き実行で上書き。
+- `soyokaze migration --name=...` と同一テンプレート/規約(soyokaze 版はジェネレータ
+  パイプライン用・`migrate/create` は単発向け)。
+
+## 19.3 書き方(`Oikaze\Db\Migration`)
+
+```php
+<?php
+
+declare(strict_types=1);
+
+final class M261226123456_create_posts extends \Oikaze\Db\Migration
+{
+    public function up(): void
+    {
+        $this->createTable('posts', [
+            'id' => $this->primaryKey(),
+            'title' => $this->string(200)->notNull(),
+            'body' => $this->text(),
+            'status' => $this->integer()->notNull()->defaultValue(1),
+            'created_at' => $this->dateTime(),
+        ]);
+
+        $this->createIndex('idx_posts_status', 'posts', ['status']);
+
+        $this->createTable('comments', [
+            'id' => $this->bigPrimaryKey(),
+            'post_id' => $this->integer()->notNull(),
+            'body' => $this->text(),
+        ]);
+        $this->addForeignKey('fk_comments_post', 'comments', ['post_id'], 'posts', ['id'], 'CASCADE');
+    }
+
+    public function down(): void
+    {
+        $this->dropForeignKey('fk_comments_post', 'comments');
+        $this->dropTable('comments');
+        $this->dropTable('posts');
+    }
+}
+```
+
+### このクラスで使える API
+
+| 種類 | メソッド |
+|---|---|
+| テーブル | `createTable($table, $columns)` / `dropTable($table)` |
+| 列の追加・変更 | `addColumns($table, $columns)` / `renameColumn($table, $old, $new)` / `renameTable($table, $new)` |
+| インデックス | `createIndex($name, $table, $columns, bool $unique = false)` |
+| 外部キー | `addForeignKey($name, $table, $columns, $refTable, $refColumns, $onDelete = 'CASCADE')` / `dropForeignKey($name, $table)` |
+| データ操作 | `execute($sql, $params)` / `insert($table, $row)` |
+| 列ビルダー | `primaryKey()`・`bigPrimaryKey()`・`stringPrimaryKey()`・`integerPrimaryKey()`・`string($len)`・`text()`・`integer()`・`bigInteger()`・`boolean()`・`decimal($precision, $scale)`・`float()`・`dateTime()`・`date()`・`time()`・`json()`・`softDeletes()` |
+| ビルダー修飾 | `notNull()` / `defaultValue($v)` / `unique()` |
+| ソフト削除 | `softDeletes()`(`deleted_at int null` 相当列。モデル側は `SoftDeletes` ビヘイビア) |
+
+MySQL/MariaDB の DDL は暗黙コミットなので、1 migration = 複数 DDL でも
+`Migrator` は履歴行をトランザクション外で書き込みます(コンテナ内実行時も同様)。
+
+## 19.4 実行
+
+```bash
+# 一覧を確認
+php ../vendor/bin/oikaze migrate --history
+
+# 全件適用
+php ../vendor/bin/oikaze migrate
+
+# N 件だけ適用(段階的に進めたいとき)
+php ../vendor/bin/oikaze migrate --up=1
+
+# N 件戻す(新しいものから)
+php ../vendor/bin/oikaze migrate --down=1
+
+# 適用のやり直し(開発用)
+php ../vendor/bin/oikaze migrate:fresh
+```
+
+- 未適用がない場合は「新しいマイグレーションはありません」(en: `No new migrations`)。
+- `--down=N` で戻したバージョンは、次の `migrate` で再度適用されます(履歴は `migration` テーブル)。
+
+## 19.5 とモデル/CRUD の連携
+
+スキーマを決めたらモデル/CRUD へ流用できます:
+
+```bash
+php ../vendor/bin/oikaze soyokaze model --table=posts
+php ../vendor/bin/oikaze soyokaze crud --table=posts
+```
+
+(生成クラスの autoload 反映は `composer dump-autoload`)

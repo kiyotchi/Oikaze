@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>19. マイグレーション(M87) — Oikaze guide</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="guide-layout">
+    <aside class="guide-sidebar">
+        <a class="guide-brand" href="../index.html">Oikaze guide</a>
+        <ul class="guide-toc"><li><a href="../index.html">ホーム</a></li><li><a href="../startup.html">スタートアップガイド</a></li><li><a href="../../user-guide/00-toc.html">利用ガイド 目次</a></li><li><a href="../../user-guide/01-install-and-config.html">インストールと設定</a></li><li><a href="../../user-guide/02-routing-and-controllers.html">ルーティングとコントローラ</a></li><li><a href="../../user-guide/03-views-and-tailwind.html">ビューと Tailwind</a></li><li><a href="../../user-guide/04-database-and-active-record.html">DB と ActiveRecord</a></li><li><a href="../../user-guide/05-validation-and-forms.html">バリデーションとフォーム</a></li><li><a href="../../user-guide/06-auth-and-security.html">認証とセキュリティ</a></li><li><a href="../../user-guide/07-cache-and-events.html">キャッシュとイベント</a></li><li><a href="../../user-guide/08-queue-and-scheduler.html">キューとスケジューラ</a></li><li><a href="../../user-guide/09-mail-and-notifications.html">メールと通知</a></li><li><a href="../../user-guide/10-storage.html">ストレージ(M46)</a></li><li><a href="../../user-guide/11-modules-and-plugins.html">モジュールと拡張</a></li><li><a href="../../user-guide/12-cli-commands.html">CLI コマンド(bin/oikaze 全コマンド)</a></li><li><a href="../../user-guide/13-soyokaze-generators.html">Soyokaze ジェネレータ(Gii 相当)</a></li><li><a href="../../user-guide/14-spa.html">SPA(M32〜M34)</a></li><li><a href="../../user-guide/15-ai-integration.html">AI 連携(M7)</a></li><li><a href="../../user-guide/16-testing.html">テスティング(M41)</a></li><li><a href="../../user-guide/17-cookbook.html">Cookbook(実務レシピ)</a></li><li><a href="../../user-guide/18-helpers.html">ヘルパー</a></li><li><a href="../../user-guide/19-migrations.html">19. マイグレーション(M87)</a></li></ul>
+    </aside>
+    <main class="guide-content">
+        <nav class="guide-crumbs">19. マイグレーション(M87)</nav>
+        <article>
+<h2>19. マイグレーション(M87)</h2>
+<p>DB スキーマの変更を PHP クラスで管理するマイグレーションの操作ガイド。 <code>Oikaze\Db\Migration</code> の API と <code>migrate</code> コマンド群を<strong>ここだけで完結</strong>するようにまとめました。</p>
+<p>前提: DB 接続は CLI 共通の <code>OIKAZE_DB_DSN</code>(<code>.env</code> または <code>--config=ファイル</code>)を使います。 雛形アプリでは <code>.env</code> に設定済み。</p>
+<h3>19.1 コマンド一覧(M87)</h3>
+<table><thead><tr><th>コマンド</th><th>内容</th></tr></thead><tbody><tr><td><code>migrate/create --name=&lt;名前&gt;</code></td><td>雛形クラスを出力: `migrations/M&lt;12桁時刻&gt;_&lt;名前&gt;.php`(クラス名=ファイル名)</td></tr><tr><td><code>migrate --path=ディレクトリ</code></td><td>未適用を**全件**適用(既定)</td></tr><tr><td><code>migrate --up=N</code></td><td>未適用のうち **N 件だけ**適用</td></tr><tr><td><code>migrate --down=N</code></td><td>適用済みを**新しいものから N 件**ロールバック</td></tr><tr><td><code>migrate --history</code></td><td>適用済み / 未適用の一覧表示</td></tr><tr><td><code>migrate:fresh</code></td><td>全ロールバック + 再適用(開発用リセット)</td></tr></tbody></table>
+<p><code>--path</code> はすべてのサブコマンドで共通(<code>new</code> 雛形は <code>migrations/</code> を既定にしています)。 Docker 実行時は <code>docker compose exec web php ../vendor/bin/oikaze migrate --path=migrations ...</code> の形。 DB が未設定のまま実行すると、<code>.env</code> の <code>OIKAZE_DB_DSN</code> も <code>--config</code> も無くエラーになります。</p>
+<h3>19.2 雛形の作成(migrate/create)</h3>
+<pre><code>php ../vendor/bin/oikaze migrate/create --name=create_posts
+# → 作成  migrations/M261226123456_create_posts.php</code></pre>
+<ul><li>名前の不正文字は <code>_</code> に置換されます(<code>create Posts!</code> → <code>create_posts_</code>)。</li><li><strong>クラス名はファイル名と同一</strong>。適用済みのマイグレーションはリネーム不可です。</li><li>同名ファイルが既に存在する場合は上書きせず <code>skip</code> 表示(exit 1)。<code>--force</code> 付き実行で上書き。</li><li><code>soyokaze migration --name=...</code> と同一テンプレート/規約(soyokaze 版はジェネレータ</li></ul>
+<p>  パイプライン用・<code>migrate/create</code> は単発向け)。</p>
+<h3>19.3 書き方(<code>Oikaze\Db\Migration</code>)</h3>
+<pre><code>&lt;?php
+
+declare(strict_types=1);
+
+final class M261226123456_create_posts extends \Oikaze\Db\Migration
+{
+    public function up(): void
+    {
+        $this-&gt;createTable(&#039;posts&#039;, [
+            &#039;id&#039; =&gt; $this-&gt;primaryKey(),
+            &#039;title&#039; =&gt; $this-&gt;string(200)-&gt;notNull(),
+            &#039;body&#039; =&gt; $this-&gt;text(),
+            &#039;status&#039; =&gt; $this-&gt;integer()-&gt;notNull()-&gt;defaultValue(1),
+            &#039;created_at&#039; =&gt; $this-&gt;dateTime(),
+        ]);
+
+        $this-&gt;createIndex(&#039;idx_posts_status&#039;, &#039;posts&#039;, [&#039;status&#039;]);
+
+        $this-&gt;createTable(&#039;comments&#039;, [
+            &#039;id&#039; =&gt; $this-&gt;bigPrimaryKey(),
+            &#039;post_id&#039; =&gt; $this-&gt;integer()-&gt;notNull(),
+            &#039;body&#039; =&gt; $this-&gt;text(),
+        ]);
+        $this-&gt;addForeignKey(&#039;fk_comments_post&#039;, &#039;comments&#039;, [&#039;post_id&#039;], &#039;posts&#039;, [&#039;id&#039;], &#039;CASCADE&#039;);
+    }
+
+    public function down(): void
+    {
+        $this-&gt;dropForeignKey(&#039;fk_comments_post&#039;, &#039;comments&#039;);
+        $this-&gt;dropTable(&#039;comments&#039;);
+        $this-&gt;dropTable(&#039;posts&#039;);
+    }
+}</code></pre>
+<h4>このクラスで使える API</h4>
+<table><thead><tr><th>種類</th><th>メソッド</th></tr></thead><tbody><tr><td>テーブル</td><td>`createTable($table, $columns)` / `dropTable($table)`</td></tr><tr><td>列の追加・変更</td><td>`addColumns($table, $columns)` / `renameColumn($table, $old, $new)` / `renameTable($table, $new)`</td></tr><tr><td>インデックス</td><td><code>createIndex($name, $table, $columns, bool $unique = false)</code></td></tr><tr><td>外部キー</td><td>`addForeignKey($name, $table, $columns, $refTable, $refColumns, $onDelete = &#039;CASCADE&#039;)` / `dropForeignKey($name, $table)`</td></tr><tr><td>データ操作</td><td>`execute($sql, $params)` / `insert($table, $row)`</td></tr><tr><td>列ビルダー</td><td>`primaryKey()`・`bigPrimaryKey()`・`stringPrimaryKey()`・`integerPrimaryKey()`・`string($len)`・`text()`・`integer()`・`bigInteger()`・`boolean()`・`decimal($precision, $scale)`・`float()`・`dateTime()`・`date()`・`time()`・`json()`・`softDeletes()`</td></tr><tr><td>ビルダー修飾</td><td>`notNull()` / `defaultValue($v)` / `unique()`</td></tr><tr><td>ソフト削除</td><td>`softDeletes()`(`deleted_at int null` 相当列。モデル側は `SoftDeletes` ビヘイビア)</td></tr></tbody></table>
+<p>MySQL/MariaDB の DDL は暗黙コミットなので、1 migration = 複数 DDL でも <code>Migrator</code> は履歴行をトランザクション外で書き込みます(コンテナ内実行時も同様)。</p>
+<h3>19.4 実行</h3>
+<pre><code># 一覧を確認
+php ../vendor/bin/oikaze migrate --history
+
+# 全件適用
+php ../vendor/bin/oikaze migrate
+
+# N 件だけ適用(段階的に進めたいとき)
+php ../vendor/bin/oikaze migrate --up=1
+
+# N 件戻す(新しいものから)
+php ../vendor/bin/oikaze migrate --down=1
+
+# 適用のやり直し(開発用)
+php ../vendor/bin/oikaze migrate:fresh</code></pre>
+<ul><li>未適用がない場合は「新しいマイグレーションはありません」(en: <code>No new migrations</code>)。</li><li><code>--down=N</code> で戻したバージョンは、次の <code>migrate</code> で再度適用されます(履歴は <code>migration</code> テーブル)。</li></ul>
+<h3>19.5 とモデル/CRUD の連携</h3>
+<p>スキーマを決めたらモデル/CRUD へ流用できます:</p>
+<pre><code>php ../vendor/bin/oikaze soyokaze model --table=posts
+php ../vendor/bin/oikaze soyokaze crud --table=posts</code></pre>
+<p>(生成クラスの autoload 反映は <code>composer dump-autoload</code>)</p>
+        </article>
+        <nav class="guide-pager"><a class="nav-link" href="../user-guide/18-helpers.html">← 18-helpers</a><span class="nav-link muted">次のページ →</span></nav>
+    </main>
+</div>
+</body>
+</html>

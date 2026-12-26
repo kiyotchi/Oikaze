@@ -24,9 +24,12 @@ final class Migrator
     }
 
     /**
+     * Applies pending migrations in ascending order.
+     *
+     * @param int $limit apply at most this many pending migrations (0 = all)
      * @return list<string> versions applied by this call
      */
-    public function up(): array
+    public function up(int $limit = 0): array
     {
         $this->ensureHistoryTable();
 
@@ -48,6 +51,9 @@ final class Migrator
             });
 
             $applied[] = $version;
+            if ($limit > 0 && count($applied) >= $limit) {
+                break;
+            }
         }
 
         return $applied;

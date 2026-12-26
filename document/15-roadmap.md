@@ -636,3 +636,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M86** | `templates/soyokaze/ui` form/preview の `Html` import 修正(v1.4.1 の 500)+ `rbac/grant` コマンド新設(ロール/権限自動作成)+ 雛形 front controller へ AuthManager 既定配線 + README/guide 13 章の有効化手順書き直し | ✅ 完了(2026-12-26): 735 tests / 3484 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/36-soyokaze-ui-readme-rbac-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## マイグレーション CLI の個別操作(migrate/create・--up=N・--history)（M87）— **document/37-migrate-cli-plan.md**
+
+基準状態: v1.4.1(M85/M86 スタック)。ユーザー報告: マイグレーションの個別作成/個別 up が CLI に無い。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M87** | `migrate/create --name=`・`migrate --up=N`・`migrate --history`(Migrator::up に limit)+ マイグレーション専用ドキュメント(guide 19 章)新設 | ✅ 完了(2026-12-26): 738 tests / 3506 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/37-migrate-cli-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

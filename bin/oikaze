@@ -41,6 +41,7 @@ $console = new Application([
     'db/migrate' => MigrateCommand::class,
     'migrate' => MigrateCommand::class,
     'migrate:fresh' => MigrateFreshCommand::class,
+    'migrate/create' => \Oikaze\Console\MigrateCreateCommand::class,
     'route/list' => RouteListCommand::class,
     'db/seed' => DbSeedCommand::class,
     'doc/build-guide' => DocBuildGuideCommand::class,

@@ -29,6 +29,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `composer dump-autoload` の 4 ステップでたどれるよう書き直し(DBeaver での確認先と
   403 時の切り分けを追記)。guide 利用ガイド 13 章も同様に更新
 
+### Added
+- Console: **`migrate/create`・`migrate --up=N`・`migrate --history`(M87)** —
+  マイグレーションの個別操作を CLI に追加。`migrate/create --name=create_posts` で
+  `migrations/M<12桁時刻>_<名前>.php` の雛形を生成(`soyokaze migration` と同一テンプレート・
+  既存時は skip・`--force` で上書き)。`--up=N` で未適用のうち N 件だけ適用
+  (`Migrator::up()` に limit 引数)。`--history` で適用済み/未適用の一覧表示。
+  従来の `--down=N` は維持。テスト(MigrateCommandTest 3 件)
+- Docs: **マイグレーション専用ガイド(guide 利用ガイド 19 章)を新設(M87)** —
+  コマンド一覧・雛形作成・`Oikaze\Db\Migration` API・実行・モデル/CRUD 連携を
+  1 ページに完結化。目次にも追加
+
 ### Fixed
 - Soyokaze/Web: **Soyokaze UI の form/preview 画面が 500(`Class "Html" not found`)(M86)** —
   v1.4.1 の `templates/soyokaze/ui/form.tpl`・`preview.tpl` に `use \Oikaze\Web\Html;`
