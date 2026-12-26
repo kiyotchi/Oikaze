@@ -27,7 +27,7 @@
 <pre><code>bin/oikaze new MyApp --spa
 cd MyApp
 composer dump-autoload</code></pre>
-<p><code>new</code> は <code>public/index.php</code>・フロントコントローラ・<code>.env</code>・SiteController・Tailwind エントリ・SPA 雛形(runtime + pages)を生成し、最寄りの composer.json へ PSR-4 を追記します。あわせて <strong><code>README.md</code></strong>(クイックスタート + Soyokaze の使い方)・<strong><code>.gitignore</code></strong>(vendor/runtime/.env + OS/IDE 除け)・<strong><code>docker-compose.yml</code></strong>(開発環境サンプル: PHP + Mailpit。MariaDB はコメント欄)も <code>--spa</code> 有無にかかわらず出力します。</p>
+<p><code>new</code> は <code>public/index.php</code>・フロントコントローラ・<code>.env</code>・SiteController・Tailwind エントリ・SPA 雛形(runtime + pages)を生成し、最寄りの composer.json へ PSR-4 を追記します。あわせて <strong><code>README.md</code></strong>(クイックスタート + Soyokaze の使い方)・<strong><code>.gitignore</code></strong>(vendor/runtime/.env/db data + OS/IDE 除け)・<strong><code>docker-compose.yml</code></strong>(開発環境: PHP + MariaDB(<code>./db/data</code> に永続化)+ Mailpit)と <strong><code>docker/php/Dockerfile</code></strong>(pdo_mysql 有効化)も出力します。</p>
 <h3>4. 起動する</h3>
 <pre><code>bin/oikaze serve
 # → http://localhost:8080 (Hello ページ + /site/info)</code></pre>

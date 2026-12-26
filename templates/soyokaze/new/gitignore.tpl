@@ -3,6 +3,7 @@
 /vendor/
 /node_modules/
 /runtime/
+/db/data/
 .env
 
 # OS

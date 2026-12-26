@@ -5,6 +5,37 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Console: **`new` 雛形の docker compose 改訂(M82)** — MariaDB を既定構成にして
+  データをホストに永続化(`./db/data:/var/lib/mysql`・`./db/conf:/etc/mysql/conf.d`・
+  `./db/init:/docker-entrypoint-initdb.d`)。web は `build: ./docker/php` の
+  pdo_mysql 有効化イメージ(Dockerfile を生成)、DSN は
+  `mysql:host=db;dbname=oikaze`。SQLite 切替手順・`3306` ポート公開はコメントで案内。
+  `.gitignore` に `/db/data/` 追加。README の Docker 手順(`up -d --build`・
+  `docker compose exec web ... migrate --path=migrations`)を更新
+- Console/Soyokaze: **Soyokaze Web UI の雛形配線 + ドキュメント(M81)** — `oikaze new` 生成の
+  フロントコントローラに `classMap`(`'soyokaze' => UiController::class`)・`UiAccess`
+  ミドルウェア・`Connection` コンポーネント(`OIKAZE_DB_DSN` 系の環境変数から構築)を
+  追加。`UiAccess` は既定 403 のままなので挙動は不変(有効化は `OIKAZE_ENABLE_UI=true`
+  + `OIKAZE_DEBUG=true`)。生成 README に「Soyokaze Web UI」節、利用ガイド 13 章に
+  「Web UI(/soyokaze)」節(有効化条件・配線例・preview/apply の流れ)を新設。
+  `UiAccess` ミドルウェアの実 E2E(Packagist から実インストールした雛形で動作確認)を追加
+
+### Fixed
+- Console: **`new` 雛形の vendor パス(M82)** — アプリルートが composer プロジェクト
+  ルート自身のとき(composer プロジェクト直下への `new .` 等)、フロントコントローラが
+  誤った `'../vendor'` を参照して `require(/app/../vendor/autoload.php)` で
+  Fatal error になっていた。vendor がアプリ内にある場合は相対パス(`'vendor'`)を返すよう
+  修正。`patchComposerJson()` もアプリ基点で最寄り composer.json を探し、ルート配置の
+  PSR-4 は `'./'` で登録。docker compose 併用時の起動不能を解消
+- Soyokaze: **`UiAccess` をパススコープ化(M81)** — `process()` が無効時に
+  `/soyokaze` 以外のすべてのリクエスト(ホームページ含む)を 403 にしていたため、
+  ミドルウェアをグローバル配線した雛形が丸ごと死ぬ問題を修正。ガード対象は
+  `/soyokaze` 配下(pretty URL と `?r=` の両形式)のみ。既存の `/soyokaze` ガード挙動・
+  RBAC fail-closed は変更なし。テスト追加(RbacAccessTest::testUiAccessIgnoresNonSoyokazePaths)
+
 ## [v1.3.0] - 2026-12-24
 
 **M80 `new` 雛形の充実(README/.gitignore/docker-compose 生成 + .env)。**
@@ -129,6 +160,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.3.0...HEAD
 [v1.3.0]: https://github.com/kiyotchi/Oikaze/compare/v1.2.0...v1.3.0
 [v1.2.0]: https://github.com/kiyotchi/Oikaze/compare/v1.1.0...v1.2.0
 [v1.1.0]: https://github.com/kiyotchi/Oikaze/compare/v1.0.0...v1.1.0

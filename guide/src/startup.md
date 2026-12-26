@@ -28,7 +28,7 @@ cd MyApp
 composer dump-autoload
 ```
 
-`new` は `public/index.php`・フロントコントローラ・`.env`・SiteController・Tailwind エントリ・SPA 雛形(runtime + pages)を生成し、最寄りの composer.json へ PSR-4 を追記します。あわせて **`README.md`**(クイックスタート + Soyokaze の使い方)・**`.gitignore`**(vendor/runtime/.env + OS/IDE 除け)・**`docker-compose.yml`**(開発環境サンプル: PHP + Mailpit。MariaDB はコメント欄)も `--spa` 有無にかかわらず出力します。
+`new` は `public/index.php`・フロントコントローラ・`.env`・SiteController・Tailwind エントリ・SPA 雛形(runtime + pages)を生成し、最寄りの composer.json へ PSR-4 を追記します。あわせて **`README.md`**(クイックスタート + Soyokaze の使い方)・**`.gitignore`**(vendor/runtime/.env/db data + OS/IDE 除け)・**`docker-compose.yml`**(開発環境: PHP + MariaDB(`./db/data` に永続化)+ Mailpit)と **`docker/php/Dockerfile`**(pdo_mysql 有効化)も出力します。
 
 ## 4. 起動する
 
