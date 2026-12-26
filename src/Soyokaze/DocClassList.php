@@ -77,7 +77,7 @@ final class DocClassList
                 $reflection = new \ReflectionClass($fqName);
                 $summary = (string) $entry['summary'];
                 $summaryEsc = str_replace('|', '\\|', $summary);
-                $nsIndex .= '| [' . $entry['name'] . '](./' . $fileBase . '/' . $entry['name'] . '.md) | '
+                $nsIndex .= '| [' . $entry['name'] . '](./' . $entry['name'] . '.md) | '
                     . $entry['kind'] . ' | ' . $summaryEsc . ' |' . "\n";
 
                 // クラス単位の詳細 .md(public メンバー一式・HTML 版と同一の抽出条件)
@@ -103,10 +103,14 @@ final class DocClassList
             $md = '# ' . self::displayNamespace((string) $name) . "\n\n"
                 . "> 自動生成: \`bin/oikaze doc/class-list\`(クラス詳細は各リンク先 / まとめ読みは HTML 版)\n\n"
                 . '| 名前 | 種類 | 概要 |' . "\n|---|---|---|\n";
+            // リンクは .md のある場所基準(Auth/Rbac.md は Auth/ 配下にあるため
+            // Auth/Rbac/<Class>.md への相対は './Rbac/<Class>.md'):
+            $dirPart = str_contains($fileBase, '/') ? substr($fileBase, (int) strrpos($fileBase, '/') + 1) : $fileBase;
+            $linkPrefix = $dirPart . '/';
             foreach ($entries as $entry) {
                 $summary = (string) $entry['summary'];
                 $summary = str_replace('|', '\\|', $summary);
-                $md .= '| [' . $entry['name'] . '](./' . $entry['name'] . '.md) | '
+                $md .= '| [' . $entry['name'] . '](./' . $linkPrefix . $entry['name'] . '.md) | '
                     . $entry['kind'] . ' | ' . $summary . ' |' . "\n";
             }
             file_put_contents($outDir . '/' . $fileBase . '.md', $md);

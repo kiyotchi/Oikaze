@@ -14,10 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Added
-- Docs/Console: **クラスリファレンスの Markdown 版(M106)** — `doc/class-list` が
+- Docs/Console: **クラスリファレンスの Markdown 版(M106/M107)** — `doc/class-list` が
   HTML 版に加えて `guide/class-reference/index.md` と namespace 毎の `.md` も
   生成(GitHub 上からそのまま読める)。公式サイトのリファレンス リンクを
-  **Markdown 版**へ変更(HTML 版は同フォルダ併存)
+  **Markdown 版**へ変更(HTML 版は同フォルダ併存)。さらに
+  **class-reference/<Namespace>/<Class>.md**(クラス宣言・定数/プロパティ/メソッド表、
+  HTML 版と同一の抽出条件)を生成する **3 階層構成**(M107・590 リンク全検証 broken 0)
+
 
 ## [v1.4.14] - 2026-12-26
 

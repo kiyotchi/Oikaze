@@ -4,5 +4,5 @@
 
 | 名前 | 種類 | 概要 |
 |---|---|---|
-| [Env](./Support/Env.md) | class | Minimal .env loader (phpdotenv-compatible subset) |
-| [GuideBuilder](./Support/GuideBuilder.md) | class | Markdown → guide HTML builder (M48). Dependency-free; deterministic output; relative links so the site works over file:// and php -S |
+| [Env](./Env.md) | class | Minimal .env loader (phpdotenv-compatible subset) |
+| [GuideBuilder](./GuideBuilder.md) | class | Markdown → guide HTML builder (M48). Dependency-free; deterministic output; relative links so the site works over file:// and php -S |

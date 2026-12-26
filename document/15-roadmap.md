@@ -843,6 +843,6 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 
 | ID | テーマ | 状態 |
 |---|---|---|
-| **M107** | `class-reference/<Namespace>/<Class>.md`(定数/プロパティ/メソッド表)生成 + 3 階層構成 | ✅ 完了(2026-12-26): 758 tests / 3576 assertions・PHPStan 0 |
+| **M107** | `class-reference/<Namespace>/<Class>.md`(定数/プロパティ/メソッド表)生成 + 3 階層構成・**590 リンク broken 0** | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/62-class-detail-md-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

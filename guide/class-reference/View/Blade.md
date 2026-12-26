@@ -4,5 +4,5 @@
 
 | 名前 | 種類 | 概要 |
 |---|---|---|
-| [BladeEngine](./BladeEngine.md) | class | Blade template engine adapter (illuminate/view) |
-| [PersistingFactory](./PersistingFactory.md) | class | Factory that keeps @section/@push state across top-level renders |
+| [BladeEngine](./Blade/BladeEngine.md) | class | Blade template engine adapter (illuminate/view) |
+| [PersistingFactory](./Blade/PersistingFactory.md) | class | Factory that keeps @section/@push state across top-level renders |

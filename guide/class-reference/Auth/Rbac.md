@@ -4,7 +4,7 @@
 
 | 名前 | 種類 | 概要 |
 |---|---|---|
-| [AuthManager](./AuthManager.md) | interface | RBAC authorization manager interface (M20) |
-| [DbAuthManager](./DbAuthManager.md) | class | Database-backed RBAC manager (M20) |
-| [InMemoryAuthManager](./InMemoryAuthManager.md) | class | In-memory RBAC manager (tests / small static applications) |
-| [RbacHelper](./RbacHelper.md) | class | Shared graph traversal / cycle detection for RBAC managers |
+| [AuthManager](./Rbac/AuthManager.md) | interface | RBAC authorization manager interface (M20) |
+| [DbAuthManager](./Rbac/DbAuthManager.md) | class | Database-backed RBAC manager (M20) |
+| [InMemoryAuthManager](./Rbac/InMemoryAuthManager.md) | class | In-memory RBAC manager (tests / small static applications) |
+| [RbacHelper](./Rbac/RbacHelper.md) | class | Shared graph traversal / cycle detection for RBAC managers |
