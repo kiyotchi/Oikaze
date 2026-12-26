@@ -23,14 +23,29 @@ final class TemplateLoader
     private array $searchDirs;
 
     /**
-     * @param list<string> $searchDirs trailing-slash trimmed directories; empty list = only framework defaults
+     * @param list<string>|null $searchDirs trailing-slash trimmed directories。
+     * `null`(未指定)は {@see default()} と同じ解決(CWD/templates → framework 既定)。
+     * 空配列は「どこも検索しない」なのでテスト等の限定用途向け。
      */
     public function __construct(?array $searchDirs = null)
     {
-        $this->searchDirs = array_values(array_map(
-            static fn (string $dir): string => rtrim($dir, '/'),
-            $searchDirs ?? [],
-        ));
+        if ($searchDirs === null) {
+            $this->searchDirs = (static function (): array {
+                $dirs = [];
+                $cwd = \getcwd();
+                if (is_string($cwd) && is_dir($cwd . '/templates')) {
+                    $dirs[] = $cwd . '/templates';
+                }
+                $dirs[] = self::frameworkTemplatesDir();
+
+                return $dirs;
+            })();
+        } else {
+            $this->searchDirs = array_values(array_map(
+                static fn (string $dir): string => rtrim($dir, '/'),
+                $searchDirs,
+            ));
+        }
     }
 
     /** app `templates/` (when present in CWD) → framework defaults */

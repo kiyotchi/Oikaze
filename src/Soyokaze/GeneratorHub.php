@@ -241,10 +241,24 @@ final class GeneratorHub
     {
         $model = $args['model'] ?? null;
 
-        if (is_string($model) && class_exists($model)) {
-            \assert(is_subclass_of($model, ActiveRecord::class));
+        if (is_string($model) && $model !== '') {
+            // 短いクラス名(バックスラッシュ無し)は model-namespace 配下で解決(M91)
+            if (!str_contains($model, '\\')) {
+                $model = ($this->conf($args, 'model-namespace', 'App\\models') ?? 'App\\models') . '\\' . $model;
+            }
+            $model = ltrim($model, '\\');
 
-            return $model;
+            if (class_exists($model)) {
+                \assert(is_subclass_of($model, ActiveRecord::class));
+
+                return $model;
+            }
+
+            throw new \Oikaze\Base\InvalidConfigException(
+                "Model class \"$model\" is not loadable.\\n"
+                . '先にモデルを生成してください: soyokaze model --table=<テーブル> --out=<out> --namespace=<ns>'
+                . "(作成後は composer dump-autoload / コンテナ内は vendor を共有)",
+            );
         }
 
         // table → モデル命名規約で解決
@@ -254,7 +268,8 @@ final class GeneratorHub
 
         if (!class_exists($class)) {
             throw new \Oikaze\Base\InvalidConfigException(
-                "Model class \"$class\" is not loadable. Generate the model first.",
+                "Model class \"$class\" is not loadable.\\n"
+                . "先にモデルを生成してください: soyokaze model --table=$table --out=<out> --namespace=<ns>"
             );
         }
         \assert(is_subclass_of($class, ActiveRecord::class));

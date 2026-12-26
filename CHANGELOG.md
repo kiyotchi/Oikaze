@@ -5,6 +5,19 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Soyokaze/Web: **生成フォームの事前チェック + モデル明示指定(M91)** —
+  crud/api/form でモデル未生成の場合、500 ではなく **400 + 実行コマンド例のヒント**
+  を返す(`resolveModel()` のエラー文言を拡充)。crud フォームに **"Model class"
+  フィールド**を追加(短いクラス名は model-namespace 配下で解決 — 同じテーブルで
+  複数モデルの運用向け)。
+- Soyokaze: `TemplateLoader` を強化 — `new TemplateLoader()`(引数なし)が
+  searchDirs 空で `Searched: .` になる事故を防止(未指定 = `default()` と同じ解決)。
+  table のセレクトボックスからフレームワーク管理テーブル(`auth_*`・`migration`・
+  `queue_job`・`session`)を除外
+
 ## [v1.4.3] - 2026-12-26
 
 **M90 マイグレーション Column API の Yii2 相当完成(comment → Soyokaze ラベル自動化)。743 tests / 3538 assertions・PHPStan level 8 ゼロ。**
@@ -280,6 +293,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.3...HEAD
 [v1.4.3]: https://github.com/kiyotchi/Oikaze/compare/v1.4.2...v1.4.3
 [v1.4.2]: https://github.com/kiyotchi/Oikaze/compare/v1.4.1...v1.4.2
 [v1.4.1]: https://github.com/kiyotchi/Oikaze/compare/v1.4.0...v1.4.1

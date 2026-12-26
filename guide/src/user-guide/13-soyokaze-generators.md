@@ -91,6 +91,22 @@ $config = [
 ];
 ```
 
+### 事前チェックとモデル指定(M91)
+
+- crud / api / form は**モデルが未生成だと進められません**。未生成ケースは
+  500 ではなく **400 + ヒント**(実行コマンド例つき)になるため、画面で理由が分かります:
+
+  ```
+  Model class "App\models\Users" is not loadable.
+  先にモデルを生成してください: soyokaze model --table=users --out=<out> --namespace=<ns>
+  ```
+
+- **crud フォームには "Model class" フィールド**があります(省略可)。同じテーブルで
+  複数モデルを作る運用では短いクラス名(`Message`)を入れます — model-namespace 配下で
+  解決されます。空欄なら table から命名規約で決定
+- テーブルのセレクトボックスにはフレームワーク管理テーブル(`auth_*`・`migration`・
+  `queue_job`・`session`)は出ません
+
 ### 画面の流れ
 
 | URL | 内容 |

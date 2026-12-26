@@ -185,6 +185,57 @@ final class SoyokazeUiTest extends TestCase
         unset($_ENV['OIKAZE_ENABLE_UI'], $_ENV['OIKAZE_DEBUG'], $_SERVER['OIKAZE_ENABLE_UI'], $_SERVER['OIKAZE_DEBUG']);
     }
 
+    /** M91: crud フォームに model クラス指定フィールドが出る。 */
+    public function testUiCrudFormHasModelField(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('GET', '/soyokaze/form/crud', ['Accept' => 'text/html']),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertSame(200, $response->getStatusCode(), $body);
+        self::assertStringContainsString('args[model]', $body);
+
+        \Oikaze\Support\Env::reset();
+    }
+
+    /** M91: model 未生成テーブルの crud プレビューは 400 + ヒント(500 ではなく)。 */
+    public function testUiCrudPreviewMissingModelReturns400WithHint(): void
+    {
+        \putenv('OIKAZE_ENABLE_UI=true');
+        \putenv('OIKAZE_DEBUG=true');
+        \Oikaze\Support\Env::reset();
+
+        $response = $this->app()->handle(
+            RequestFactory::create('POST', '/soyokaze/preview/crud', ['Accept' => 'text/html'])
+                ->withParsedBody(['args' => ['table' => 'users_nonexistent', 'out' => $this->publishDir]]),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertSame(400, $response->getStatusCode(), $body);
+        self::assertStringContainsString('not loadable', $body);
+        self::assertStringContainsString('soyokaze model', $body);
+
+        \Oikaze\Support\Env::reset();
+    }
+
+    /** M91: crud は短いモデルクラス名を model-namespace 配下で解決する。 */
+    public function testUiCrudShortModelNameResolves(): void
+    {
+        [$exit, $out] = [0, ''];
+
+        $hub = $this->hub();
+        $files = $hub->dryRun('crud', ['table' => 'messages', 'model' => 'Message', 'out' => $this->publishDir]);
+        self::assertNotEmpty($files);
+
+        // 全ファイルパスに namespace が反映されたコントローラが出る
+        self::assertNotEmpty(array_filter($files, static fn ($f): bool => str_contains($f->path, 'controllers')));
+    }
+
     /**
      * M89: table フィールドは DB テーブル一覧のセレクトボックスになる。
      * (テスト DB には migrate 済みの users/messages 等がある)
