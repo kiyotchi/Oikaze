@@ -5,6 +5,20 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.4.3] - 2026-12-26
+
+**M90 マイグレーション Column API の Yii2 相当完成(comment → Soyokaze ラベル自動化)。743 tests / 3538 assertions・PHPStan level 8 ゼロ。**
+
+### Added
+- Db: **マイグレーション Column API の Yii2 相当完成(M90)** — `Column` に
+  `comment()`(MySQL: inline `COMMENT '…'`, PostgreSQL: `COMMENT ON COLUMN` 別文,
+  SQLite: 無視)・`unsigned()`(MySQL のみ)・`null()`・`append($raw)`・`after($col)`
+  (MySQL の `ADD COLUMN ... AFTER`)を追加。型ビルダーも
+  `smallInteger()/double()/money()/binary()/timestamp()/char()/int()`(integer 別名)を追加し、
+  `addColumn`(単数)・`dropIndex` ファサードを新設。`soyokaze model/crud` の
+  `--labels-from-comments`(既定 on)と合流し、**マイグレーションのコメント →
+  attributeLabels 自動化**が MariaDB でも動く(guide 19 章に comment/ラベル節を追記)
+
 ## [v1.4.2] - 2026-12-26
 
 **M85〜M89: 雛形コンテナ/DB 対応(MariaDB 公開・.htaccess)+ Soyokaze Web UI の刷新(有効化手順化・テンプレート修正・Tailwind 再デザイン・form introspection)。741 tests / 3524 assertions・PHPStan level 8 ゼロ。**
@@ -266,6 +280,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `oikaze new` 生成 `.env` に PHP タグが混入する問題（dotenv コメント形式へ） —
   alpha.1〜alpha.2 の検証で修正
 
+[v1.4.3]: https://github.com/kiyotchi/Oikaze/compare/v1.4.2...v1.4.3
 [v1.4.2]: https://github.com/kiyotchi/Oikaze/compare/v1.4.1...v1.4.2
 [v1.4.1]: https://github.com/kiyotchi/Oikaze/compare/v1.4.0...v1.4.1
 [v1.4.0]: https://github.com/kiyotchi/Oikaze/compare/v1.3.0...v1.4.0
