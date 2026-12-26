@@ -776,3 +776,13 @@ GridView カラム `editOnGrid => true` で、セルクリック → 列に準�
 | **M100** | `Connection` コンポーネント登録済みの `Application` 構築時に `ActiveRecord::setDb` 自動配線(Yii2 db 相当) | ✅ 完了(2026-12-26): 757 tests / 3578 assertions・PHPStan 0 |
 
 - 品質基準は既存と同一。完了時はこの表と `document/50-ar-setdb-wiring-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。
+
+## 生成 crud の main レイアウト + パンくず + タイトル（M101）— **document/51-crud-layout-breadcrumbs-plan.md**
+
+基準状態: v1.4.10。ユーザー報告: 生成 crud が example 相当の Tailwind/レイアウト出力になっていない + Yii(Gii) 風のタイトル・パンくず・レイアウト切替を望む。
+
+| ID | テーマ | 状態 |
+|---|---|---|
+| **M101** | `Controller::$breadcrumbs` + 生成 crud コントローラーの layout/main 明示 + パンくず+タイトル + 雛形 main layout 刷新 | ✅ 完了(2026-12-26): 758 tests / 3582 assertions・PHPStan 0 |
+
+- 品質基準は既存と同一。完了時はこの表と `document/51-crud-layout-breadcrumbs-plan.md` を「✅ 完了(日付・テスト数)」へ更新する。

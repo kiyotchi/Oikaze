@@ -23,6 +23,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (Yii2 の `db` コンポーネント相当)。生成モデル/ActiveRecord 系の `find()` が
   「set the default connection via setDb()」500 にならない
 
+## [Unreleased]
+
+### Added
+- Web/Soyokaze: **生成 crud がレイアウト(main)+パンくず+タイトル付きで描画(M101)** —
+  `Controller` に **`$breadcrumbs`** プロパティ(layout へ自動渡し・`params['breadcrumbs']`
+  でも上書き可、 Yii 相当)を追加し、生成 crud コントローラーは index/view で
+  パンくず(`Home` → 一覧 → 詳細)+ `$view->setTitle()` でページタイトルを設定。
+  雛形の `layouts/main.php` を刷新(サイト Nav + パンくず + flash 自動表示 +
+  スケルトンの footer)・コントローラーは **`$layout = 'main'`** を明示
+  (コントローラー単位での切替・null でレイアウト無しは自由。Layout ファイルが無い
+  環境ではコンテンツのみの後退挙動で 404 にしない)
+
 ## [v1.4.10] - 2026-12-26
 
 > 補足: 直前に誤って \`v1.5.0\` タグを先行 push していたため削除し、同内容を
@@ -419,6 +431,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   alpha.1〜alpha.2 の検証で修正
 
 [v1.5.0]: https://github.com/kiyotchi/Oikaze/compare/v1.4.9...v1.5.0
+[Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.10...HEAD
 [v1.4.10]: https://github.com/kiyotchi/Oikaze/compare/v1.4.9...v1.4.10
 [v1.4.9]: https://github.com/kiyotchi/Oikaze/compare/v1.4.8...v1.4.9
 [v1.4.8]: https://github.com/kiyotchi/Oikaze/compare/v1.4.7...v1.4.8
