@@ -130,12 +130,18 @@ final class Application implements RequestHandlerInterface
             ? $config['bladeCachePath']
             : null;
 
-        // attach the cache component to an explicitly registered Connection (Query::cache / schema cache)
+        // M100: attach the cache component to an explicitly registered Connection
+        // (Query::cache / schema cache)
         if ($this->container->hasDefinition(\Oikaze\Db\Connection::class)) {
             $connection = $this->container->get(\Oikaze\Db\Connection::class);
             if ($connection instanceof \Oikaze\Db\Connection && $connection->cache === null) {
                 $connection->cache = $this->cache;
             }
+
+            // M100: ActiveRecord 共有接続へ自動配線(Yii2 の db コンポーネント相当)。
+            // 生成モデル/ActiveRecord 系の find() が container の Connection を
+            // 追跡できるようになる(setDb() 明示呼び出しは不要)。既に呼ぶ実装は変更しない。
+            \Oikaze\Db\ActiveRecord::setDb($connection);
         }
         $this->view->assetManager = $this->assets;
         $this->errorHandler = new ErrorHandler($this->debug, $this->logger);
