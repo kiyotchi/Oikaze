@@ -5,6 +5,23 @@ All notable changes to the `oikaze/oikaze` package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.4.14] - 2026-12-26
+
+**M104〜M105 生成物の `%SINGULAR%` 未引用バグ修正 + 実機 E2E(tools/skeleton-e2e.sh)整備。758 tests / 3582 assertions・PHPStan level 8 ゼロ・実機 E2E ALL-PASS。**
+
+### Added
+- Tools: **`tools/skeleton-e2e.sh`(生成アプリの実機 E2E・リリース前チェック)(M105)** が
+  本バージョンに同梱詳細は v1.4.13 セクション下の M105 エントリ群を参照。
+  (実機検証: `/`・`/site/info`・生成 crud 一覧/詳細・レイアウト/パンくず・migrate/rbac ALL-PASS)
+
+### Fixed
+- Soyokaze: **生成 crud の breadcrumbs/タイトルで未引用クラス定数になる問題(M104)** —
+  `%SINGULAR%` を生文字列で展開していたため PHP 定数評価になり 500。
+
+## [v1.4.13] - 2026-12-26
+
+**M102〜M103 crud ラベルキー/タイトル整備 + 雛形アプリのブループリント風デザイン刷新。758 tests / 3582 assertions・PHPStan level 8 ゼロ。**
+
 ### Added
 - Tools: **`tools/skeleton-e2e.sh`(生成アプリの実機 E2E・リリース前チェック)(M105)** —
   現行ワーキングツリーを composer path リポジトリ(symlink: false・実コピー)で
@@ -459,6 +476,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   alpha.1〜alpha.2 の検証で修正
 
 [Unreleased]: https://github.com/kiyotchi/Oikaze/compare/v1.4.12...HEAD
+[v1.4.14]: https://github.com/kiyotchi/Oikaze/compare/v1.4.13...v1.4.14
+[v1.4.13]: https://github.com/kiyotchi/Oikaze/compare/v1.4.12...v1.4.13
 [v1.4.12]: https://github.com/kiyotchi/Oikaze/compare/v1.4.11...v1.4.12
 [v1.4.11]: https://github.com/kiyotchi/Oikaze/compare/v1.4.10...v1.4.11
 [v1.4.10]: https://github.com/kiyotchi/Oikaze/compare/v1.4.9...v1.4.10
